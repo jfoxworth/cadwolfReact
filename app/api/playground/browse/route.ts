@@ -24,6 +24,11 @@ export async function GET(req: NextRequest) {
 
   const { userId } = await getSessionUser();
 
+  const allowedUserId = process.env.ALLOWED_CHAT_USER_ID ? parseInt(process.env.ALLOWED_CHAT_USER_ID) : null;
+  if (!allowedUserId || userId !== allowedUserId) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
   if (parentId !== null && !(await checkPermission(parentId, userId, "view"))) {
     return NextResponse.json([] as PlaygroundBrowseItem[]);
   }
