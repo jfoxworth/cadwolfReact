@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, monthlyCredits: null });
   }
   if (typeof monthlyCredits !== "number" || !Number.isFinite(monthlyCredits) || monthlyCredits < 0) {
-    return NextResponse.json({ error: "Limit must be zero or more credits" }, { status: 400 });
+    return NextResponse.json({ error: "Limit must be zero or more dollars" }, { status: 400 });
   }
   const monthlyUnits = dollarsToUnits(monthlyCredits / CREDITS_PER_DOLLAR);
   await db.teamAiLimit.upsert({

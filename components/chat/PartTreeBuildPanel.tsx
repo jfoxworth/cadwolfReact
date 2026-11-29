@@ -66,7 +66,7 @@ export default function PartTreeBuildPanel() {
       if (!res.ok || !res.body) {
         const refusal = res.status === 402 ? await res.json().catch(() => null) as { error?: string } | null : null;
         setLog((prev) => [...prev, res.status === 402
-          ? (refusal?.error ?? "You are out of AI credits. Buy more on the Billing page to continue.")
+          ? (refusal?.error ?? "Your AI balance is used up. Add more on the Billing page to continue.")
           : `Error: the build could not start (${res.status}).`]);
         return;
       }
@@ -113,7 +113,7 @@ export default function PartTreeBuildPanel() {
       </label>
 
       {outOfCredits && (
-        <p className="text-xs text-red-600">You are out of AI credits. Buy more on the Billing page to build.</p>
+        <p className="text-xs text-red-600">Your AI balance is used up. Add more on the Billing page to build.</p>
       )}
 
       <div className="flex justify-end gap-2">

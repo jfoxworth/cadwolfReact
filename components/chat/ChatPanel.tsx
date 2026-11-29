@@ -8,6 +8,7 @@ import ReactMarkdown from "react-markdown";
 import { AI_MODELS, type AiModelKey, AI_EFFORTS, type AiEffortKey } from "@/utils/aiModels";
 import { useChat, type BlockProposal, type ChatMode, type SolveMode } from "@/context/ChatContext";
 import PartTreeBuildPanel from "./PartTreeBuildPanel";
+import { formatCreditsAsDollars } from "@/utils/formatMoney";
 
 // Mirrors derivePageType() in app/api/chat/route.ts — same fallback ("workspace" for an
 // unrecognized path) and the same four route segments (utils/resolveRoute.ts's TYPE_ROUTE
@@ -420,9 +421,9 @@ function ModelPicker({ modelKey, onChange, effortKey, onEffortChange, lastUsage,
           {balance !== null && (
             <span
               className={`truncate font-medium ${balance <= 0 ? "text-red-600" : "text-gray-600"}`}
-              title="What is left of the AI credits you have bought. 1,000 credits is $1 of AI use."
+              title="What is left of the AI balance you have added."
             >
-              Credits left: {balance.toLocaleString(undefined, { maximumFractionDigits: 1 })}
+              Balance: {formatCreditsAsDollars(balance)}
             </span>
           )}
           {accounts.length > 1 && (
@@ -430,7 +431,7 @@ function ModelPicker({ modelKey, onChange, effortKey, onEffortChange, lastUsage,
               value={account === null ? "" : String(account)}
               onChange={(e) => onAccountChange(e.target.value === "" ? null : Number(e.target.value))}
               disabled={disabled}
-              title="Which credits pay for AI use: your own, or a team's shared credits."
+              title="Whose balance pays for AI use: your own, or a team's shared balance."
               className="mt-0.5 max-w-[10rem] truncate rounded border border-gray-200 bg-white px-1 py-0.5 text-xs text-gray-600 outline-none focus:border-emerald-400 disabled:opacity-50"
             >
               {accounts.map((a) => (

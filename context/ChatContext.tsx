@@ -621,7 +621,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
           updated[updated.length - 1] = {
             ...last,
             content: outOfCredits
-              ? (blockedMessage ?? "You are out of AI credits. Buy more on the Billing page to continue.")
+              ? (blockedMessage ?? "Your AI balance is used up. Add more on the Billing page to continue.")
               : "Something went wrong. Please try again.",
           };
         }

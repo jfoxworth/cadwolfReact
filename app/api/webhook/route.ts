@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
         if (cs.payment_status === "paid" && userId && units > BigInt(0)) {
           await grantCredits({
             userId, teamId, units, source: "stripe", reference: cs.id,
-            description: teamId ? "AI credit pack (team)" : "AI credit pack",
+            description: teamId ? "AI usage pack (team)" : "AI usage pack",
           });
         }
         break;
@@ -78,7 +78,7 @@ async function syncSubscription(sub: Stripe.Subscription, meta: Record<string, s
   if (grantUserId) {
     await grantCredits({
       userId: grantUserId, units: BigInt(WELCOME_GRANT_UNITS), source: "grant",
-      reference: `welcome:${grantUserId}`, description: "Welcome credits for a paid plan",
+      reference: `welcome:${grantUserId}`, description: "Welcome AI balance for a paid plan",
     });
   }
 

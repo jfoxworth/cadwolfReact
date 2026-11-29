@@ -22,10 +22,14 @@ export interface DocPropertyItem {
   label: string;
   icon: LucideIcon;
   onAction: () => void;
+  /** Lights the item, for the page the user is on. */
+  active?: boolean;
 }
 
 export interface DocConfig {
   items: DocPropertyItem[];
+  /** "profile": the items open from the existing Profile hex and no Doc hex is added. */
+  anchor?: "profile";
 }
 
 export interface ConnectConfig {

@@ -81,6 +81,10 @@ const SUB_LEFT = 162; // aligns bottom-right 2-item row hex at x = 332 (Add hex,
 // Rightmost bottom-row hex center x = DOC_SUB_LEFT + 2*W_S + W_S/2 ≈ 232 (aligns with Doc hex, now at NBRS[2])
 const DOC_LINE_X = 232;
 const DOC_SUB_LEFT = 105;
+// Profile submenu: opens from the Profile hex (NBRS[1], center x = 32 + W*0.5 + W/2 = 132).
+// Its bottom row of 3 is centred on that hex.
+const PROFILE_LINE_X = 32 + W * 0.5 + W / 2;
+const PROFILE_SUB_LEFT = PROFILE_LINE_X - (3 * W_S) / 2;
 const DOC_SUB_POSITIONS: [number, number][] = [
   [3 * ROW_H, 0],
   [3 * ROW_H, W_S],
@@ -347,6 +351,10 @@ export default function SideMenuNew({ user }: SideMenuNewProps) {
     [addConfig],
   );
 
+  // A page can attach its submenu to the Profile hex instead of adding a Doc hex.
+  const profileMenu = docConfig?.anchor === "profile";
+  const docHex = !!docConfig && !profileMenu;
+
   const BASE_ITEMS: {
     label: string;
     icon: LucideIcon;
@@ -355,6 +363,7 @@ export default function SideMenuNew({ user }: SideMenuNewProps) {
     noShadow?: boolean;
     accent?: "red";
     variant?: "link" | "popup";
+    active?: boolean;
   }[] = [
     {
       label: "Home",
@@ -375,7 +384,15 @@ export default function SideMenuNew({ user }: SideMenuNewProps) {
       label: "Profile",
       icon: User,
       pos: NBRS[1],
-      action: () => router.push("/profile"),
+      action: () => {
+        if (!profileMenu) {
+          router.push("/profile");
+          return;
+        }
+        setAddOpen(false);
+        setDocOpen((v) => !v);
+      },
+      active: profileMenu && docOpen,
     },
     {
       label: "Connect",
@@ -399,20 +416,21 @@ export default function SideMenuNew({ user }: SideMenuNewProps) {
     },
   ];
 
-  const ALL_ITEMS = [
+  const ALL_ITEMS: typeof BASE_ITEMS = [
     ...BASE_ITEMS,
     ...(addConfig
       ? [
           {
             label: "Add",
             icon: Plus,
-            pos: docConfig ? DOC_POS : NBRS[2],
+            pos: docHex ? DOC_POS : NBRS[2],
             variant: "link" as const,
             action: () => setAddOpen((v) => !v),
+            active: addOpen,
           },
         ]
       : []),
-    ...(docConfig
+    ...(docHex
       ? [
           {
             label: "Doc",
@@ -423,6 +441,7 @@ export default function SideMenuNew({ user }: SideMenuNewProps) {
               setAddOpen(false);
               setDocOpen((v) => !v);
             },
+            active: docOpen,
           },
         ]
       : []),
@@ -451,7 +470,7 @@ export default function SideMenuNew({ user }: SideMenuNewProps) {
         style={{
           position: "fixed",
           bottom: LINE_BOT,
-          left: (docConfig ? LINE_X : 232) - 0.5,
+          left: (docHex ? LINE_X : 232) - 0.5,
           width: 1,
           height: GAP,
           background: "rgba(156,163,175,0.5)",
@@ -467,7 +486,7 @@ export default function SideMenuNew({ user }: SideMenuNewProps) {
         style={{
           position: "fixed",
           bottom: LINE_BOT,
-          left: DOC_LINE_X - 0.5,
+          left: (profileMenu ? PROFILE_LINE_X : DOC_LINE_X) - 0.5,
           width: 1,
           height: GAP,
           background: "rgba(156,163,175,0.5)",
@@ -484,7 +503,7 @@ export default function SideMenuNew({ user }: SideMenuNewProps) {
           style={{
             position: "fixed",
             bottom: SUB_BOTTOM,
-            left: DOC_SUB_LEFT,
+            left: profileMenu ? PROFILE_SUB_LEFT : DOC_SUB_LEFT,
             width: DOC_SUB_W,
             height: DOC_SUB_H,
             zIndex: 49,
@@ -503,6 +522,7 @@ export default function SideMenuNew({ user }: SideMenuNewProps) {
               pos={DOC_SUB_POSITIONS[i]}
               hexW={W_S}
               hexH={H_S}
+              active={item.active}
               onClick={() => {
                 item.onAction();
                 setDocOpen(false);
@@ -518,7 +538,7 @@ export default function SideMenuNew({ user }: SideMenuNewProps) {
           style={{
             position: "fixed",
             bottom: SUB_BOTTOM,
-            left: docConfig ? SUB_LEFT : 62,
+            left: docHex ? SUB_LEFT : 62,
             width: subConfig.SUB_W,
             height: subConfig.SUB_H,
             zIndex: 49,
@@ -565,10 +585,7 @@ export default function SideMenuNew({ user }: SideMenuNewProps) {
             hexH={H}
             onClick={item.action}
             noShadow={item.noShadow}
-            active={
-              (item.label === "Add" && addOpen) ||
-              (item.label === "Doc" && docOpen)
-            }
+            active={item.active}
             accent={item.accent}
             variant={item.variant}
           />

@@ -1,7 +1,8 @@
 // AI credits: what users have bought, what is left, and what each AI interaction cost.
 //
 // Amounts are whole "units", one millionth of a dollar. A credit is $0.001, so 1 credit = 1,000
-// units. Whole units keep small calls exact (a $0.0003 Haiku call is 300 units). The UI shows credits.
+// units. Whole units keep small calls exact (a $0.0003 Haiku call is 300 units). Amounts go over the API in
+// credits and the UI shows them as dollars (utils/formatMoney.ts).
 //
 // Three tables (prisma/schema.prisma): AiCreditPurchase (what was bought or granted),
 // AiCreditBalance (what is left of each purchase, reduced on every use) and AiUsageLog (one row
@@ -14,9 +15,10 @@ import { db } from "@/utils/db";
 import { messageCost } from "@/utils/aiPricing";
 import type { AiModelKey } from "@/utils/aiModels";
 import { resolveFileRoute } from "@/utils/resolveRoute";
+import { CREDITS_PER_DOLLAR } from "@/utils/formatMoney";
 
 export const UNITS_PER_DOLLAR = 1_000_000;
-export const CREDITS_PER_DOLLAR = 1000;
+export { CREDITS_PER_DOLLAR };
 export const UNITS_PER_CREDIT = UNITS_PER_DOLLAR / CREDITS_PER_DOLLAR;
 
 /** One-time credit for a user who starts paying: $5. */
@@ -145,8 +147,8 @@ export async function getMemberMonthUnits(teamId: number, userId: number): Promi
   return sum._sum.costUnits ?? BigInt(0);
 }
 
-export const NO_CREDITS_MESSAGE = "You are out of AI credits. Buy more on the Billing page to continue.";
-export const MEMBER_CAP_MESSAGE = "You have reached your monthly limit for this team's AI credits. Ask a team admin to raise it, or switch to your own credits.";
+export const NO_CREDITS_MESSAGE = "Your AI balance is used up. Add more on the Billing page to continue.";
+export const MEMBER_CAP_MESSAGE = "You have reached your monthly limit on this team's AI balance. Ask a team admin to raise it, or switch to your own balance.";
 
 /** Why a request cannot start, or null if it can: the account's balance must be above zero and, for a
  *  team account, the member must be under their monthly cap if one is set. */

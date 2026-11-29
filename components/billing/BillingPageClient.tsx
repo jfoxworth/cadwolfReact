@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { CREDITS_PER_DOLLAR, creditsToDollars, formatCreditsAsDollars } from "@/utils/formatMoney";
 
 interface UserData {
   id: number;
@@ -41,15 +42,11 @@ interface TeamCreditsData {
   usage: CreditsData["usage"];
 }
 
-function formatCredits(n: number) {
-  return n.toLocaleString(undefined, { maximumFractionDigits: 1 });
-}
-
 function formatWhen(iso: string) {
   return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
-function CreditsCard({ credits, teamId, title = "AI credits", canBuy = true }: { credits: CreditsData; teamId?: number; title?: string; canBuy?: boolean }) {
+function CreditsCard({ credits, teamId, title = "AI balance", canBuy = true }: { credits: CreditsData; teamId?: number; title?: string; canBuy?: boolean }) {
   const [buying, setBuying] = useState<string | null>(null);
   const [error, setError] = useState("");
 
@@ -79,10 +76,10 @@ function CreditsCard({ credits, teamId, title = "AI credits", canBuy = true }: {
       <div className="flex items-baseline justify-between">
         <p className="font-semibold text-gray-900">{title}</p>
         <p className={`text-2xl font-bold ${credits.balance <= 0 ? "text-red-600" : "text-gray-900"}`}>
-          {formatCredits(credits.balance)}
+          {formatCreditsAsDollars(credits.balance)}
         </p>
       </div>
-      <p className="text-xs text-gray-500">1,000 credits is $1 of AI use. Each request uses credits according to the model and the size of the work.</p>
+      <p className="text-xs text-gray-500">Each AI request is charged its cost from this balance, according to the model and the size of the work.</p>
 
       {canBuy && <div className="flex flex-wrap gap-2">
         {credits.packs.map((p) => (
@@ -92,7 +89,7 @@ function CreditsCard({ credits, teamId, title = "AI credits", canBuy = true }: {
             disabled={buying !== null}
             className="px-4 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 transition"
           >
-            {buying === p.id ? "Opening…" : `Buy ${formatCredits(p.dollars * 1000)} credits · $${p.dollars}`}
+            {buying === p.id ? "Opening…" : `Add $${p.dollars}`}
           </button>
         ))}
       </div>}
@@ -100,14 +97,14 @@ function CreditsCard({ credits, teamId, title = "AI credits", canBuy = true }: {
 
       {credits.purchases.length > 0 && (
         <div>
-          <p className="text-xs font-semibold text-gray-500 uppercase mb-1">Purchases</p>
+          <p className="text-xs font-semibold text-gray-500 uppercase mb-1">Added</p>
           <table className="w-full text-xs text-gray-700">
             <tbody>
               {credits.purchases.map((p) => (
                 <tr key={p.id} className="border-t border-gray-100">
                   <td className="py-1 pr-2">{formatWhen(p.createdAt)}</td>
                   <td className="py-1 pr-2">{p.description ?? p.source}</td>
-                  <td className="py-1 text-right">+{formatCredits(p.credits)}</td>
+                  <td className="py-1 text-right">+{formatCreditsAsDollars(p.credits)}</td>
                 </tr>
               ))}
             </tbody>
@@ -124,7 +121,7 @@ function CreditsCard({ credits, teamId, title = "AI credits", canBuy = true }: {
                 <tr key={u.id} className="border-t border-gray-100">
                   <td className="py-1 pr-2">{formatWhen(u.createdAt)}</td>
                   <td className="py-1 pr-2">{u.who ? `${u.who} · ` : ""}{u.pageType} · {u.source.replace(/_/g, " ")} · {u.model}</td>
-                  <td className="py-1 text-right">-{formatCredits(u.credits)}</td>
+                  <td className="py-1 text-right">-{formatCreditsAsDollars(u.credits)}</td>
                 </tr>
               ))}
             </tbody>
@@ -137,7 +134,7 @@ function CreditsCard({ credits, teamId, title = "AI credits", canBuy = true }: {
 
 function MemberLimits({ team }: { team: TeamCreditsData }) {
   const [limits, setLimits] = useState<Record<number, string>>(
-    Object.fromEntries(team.members.map((m) => [m.userId, m.limitCredits === null ? "" : String(m.limitCredits)])),
+    Object.fromEntries(team.members.map((m) => [m.userId, m.limitCredits === null ? "" : String(creditsToDollars(m.limitCredits))])),
   );
   const [msg, setMsg] = useState("");
 
@@ -146,7 +143,7 @@ function MemberLimits({ team }: { team: TeamCreditsData }) {
     const res = await fetch("/api/ai-credits/limits", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ teamId: team.teamId, userId, monthlyCredits: raw === "" ? null : Number(raw) }),
+      body: JSON.stringify({ teamId: team.teamId, userId, monthlyCredits: raw === "" ? null : Math.round(Number(raw) * CREDITS_PER_DOLLAR) }),
     });
     const data = await res.json() as { error?: string };
     setMsg(res.ok ? "Saved" : (data.error ?? "Could not save"));
@@ -160,12 +157,12 @@ function MemberLimits({ team }: { team: TeamCreditsData }) {
           {team.members.map((m) => (
             <tr key={m.userId} className="border-t border-gray-100">
               <td className="py-1 pr-2">{m.name}</td>
-              <td className="py-1 pr-2 text-right">{formatCredits(m.monthCredits)} used</td>
+              <td className="py-1 pr-2 text-right">{formatCreditsAsDollars(m.monthCredits)} used</td>
               <td className="py-1 text-right">
                 <input
                   type="number"
                   min={0}
-                  placeholder="No limit"
+                  placeholder="No limit ($)"
                   value={limits[m.userId] ?? ""}
                   onChange={(e) => setLimits((prev) => ({ ...prev, [m.userId]: e.target.value }))}
                   className="w-24 rounded border border-gray-300 px-2 py-0.5 text-xs"
@@ -187,7 +184,7 @@ function TeamCreditsCard({ team, packs }: { team: TeamCreditsData; packs: Credit
       <CreditsCard
         credits={{ balance: team.balance, packs, purchases: team.purchases, usage: team.usage }}
         teamId={team.teamId}
-        title={`${team.name} · shared AI credits`}
+        title={`${team.name} · shared AI balance`}
         canBuy={team.canManage}
       />
       {team.canManage && (
@@ -328,7 +325,7 @@ export default function BillingPageClient({
 
       {showCreditsSuccess && (
         <div className="bg-green-50 border border-green-200 rounded-xl px-5 py-4 text-sm text-green-800">
-          Payment received. Your credits are added as soon as Stripe confirms it, which is usually a few seconds. Reload if the balance has not changed.
+          Payment received. Your balance is updated as soon as Stripe confirms it, which is usually a few seconds. Reload if the balance has not changed.
         </div>
       )}
 
