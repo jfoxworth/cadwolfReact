@@ -1,0 +1,286 @@
+{
+ "claude-haiku-5-5 parttree:rename_file": {
+  "usage": {
+   "input_tokens": 528,
+   "output_tokens": 73,
+   "total_tokens": 601,
+   "input_token_details": {
+    "cache_creation": 0,
+    "cache_read": 0
+   }
+  },
+  "raw": {
+   "input_tokens": 528,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 0,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 73,
+   "output_tokens_details": {
+    "thinking_tokens": 0
+   },
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard"
+  },
+  "call": {
+   "name": "rename_file",
+   "args": {
+    "targetId": "12",
+    "name": "bracket"
+   },
+   "id": "toolu_01BNs9KG9UkwX3EFDWoT4bkQ",
+   "type": "tool_call"
+  }
+ },
+ "claude-haiku-5-5 workspace:rename_file": {
+  "usage": {
+   "input_tokens": 516,
+   "output_tokens": 149,
+   "total_tokens": 665,
+   "input_token_details": {
+    "cache_creation": 0,
+    "cache_read": 0
+   }
+  },
+  "raw": {
+   "input_tokens": 516,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 0,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 149,
+   "output_tokens_details": {
+    "thinking_tokens": 75
+   },
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard"
+  },
+  "call": {
+   "name": "rename_file",
+   "args": {
+    "targetId": "12",
+    "name": "bracket"
+   },
+   "id": "toolu_01BZTKn3Yq8ds9f3EB9a3cx5",
+   "type": "tool_call"
+  }
+ },
+ "claude-haiku-5-5 workspace:move_file": {
+  "usage": {
+   "input_tokens": 628,
+   "output_tokens": 283,
+   "total_tokens": 911,
+   "input_token_details": {
+    "cache_creation": 0,
+    "cache_read": 0
+   }
+  },
+  "raw": {
+   "input_tokens": 628,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 0,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 283,
+   "output_tokens_details": {
+    "thinking_tokens": 209
+   },
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard"
+  },
+  "call": {
+   "name": "move_file",
+   "args": {
+    "targetId": "12",
+    "destinationId": "12"
+   },
+   "id": "toolu_01Gtt1co5PBRdXE9Wqq7wejA",
+   "type": "tool_call"
+  }
+ },
+ "claude-haiku-5-5 workspace:delete_file": {
+  "usage": {
+   "input_tokens": 580,
+   "output_tokens": 242,
+   "total_tokens": 822,
+   "input_token_details": {
+    "cache_creation": 0,
+    "cache_read": 0
+   }
+  },
+  "raw": {
+   "input_tokens": 580,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 0,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 242,
+   "output_tokens_details": {
+    "thinking_tokens": 191
+   },
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard"
+  },
+  "call": {
+   "name": "delete_file",
+   "args": {
+    "targetId": "12"
+   },
+   "id": "toolu_01Qeq1Qoi8QDQ6atexUn6UKK",
+   "type": "tool_call"
+  }
+ },
+ "claude-haiku-5-5 parttree:move_file": {
+  "usage": {
+   "input_tokens": 627,
+   "output_tokens": 232,
+   "total_tokens": 859,
+   "input_token_details": {
+    "cache_creation": 0,
+    "cache_read": 0
+   }
+  },
+  "raw": {
+   "input_tokens": 627,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 0,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 232,
+   "output_tokens_details": {
+    "thinking_tokens": 158
+   },
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard"
+  },
+  "call": {
+   "name": "move_file",
+   "args": {
+    "targetId": "12",
+    "destinationId": "12"
+   },
+   "id": "toolu_01X9CgPSR5EuQnekk7cBbn3b",
+   "type": "tool_call"
+  }
+ },
+ "claude-haiku-5-5 server:read_document": {
+  "usage": {
+   "input_tokens": 585,
+   "output_tokens": 166,
+   "total_tokens": 751,
+   "input_token_details": {
+    "cache_creation": 0,
+    "cache_read": 0
+   }
+  },
+  "raw": {
+   "input_tokens": 585,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 0,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 166,
+   "output_tokens_details": {
+    "thinking_tokens": 116
+   },
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard"
+  },
+  "call": {
+   "name": "read_document",
+   "args": {
+    "fileId": "12"
+   },
+   "id": "toolu_01V4pBeNpNo2pFTAHePm4fGS",
+   "type": "tool_call"
+  }
+ },
+ "claude-haiku-5-5 server:read_part_tree": {
+  "usage": {
+   "input_tokens": 545,
+   "output_tokens": 166,
+   "total_tokens": 711,
+   "input_token_details": {
+    "cache_creation": 0,
+    "cache_read": 0
+   }
+  },
+  "raw": {
+   "input_tokens": 545,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 0,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 166,
+   "output_tokens_details": {
+    "thinking_tokens": 113
+   },
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard"
+  },
+  "call": {
+   "name": "read_part_tree",
+   "args": {
+    "fileId": "12"
+   },
+   "id": "toolu_01BipJho4qWvtYBjQSNLyDUg",
+   "type": "tool_call"
+  }
+ },
+ "claude-haiku-5-5 parttree:delete_file": {
+  "usage": {
+   "input_tokens": 588,
+   "output_tokens": 251,
+   "total_tokens": 839,
+   "input_token_details": {
+    "cache_creation": 0,
+    "cache_read": 0
+   }
+  },
+  "raw": {
+   "input_tokens": 588,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 0,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 251,
+   "output_tokens_details": {
+    "thinking_tokens": 200
+   },
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard"
+  },
+  "call": {
+   "name": "delete_file",
+   "args": {
+    "targetId": "12"
+   },
+   "id": "toolu_01DRSJEFaQwGHoQZ6Vv1Hmmz",
+   "type": "tool_call"
+  }
+ }
+}

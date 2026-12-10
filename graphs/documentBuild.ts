@@ -1,0 +1,524 @@
+// Build mode on a Document page, as a graph. The tools, the checking rules and the prompts are in
+// app/api/chat/documentBuild.ts; this is the order they happen in.
+//
+//   prepare -> classify <-> checkClassify -> understood
+//   understood -> solve <-> checkSolve              (one call, the default)
+//              -> solveBatch <-> checkBatch         (batches)
+//   checkSolve -> switchToBatches -> solveBatch     (auto: the one call was cut off)
+//   -> startWrite -> write <-> checkWrite -> end, or plainDocument
+//
+// Each "check" node runs what the model sent and decides whether to ask again. While it runs it
+// writes the events the chat panel and the playground read to the "custom" stream.
+import { AIMessage, HumanMessage, ToolMessage, type AIMessageChunk, type BaseMessage } from "@langchain/core/messages";
+import { END, MessagesValue, ReducedValue, START, StateGraph, StateSchema, type LangGraphRunnableConfig } from "@langchain/langgraph";
+import { z } from "zod";
+import {
+  ADD_STEPS_TOOL, ADD_STEPS_TOOL_NAME, CLASSIFY_TOOL, CLASSIFY_TOOL_NAME, CUT_OFF, CUT_OFF_BATCH,
+  MAX_BATCH_REJECTIONS, MAX_BATCH_ROUNDS, MAX_BATCH_STEPS, MAX_CLASSIFY_ROUNDS, MAX_SOLVE_ROUNDS,
+  MAX_STEPS, MAX_TOKENS, MAX_WRITE_ROUNDS, SOLVE_PROBLEM_TOOL, SOLVE_PROBLEM_TOOL_NAME,
+  WRITE_DOCUMENT_TOOL, WRITE_DOCUMENT_TOOL_NAME, WRITE_LEAD,
+  classifySystemPrompt, evaluateDocument, evaluateSolution, formatClassification, formatSteps,
+  plainDocument, solveSystemPrompt, writeSystemPrompt,
+  type ProposedBlock, type SolveMode, type Solution, type Step,
+} from "@/app/api/chat/documentBuild";
+import { SEARCH_TOOL, SEARCH_TOOL_NAME } from "@/app/api/chat/tools";
+import { CACHE_CALL_OPTIONS, cachedSystemMessage, createModel, keepToolErrors, type ModelChoice } from "@/lib/ai/models";
+import { replyEnd } from "@/lib/ai/reply";
+import { addCall, fromLangChain, newUsageTally, type UsageTally } from "@/lib/ai/usage";
+import { DEFAULT_EFFORT_KEY, DEFAULT_MODEL_KEY, resolveModelId, type AiEffortKey, type AiModelKey } from "@/utils/aiModels";
+import { searchDocuments } from "@/utils/searchEmbeddings";
+import { withImages, withPageContext } from "./chatContext";
+
+const BuildState = new StateSchema({
+  messages: MessagesValue,
+  pagePath: z.string().optional(),
+  pageContext: z.string().optional(),
+  pageImages: z.array(z.string()).optional(),
+  selectedBlockContext: z.string().optional(),
+  /** Raw text of the equations already in the document, in order. */
+  existingEquations: z.array(z.string()).optional(),
+  /** How the solve step works. Defaults to "one_call". */
+  solveMode: z.enum(["one_call", "batches", "auto"]).optional(),
+
+  /** The conversation every step starts from: the user's message with the page added, and later
+   *  the scenario and problem statement. */
+  base: z.array(z.any()).default(() => []),
+  /** The current step's own conversation. */
+  work: z.array(z.any()).default(() => []),
+  round: z.number().default(0),
+  nudged: z.boolean().default(false),
+  /** The current step is over. */
+  stepDone: z.boolean().default(false),
+
+  classification: z.object({ scenario: z.string(), problemStatement: z.string() }).nullable().default(null),
+  solution: z.any().default(null),
+  /** Anything the model said in words, with no tool call, while solving. */
+  notes: z.string().default(""),
+  cutOff: z.boolean().default(false),
+  /** Batches only: the steps accepted so far, what is wrong with the last batch, and how many
+   *  batches in a row have been rejected. */
+  accepted: z.array(z.any()).default(() => []),
+  open: z.array(z.string()).default(() => []),
+  rejected: z.number().default(0),
+  /** The blocks proposed to the user. */
+  blocks: z.array(z.any()).default(() => []),
+  /** Estimated dollars, shown in Studio and LangSmith. Charging uses the usage tally. */
+  cost: new ReducedValue(z.number().default(0), { reducer: (a: number, b: number) => a + b }),
+});
+
+const BuildRunContext = z.looseObject({
+  userId: z.number().optional(),
+  model: z.enum(["haiku", "sonnet", "opus"]).optional(),
+  effort: z.enum(["low", "medium", "high", "xhigh", "max"]).optional(),
+  /** Playground only: also stream what each call sent, its thinking, tool calls and replies. */
+  trace: z.boolean().optional(),
+});
+
+export interface BuildContextValues {
+  userId?: number;
+  model?: AiModelKey;
+  effort?: AiEffortKey;
+  trace?: boolean;
+  usage?: UsageTally;
+  makeModel?: (choice: ModelChoice, options: { maxTokens: number; showThinking?: boolean }) => ReturnType<typeof createModel>;
+}
+
+type State = typeof BuildState.State;
+type Config = LangGraphRunnableConfig<z.infer<typeof BuildRunContext>>;
+
+const contextOf = (config: Config) => (config.context ?? {}) as BuildContextValues;
+const emit = (config: Config, event: Record<string, unknown>) => config.writer?.(event);
+/** An event only the playground wants. */
+const traced = (config: Config, event: Record<string, unknown>) => { if (contextOf(config).trace) emit(config, event); };
+
+// ─── one model call ────────────────────────────────────────────────────────
+
+type Tool = Parameters<ReturnType<typeof createModel>["bindTools"]>[0][number];
+
+/** Every tool call in a reply, including any whose arguments did not parse: each needs a result. */
+function toolUses(reply: AIMessageChunk) {
+  return [...(reply.tool_calls ?? []), ...(reply.invalid_tool_calls ?? [])].map((c) => ({
+    id: c.id!,
+    name: c.name ?? "",
+    input: (typeof c.args === "object" && c.args ? c.args : {}) as Record<string, unknown>,
+  }));
+}
+
+/** The last message as plain text: what the model was newly given in this call. */
+function describeLast(messages: BaseMessage[]): string {
+  // Tool results arrive as separate messages here; the API receives them as one.
+  let from = messages.length - 1;
+  while (from > 0 && messages[from].getType() === "tool" && messages[from - 1].getType() === "tool") from--;
+  return messages.slice(from).map((m) =>
+    typeof m.content === "string"
+      ? m.content
+      : m.content.map((b) => (b.type === "text" ? (b as { text: string }).text : `[${b.type}]`)).join("\n"),
+  ).join("\n");
+}
+
+async function ask(
+  state: State, config: Config, label: string, system: string, tools: Tool[],
+  options: { streamText?: boolean } = {},
+): Promise<{ reply: AIMessageChunk; cost: number }> {
+  const ctx = contextOf(config);
+  const choice: ModelChoice = { provider: "anthropic", model: ctx.model ?? DEFAULT_MODEL_KEY, effort: ctx.effort ?? DEFAULT_EFFORT_KEY };
+  const started = Date.now();
+  traced(config, { type: "step", label, system, user: describeLast(state.work) });
+
+  // Only the playground asks for the thinking.
+  const model = (ctx.makeModel ?? createModel)(choice, { maxTokens: MAX_TOKENS, showThinking: ctx.trace });
+  const stream = await model.bindTools(tools).stream(
+    // Prompt caching: the marker on the system prompt caches the tools and the system prompt, so
+    // the retry rounds and the write step read them at a fraction of the price.
+    [cachedSystemMessage(system), ...keepToolErrors(state.work as BaseMessage[])],
+    { ...CACHE_CALL_OPTIONS, signal: config.signal },
+  );
+  let reply: AIMessageChunk | undefined;
+  for await (const chunk of stream) {
+    reply = reply ? reply.concat(chunk) : chunk;
+    if (options.streamText && chunk.text) emit(config, { type: "text", text: chunk.text });
+    if (ctx.trace && Array.isArray(chunk.content)) {
+      for (const block of chunk.content as { type: string; thinking?: string }[]) {
+        if (block.type === "thinking" && block.thinking) emit(config, { type: "thinking", text: block.thinking });
+      }
+    }
+  }
+  if (!reply) throw new Error("The model sent no reply.");
+
+  const tally = newUsageTally();
+  const who = {
+    provider: choice.provider,
+    model: choice.model,
+    modelId: (reply.additional_kwargs?.model as string | undefined) ?? resolveModelId(choice.model as AiModelKey),
+  };
+  const usage = fromLangChain(reply);
+  addCall(tally, who, usage);
+  if (ctx.usage) addCall(ctx.usage, who, usage);
+
+  traced(config, {
+    type: "step_done",
+    stop: reply.additional_kwargs?.stop_reason ?? null,
+    seconds: Math.round((Date.now() - started) / 100) / 10,
+    // Tokens served from the prompt cache and tokens written to it, to check caching works.
+    input: usage.input,
+    output: usage.output,
+    cacheRead: usage.cacheRead,
+    cacheWrite: usage.cacheWrite,
+    // Words already streamed to the chat are not repeated here.
+    text: options.streamText ? "" : reply.text,
+    tools: toolUses(reply).map((u) => ({ name: u.name, input: u.input })),
+  });
+  return { reply, cost: tally.cost };
+}
+
+const lastReply = (state: State) => state.work[state.work.length - 1] as AIMessageChunk;
+
+/** A cut-off reply can hold a half-written tool call, so it is never used: it is replaced by its
+ *  text and the model is told to try again. */
+function afterCutOff(state: State, config: Config, note: string): BaseMessage[] {
+  const reply = lastReply(state);
+  traced(config, { type: "reply", text: note });
+  return [...state.work.slice(0, -1), new AIMessage(reply.text || "(continuing)"), new HumanMessage(note)];
+}
+
+const toolResult = (id: string, content: string, isError = false) =>
+  new ToolMessage({ tool_call_id: id, content, ...(isError ? { status: "error" as const } : {}) });
+
+/** Adds text to the end of the last user message (which may be a string or content blocks). */
+function appendToLast(messages: BaseMessage[], extra: string): BaseMessage[] {
+  const last = messages[messages.length - 1];
+  if (!last || last.getType() !== "human") return [...messages, new HumanMessage(extra)];
+  const content = typeof last.content === "string"
+    ? `${last.content}\n\n${extra}`
+    : [...last.content, { type: "text" as const, text: extra }];
+  return [...messages.slice(0, -1), new HumanMessage({ content })];
+}
+
+/** A fresh conversation for the next step. */
+const newStep = (work: BaseMessage[]) => ({ work, round: 0, nudged: false, stepDone: false });
+
+// ─── step 1: classify ──────────────────────────────────────────────────────
+
+function prepare(state: State) {
+  const last = state.messages[state.messages.length - 1];
+  const base = last?.getType() === "human"
+    ? [...state.messages.slice(0, -1), new HumanMessage({ content: withImages(withPageContext(last.text, { ...state, mode: "build" }), state.pageImages) })]
+    : [...state.messages];
+  // Everything from an earlier turn of the same Studio conversation is cleared.
+  return { base, ...newStep(base), classification: null, solution: null, notes: "", cutOff: false, accepted: [], open: [], rejected: 0, blocks: [] };
+}
+
+async function classify(state: State, config: Config) {
+  const { reply, cost } = await ask(state, config, `Step 1: Classify, call ${state.round + 1}`, classifySystemPrompt(), [CLASSIFY_TOOL]);
+  return { work: [...state.work, reply], cost };
+}
+
+/** Takes the scenario and problem statement. If the model does not give both, the build carries
+ *  on without them. */
+function checkClassify(state: State, config: Config) {
+  const reply = lastReply(state);
+  const again = (work: BaseMessage[], extra: object = {}) =>
+    ({ work, round: state.round + 1, stepDone: state.round + 1 >= MAX_CLASSIFY_ROUNDS, ...extra });
+
+  if (replyEnd(reply) === "cut_off") return again(afterCutOff(state, config, CUT_OFF));
+
+  const uses = toolUses(reply);
+  const use = uses.find((u) => u.name === CLASSIFY_TOOL_NAME);
+  if (!use) {
+    if (state.nudged) return { stepDone: true };
+    return again([...state.work, new HumanMessage(`Call ${CLASSIFY_TOOL_NAME} now. It is your only output.`)], { nudged: true });
+  }
+
+  const scenario = typeof use.input.scenario === "string" ? use.input.scenario.trim() : "";
+  const problemStatement = typeof use.input.problem_statement === "string" ? use.input.problem_statement.trim() : "";
+  if (scenario && problemStatement) {
+    traced(config, { type: "reply", text: "Accepted." });
+    return { classification: { scenario, problemStatement }, stepDone: true };
+  }
+
+  const text = `${!scenario ? "The scenario is empty. " : ""}${!problemStatement ? "The problem statement is empty. " : ""}Call ${CLASSIFY_TOOL_NAME} again with both.`;
+  traced(config, { type: "reply", text });
+  return again([...state.work, ...uses.map((u) => toolResult(u.id, u.name === CLASSIFY_TOOL_NAME ? text : "Unknown tool.", true))]);
+}
+
+/** Shows the user what the task was taken to be, and hands it to the next steps. */
+function understood(state: State, config: Config) {
+  const c = state.classification;
+  if (c) emit(config, { type: "understood", scenario: c.scenario, problem: c.problemStatement });
+  const base = c ? appendToLast(state.base as BaseMessage[], formatClassification(c)) : (state.base as BaseMessage[]);
+  return { base, ...newStep(base) };
+}
+
+// ─── step 2: solve ─────────────────────────────────────────────────────────
+
+async function search(use: { input: Record<string, unknown> }, config: Config): Promise<string> {
+  const userId = contextOf(config).userId ?? Number(process.env.ALLOWED_CHAT_USER_ID);
+  let content: string;
+  try {
+    const found = await searchDocuments(userId, String(use.input.query ?? ""));
+    content = found.length > 0
+      ? found.map((r) => `[Document: "${r.fileName}"] ${r.chunkText}`).join("\n\n")
+      : "No relevant content found.";
+  } catch (err) {
+    content = `Search failed: ${err instanceof Error ? err.message : "unknown error"}`;
+  }
+  traced(config, { type: "reply", text: `Document search:\n${content}` });
+  return content;
+}
+
+async function solve(state: State, config: Config) {
+  const { reply, cost } = await ask(state, config, `Step 2: Solve, call ${state.round + 1}`, solveSystemPrompt(), [SOLVE_PROBLEM_TOOL, SEARCH_TOOL]);
+  return { work: [...state.work, reply], cost };
+}
+
+async function checkSolve(state: State, config: Config) {
+  const reply = lastReply(state);
+  const again = (work: BaseMessage[], extra: object = {}) =>
+    ({ work, round: state.round + 1, stepDone: state.round + 1 >= MAX_SOLVE_ROUNDS, ...extra });
+
+  if (replyEnd(reply) === "cut_off") return again(afterCutOff(state, config, CUT_OFF), { cutOff: true });
+
+  const uses = toolUses(reply);
+  if (uses.length === 0) {
+    if (state.solution || state.nudged) return { notes: reply.text, stepDone: true };
+    return again(
+      [...state.work, new HumanMessage(`Call ${SOLVE_PROBLEM_TOOL_NAME} now. It is your only output. If the request needs no calculation, call it with an empty list.`)],
+      { notes: reply.text, nudged: true },
+    );
+  }
+
+  let solution = state.solution as Solution | null;
+  const results: ToolMessage[] = [];
+  for (const use of uses) {
+    if (use.name === SOLVE_PROBLEM_TOOL_NAME) {
+      solution = await evaluateSolution(use.input, state.existingEquations ?? []);
+      traced(config, { type: "reply", text: solution.text });
+      results.push(toolResult(use.id, solution.text));
+    } else if (use.name === SEARCH_TOOL_NAME) {
+      results.push(toolResult(use.id, await search(use, config)));
+    } else {
+      results.push(toolResult(use.id, "Unknown tool.", true));
+    }
+  }
+  const next = again([...state.work, ...results], { solution });
+  return solution && solution.problems.length === 0 ? { ...next, stepDone: true } : next;
+}
+
+/** Auto: the one call was cut off by the length limit and did not end clean, so the solve step is
+ *  done again in batches. The one-call calls are already counted in the usage. */
+function switchToBatches(state: State, config: Config) {
+  const note = "The problem was too long to solve in one call, so I'm solving it in batches.";
+  traced(config, { type: "reply", text: note });
+  emit(config, { type: "text", text: `*${note}*\n\n` });
+  return { ...newStep(state.base as BaseMessage[]), solution: null, notes: "" };
+}
+
+async function solveBatch(state: State, config: Config) {
+  const { reply, cost } = await ask(state, config, `Step 2: Solve, batch ${state.round + 1}`, solveSystemPrompt("batches"), [ADD_STEPS_TOOL, SEARCH_TOOL]);
+  return { work: [...state.work, reply], cost };
+}
+
+/** The model adds a few steps per call. Each batch is solved after the ones already accepted. A
+ *  batch with problems is not added and is sent again; after MAX_BATCH_REJECTIONS rejections in a
+ *  row the last batch is kept with its problems, so the write step reports them as unresolved. */
+async function checkBatch(state: State, config: Config) {
+  const reply = lastReply(state);
+  const accepted = [...(state.accepted as Step[])];
+  let { open, rejected } = state;
+  let notes = state.notes;
+  let finished = false;
+
+  const done = (extra: object) => {
+    const stepDone = finished || state.round + 1 >= MAX_BATCH_ROUNDS;
+    const solution: Solution | null = accepted.length > 0 || open.length > 0 ? { steps: accepted, problems: open, text: "" } : null;
+    return { accepted, open, rejected, notes, round: state.round + 1, stepDone, ...(stepDone ? { solution } : {}), ...extra };
+  };
+
+  if (replyEnd(reply) === "cut_off") return done({ work: afterCutOff(state, config, CUT_OFF_BATCH) });
+
+  const uses = toolUses(reply);
+  if (uses.length === 0) {
+    notes = reply.text;
+    if (accepted.length > 0 || state.nudged) {
+      finished = true;
+      return done({});
+    }
+    return done({
+      nudged: true,
+      work: [...state.work, new HumanMessage(`Call ${ADD_STEPS_TOOL_NAME} now. It is your only output. If the request needs no calculation, call it with an empty list and done set to true.`)],
+    });
+  }
+
+  const results: ToolMessage[] = [];
+  for (const use of uses) {
+    if (use.name === ADD_STEPS_TOOL_NAME) {
+      // replace_from: this batch takes the place of an accepted step and everything after it.
+      const from = Number(use.input.replace_from);
+      const replacing = Number.isInteger(from) && from >= 1 && from <= accepted.length;
+      const base = replacing ? accepted.slice(0, from - 1) : accepted;
+      const batch = await evaluateSolution(use.input, state.existingEquations ?? [], {
+        accepted: base,
+        limit: Math.min(MAX_BATCH_STEPS, MAX_STEPS - base.length),
+      });
+      traced(config, { type: "reply", text: batch.text });
+      results.push(toolResult(use.id, batch.text));
+      if (batch.problems.length === 0) {
+        accepted.splice(base.length, accepted.length, ...batch.steps);
+        rejected = 0;
+        open = [];
+        if (use.input.done === true || (batch.steps.length === 0 && !replacing) || accepted.length >= MAX_STEPS) finished = true;
+      } else {
+        rejected++;
+        open = batch.problems;
+        if (rejected >= MAX_BATCH_REJECTIONS) {
+          accepted.splice(base.length, accepted.length, ...batch.steps);
+          finished = true;
+        }
+      }
+    } else if (use.name === SEARCH_TOOL_NAME) {
+      results.push(toolResult(use.id, await search(use, config)));
+    } else {
+      results.push(toolResult(use.id, "Unknown tool.", true));
+    }
+  }
+  return done({ work: [...state.work, ...results] });
+}
+
+// ─── step 3: write ─────────────────────────────────────────────────────────
+
+function startWrite(state: State, config: Config) {
+  const solution = state.solution as Solution | null;
+  const steps = solution?.steps ?? [];
+
+  if (solution && steps.length > 0) {
+    const n = steps.length;
+    const left = solution.problems.length;
+    const errors = steps.filter((s) => s.solved.error).length;
+    const equations = `${n} equation${n === 1 ? "" : "s"}`;
+    emit(config, {
+      type: "text",
+      text: left === 0
+        ? `*Solved ${equations}. Writing the document…*\n\n`
+        : errors > 0
+          ? `*Wrote ${equations}; ${errors} had ${errors === 1 ? "an error" : "errors"}. Writing the document…*\n\n`
+          : `*Solved ${equations}, with ${left} problem${left === 1 ? "" : "s"} left. Writing the document…*\n\n`,
+    });
+  }
+
+  const parts: string[] = [];
+  if (steps.length > 0) {
+    parts.push(WRITE_LEAD, formatSteps(steps));
+    if (solution && solution.problems.length > 0) {
+      parts.push(`Problems the solver still reports:\n${solution.problems.join("\n")}\nSay plainly in the document that these are unresolved. Do not present them as solved.`);
+    }
+    parts.push("]");
+  } else {
+    parts.push("[Step 2 found nothing to calculate for this request. Write whatever blocks it needs, or just answer in words.]");
+  }
+  if (state.notes.trim()) parts.push(`[Notes from step 2: ${state.notes.trim()}]`);
+
+  return newStep(appendToLast(state.base as BaseMessage[], parts.join("\n\n")));
+}
+
+async function write(state: State, config: Config) {
+  const { reply, cost } = await ask(state, config, `Step 3: Write, call ${state.round + 1}`, writeSystemPrompt(), [WRITE_DOCUMENT_TOOL], { streamText: true });
+  return { work: [...state.work, reply], cost };
+}
+
+function emitBlocks(config: Config, blocks: ProposedBlock[]) {
+  const stamp = Date.now();
+  blocks.forEach((b, i) => emit(config, { type: "tool_use", id: `build-${stamp}-${i}`, name: b.name, input: b.input }));
+}
+
+function checkWrite(state: State, config: Config) {
+  const reply = lastReply(state);
+  const steps = (state.solution as Solution | null)?.steps ?? [];
+  const again = (work: BaseMessage[], extra: object = {}) =>
+    ({ work, round: state.round + 1, stepDone: state.round + 1 >= MAX_WRITE_ROUNDS, ...extra });
+
+  if (replyEnd(reply) === "cut_off") return again(afterCutOff(state, config, CUT_OFF));
+
+  const uses = toolUses(reply);
+  if (uses.length === 0) {
+    // A plain answer is fine when there was nothing to calculate.
+    if (steps.length === 0 || state.nudged) return { stepDone: true };
+    return again([...state.work, new HumanMessage(`Call ${WRITE_DOCUMENT_TOOL_NAME} now. It is your only output.`)], { nudged: true });
+  }
+
+  const results: ToolMessage[] = [];
+  let accepted: ProposedBlock[] | null = null;
+  for (const use of uses) {
+    if (use.name !== WRITE_DOCUMENT_TOOL_NAME) {
+      results.push(toolResult(use.id, "Unknown tool.", true));
+      continue;
+    }
+    const draft = evaluateDocument(use.input, steps);
+    if (draft.problems.length === 0) accepted = draft.blocks;
+    const text = draft.problems.length
+      ? `Problems:\n${draft.problems.join("\n")}\n\nFix them and call ${WRITE_DOCUMENT_TOOL_NAME} again with ALL the blocks.`
+      : "No problems. The blocks are added.";
+    traced(config, { type: "reply", text });
+    results.push(toolResult(use.id, text));
+  }
+  if (accepted) {
+    emitBlocks(config, accepted);
+    return { blocks: accepted, stepDone: true };
+  }
+  return again([...state.work, ...results]);
+}
+
+/** The model could not produce a valid document. The solved equations are still right, so they are
+ *  added with their reasons rather than lose the work, and the user is told. */
+function writePlainDocument(state: State, config: Config) {
+  const steps = (state.solution as Solution | null)?.steps ?? [];
+  const blocks = plainDocument(steps);
+  emit(config, { type: "text", text: "\n\n*I couldn't write the full explanation, so I added the solved equations with a short reason for each.*" });
+  emitBlocks(config, blocks);
+  return { blocks };
+}
+
+// ─── the graph ─────────────────────────────────────────────────────────────
+
+function afterSolve(state: State) {
+  if (!state.stepDone) return "solve";
+  const solution = state.solution as Solution | null;
+  return state.solveMode === "auto" && state.cutOff && (!solution || solution.problems.length > 0) ? "switchToBatches" : "startWrite";
+}
+
+function afterWrite(state: State) {
+  if (!state.stepDone) return "write";
+  const steps = (state.solution as Solution | null)?.steps ?? [];
+  return state.blocks.length === 0 && steps.length > 0 ? "plainDocument" : END;
+}
+
+export const documentBuildGraph = new StateGraph(BuildState, BuildRunContext)
+  .addNode("prepare", prepare)
+  .addNode("classify", classify)
+  .addNode("checkClassify", checkClassify)
+  .addNode("understood", understood)
+  .addNode("solve", solve)
+  .addNode("checkSolve", checkSolve)
+  .addNode("switchToBatches", switchToBatches)
+  .addNode("solveBatch", solveBatch)
+  .addNode("checkBatch", checkBatch)
+  .addNode("startWrite", startWrite)
+  .addNode("write", write)
+  .addNode("checkWrite", checkWrite)
+  .addNode("plainDocument", writePlainDocument)
+  .addEdge(START, "prepare")
+  .addEdge("prepare", "classify")
+  .addEdge("classify", "checkClassify")
+  .addConditionalEdges("checkClassify", (s: State) => (s.stepDone ? "understood" : "classify"), ["classify", "understood"])
+  .addConditionalEdges("understood", (s: State) => ((s.solveMode as SolveMode | undefined) === "batches" ? "solveBatch" : "solve"), ["solve", "solveBatch"])
+  .addEdge("solve", "checkSolve")
+  .addConditionalEdges("checkSolve", afterSolve, ["solve", "switchToBatches", "startWrite"])
+  .addEdge("switchToBatches", "solveBatch")
+  .addEdge("solveBatch", "checkBatch")
+  .addConditionalEdges("checkBatch", (s: State) => (s.stepDone ? "startWrite" : "solveBatch"), ["solveBatch", "startWrite"])
+  .addEdge("startWrite", "write")
+  .addEdge("write", "checkWrite")
+  .addConditionalEdges("checkWrite", afterWrite, ["write", "plainDocument", END])
+  .addEdge("plainDocument", END)
+  .compile()
+  // A long batched solve takes far more than LangGraph's default of 25 steps.
+  .withConfig({ recursionLimit: 150 });

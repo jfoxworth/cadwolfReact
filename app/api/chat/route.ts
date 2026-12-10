@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import type Anthropic from "@anthropic-ai/sdk";
 import { getSessionUser } from "@/utils/getSessionUser";
 import { chatGraph } from "@/graphs/chat";
-import { derivePageType, withImages, withPageContext } from "@/graphs/chatContext";
-import { runDocumentBuild } from "./documentBuild";
+import { documentBuildGraph } from "@/graphs/documentBuild";
+import { derivePageType } from "@/graphs/chatContext";
 import { getBalanceCredits, newUsageTally, parseRequestedTeamId, recordUsage, resolveAccount, resolvePageFile, spendBlock } from "@/utils/aiCredits";
 import { traceConfig, tracingOn } from "@/lib/ai/tracing";
 import { db } from "@/utils/db";
@@ -62,11 +61,11 @@ export async function POST(req: NextRequest) {
   // streams incrementally; { type: "tool_use", ... } is emitted once per completed call. All of
   // this may span more than one underlying API call — the client just sees more events arrive
   // before the stream closes.
-  // Build mode on a Document page runs in three steps (classify, solve, then write) — see documentBuild.ts.
-  // Everything else is the chat graph (graphs/chat.ts).
+  // Build mode on a Document page runs in three steps (classify, solve, then write) — see
+  // (graphs/documentBuild.ts). Everything else is the chat graph (graphs/chat.ts).
   const twoStepBuild = pageType === "document" && mode === "build";
   const abort = new AbortController();
-  // The chat graph's run id is also its LangSmith trace id, saved with the charge.
+  // The graph's run id is also its LangSmith trace id, saved with the charge.
   const runId = crypto.randomUUID();
   const readable = new ReadableStream({
     async start(controller) {
@@ -80,43 +79,31 @@ export async function POST(req: NextRequest) {
       const file = await resolvePageFile(page.pagePath, userId).catch(() => null);
 
       try {
-        if (twoStepBuild) {
-          // The user's latest message carries the page context and images.
-          const lastIndex = messages.length - 1;
-          const messagesWithContext = messages.map((msg: { role: string; content: string }, i: number) =>
-            i !== lastIndex || msg.role !== "user"
-              ? msg
-              : { ...msg, content: withImages(withPageContext(msg.content, page), page.pageImages) });
-          await runDocumentBuild({
-            messages: messagesWithContext as Anthropic.MessageParam[],
-            existingEquations: strings(pageEquations),
-            userId,
-            modelKey: aiModelKey,
-            effortKey: aiEffortKey,
-            emit,
-            usage: totalUsage,
-            signal: abort.signal,
-            // How step 2 solves. Only the playground asks for "batches"; the chat sends nothing and uses one call.
-            solveMode: solveMode === "batches" || solveMode === "auto" ? solveMode : "one_call",
-            // Set only by the playground (/ai/documentPlayground) to also stream what each call sent and thought.
-            trace: trace === true,
-          });
-        } else {
-          const events = await chatGraph.stream(
-            { messages, ...page },
-            {
-              streamMode: "custom",
-              signal: abort.signal,
-              context: { userId, model: aiModelKey, effort: aiEffortKey, usage: totalUsage },
-              runId,
-              ...traceConfig("chat", {
-                userId, teamId: account.teamId, fileId: file?.fileId ?? null, page: pageType,
-                mode: page.mode, provider: "anthropic", model: aiModelKey, effort: aiEffortKey,
-              }),
-            },
-          );
-          for await (const event of events) emit(event as Record<string, unknown>);
-        }
+        const run = {
+          streamMode: "custom" as const,
+          signal: abort.signal,
+          runId,
+          ...traceConfig(twoStepBuild ? "document build" : "chat", {
+            userId, teamId: account.teamId, fileId: file?.fileId ?? null, page: pageType,
+            mode: page.mode, provider: "anthropic", model: aiModelKey, effort: aiEffortKey,
+          }),
+        };
+        const context = { userId, model: aiModelKey, effort: aiEffortKey, usage: totalUsage };
+        const events = twoStepBuild
+          ? await documentBuildGraph.stream(
+              {
+                messages,
+                ...page,
+                existingEquations: strings(pageEquations),
+                // How the solve step works. Only the playground asks for anything but one call.
+                solveMode: solveMode === "batches" || solveMode === "auto" ? solveMode : "one_call",
+              },
+              // `trace` is set only by the playground (/ai/documentPlayground), to also stream
+              // what each call sent and thought.
+              { ...run, context: { ...context, trace: trace === true } },
+            )
+          : await chatGraph.stream({ messages, ...page }, { ...run, context });
+        for await (const event of events) emit(event as unknown as Record<string, unknown>);
       } catch (err) {
         const message = err instanceof Error ? err.message : "Something went wrong.";
         // LangChain appends a link to its own help pages, which means nothing to our users.
@@ -132,7 +119,7 @@ export async function POST(req: NextRequest) {
               fileId: file?.fileId ?? null,
               source: twoStepBuild ? "document_build" : "chat",
               usage: totalUsage,
-              traceId: !twoStepBuild && tracingOn() ? runId : null,
+              traceId: tracingOn() ? runId : null,
             });
           } catch (err) {
             console.error("[chat] could not record AI usage:", err);

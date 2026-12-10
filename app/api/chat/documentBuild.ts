@@ -15,35 +15,33 @@
 //      change a number. Code checks every step appears once, in order. The blocks are then sent to
 //      the browser as ordinary block proposals, so applying, re-solving and Undo work as before.
 //
+// The order these happen in is the graph in graphs/documentBuild.ts. This file holds the tools, the
+// checks and the prompts.
+//
 // This is the same split the part agent uses (agents/partAgent.ts) and it reuses its solver call
 // and its checks. See app/ai/document/page.tsx for the picture.
 import { readFileSync } from "fs";
 import { join } from "path";
 import type Anthropic from "@anthropic-ai/sdk";
-import { anthropicClient as client } from "@/utils/anthropicClient";
-import { resolveModelId, type AiEffortKey, type AiModelKey } from "@/utils/aiModels";
-import { addMessageUsage, type UsageTally } from "@/utils/aiCredits";
-import { searchDocuments } from "@/utils/searchEmbeddings";
 import { solvePartEquations, type SolvedEquation } from "@/agents/solvePartDocument";
 import { STEP_ROLES, type StepRole } from "@/agents/partAgentTools";
 import { textToHtml } from "@/agents/writeDesignDocument";
-import { SEARCH_TOOL, SEARCH_TOOL_NAME } from "./tools";
 
 export const CLASSIFY_TOOL_NAME = "classify_request";
 export const SOLVE_PROBLEM_TOOL_NAME = "solve_problem";
 export const ADD_STEPS_TOOL_NAME = "add_steps";
 export const WRITE_DOCUMENT_TOOL_NAME = "write_document";
 
-const MAX_CLASSIFY_ROUNDS = 2;
-const MAX_SOLVE_ROUNDS = 2;
+export const MAX_CLASSIFY_ROUNDS = 2;
+export const MAX_SOLVE_ROUNDS = 2;
 // Batches solve method (see runSolveBatches): the model adds a few steps per call.
-const MAX_BATCH_ROUNDS = 30;
-const MAX_BATCH_STEPS = 25;
-const MAX_BATCH_REJECTIONS = 3;
-const MAX_WRITE_ROUNDS = 2;
-const MAX_STEPS = 120;
+export const MAX_BATCH_ROUNDS = 30;
+export const MAX_BATCH_STEPS = 25;
+export const MAX_BATCH_REJECTIONS = 3;
+export const MAX_WRITE_ROUNDS = 2;
+export const MAX_STEPS = 120;
 const MAX_BLOCKS = 300;
-const MAX_TOKENS = 16000;
+export const MAX_TOKENS = 16000;
 
 // ─── tools ──────────────────────────────────────────────────────────────────
 
@@ -181,7 +179,7 @@ interface WriteBlockInput {
 
 // ─── step 1: solve ─────────────────────────────────────────────────────────
 
-interface Step {
+export interface Step {
   /** 1-based, as the model sees it. */
   number: number;
   raw: string;
@@ -191,7 +189,7 @@ interface Step {
   solved: SolvedEquation;
 }
 
-interface Solution {
+export interface Solution {
   steps: Step[];
   /** What is still wrong: solve errors, failed checks, impossible values. Empty when accepted. */
   problems: string[];
@@ -285,7 +283,7 @@ export async function evaluateSolution(
 
 // ─── step 2: write ─────────────────────────────────────────────────────────
 
-type ProposedBlock =
+export type ProposedBlock =
   | { name: "header_block"; input: { text: string; level: number } }
   | { name: "text_block"; input: { text: string } }
   | { name: "symbolic_equation_block"; input: { expression: string } }
@@ -335,7 +333,7 @@ export function evaluateDocument(
 }
 
 /** What the writing step falls back to: each step's reason, then its equation. Plain, but correct. */
-function plainDocument(steps: Step[]): ProposedBlock[] {
+export function plainDocument(steps: Step[]): ProposedBlock[] {
   const blocks: ProposedBlock[] = [];
   for (const s of steps) {
     blocks.push({ name: "text_block", input: { text: textToHtml(s.why || nameOf(s.raw)) } });
@@ -360,8 +358,8 @@ export function classifySystemPrompt(): string {
 }
 
 /** How step 2 works. "one_call": the model writes every equation in one call and fixes what comes back
- *  (runSolve). "batches": it adds a few equations per call and sees their results before the next
- *  (runSolveBatches). "auto": one call, and batches only if the one-call attempt is cut off by the
+ *  (the default). "batches": it adds a few equations per call and sees their results before the next
+ *  "auto": one call, and batches only if the one-call attempt is cut off by the
  *  length limit and does not end clean. */
 export type SolveMode = "one_call" | "batches" | "auto";
 
@@ -374,463 +372,29 @@ export function writeSystemPrompt(): string {
   return `${readPrompt("_shared.md")}\n\n${readPrompt("document-write.md")}\n\n# Platform reference\n\n${platformReference()}`;
 }
 
-function formatSteps(steps: Step[]): string {
+export function formatSteps(steps: Step[]): string {
   return steps
     .map((s) => `[step ${s.number}] ${s.role}: ${s.raw}\n  result: ${s.solved.summary}\n  why: ${s.why}`)
     .join("\n");
 }
 
-/** Adds text to the end of the last user message (which may be a string or content blocks). */
-function appendToLast(messages: Anthropic.MessageParam[], extra: string): Anthropic.MessageParam[] {
-  const out = messages.slice();
-  const last = out[out.length - 1];
-  if (!last || last.role !== "user") return [...out, { role: "user", content: extra }];
-  out[out.length - 1] = {
-    ...last,
-    content: typeof last.content === "string"
-      ? `${last.content}\n\n${extra}`
-      : [...last.content, { type: "text", text: extra }],
-  };
-  return out;
-}
-
-function toolUses(message: Anthropic.Message): Extract<Anthropic.ContentBlock, { type: "tool_use" }>[] {
-  return message.content.filter((b): b is Extract<Anthropic.ContentBlock, { type: "tool_use" }> => b.type === "tool_use");
-}
-
-function textOf(message: Anthropic.Message): string {
-  return message.content
-    .filter((b): b is Extract<Anthropic.ContentBlock, { type: "text" }> => b.type === "text")
-    .map((b) => b.text)
-    .join("");
-}
-
-export interface DocumentBuildRun {
-  /** The conversation, with the page context already added to the last user message. */
-  messages: Anthropic.MessageParam[];
-  /** Raw text of the equations already in the document, in order. */
-  existingEquations: string[];
-  userId: number;
-  modelKey: AiModelKey;
-  effortKey: AiEffortKey;
-  emit: (event: Record<string, unknown>) => void;
-  /** Summed across every call; the route reports it once at the end. `cost` is the estimated
-   *  dollars (utils/aiPricing.ts), worked out per call because cache reads and writes are priced
-   *  differently from plain input. */
-  usage: UsageTally;
-  signal?: AbortSignal;
-  /** How step 2 solves. Defaults to "one_call". */
-  solveMode?: SolveMode;
-  /** Playground (/ai/documentPlayground) only: also stream, for every model call, what was sent, the
-   *  thinking, the tool calls and what the server replied. Normal chat requests never set it. */
-  trace?: boolean;
-}
-
-function addUsage(run: DocumentBuildRun, message: Anthropic.Message) {
-  addMessageUsage(run.usage, run.modelKey, message);
-}
-
-/** The last message as plain text: what the model was newly given in this call. */
-function describeLast(messages: Anthropic.MessageParam[]): string {
-  const last = messages[messages.length - 1];
-  if (!last) return "";
-  if (typeof last.content === "string") return last.content;
-  return last.content
-    .map((b) => {
-      if (b.type === "text") return b.text;
-      if (b.type === "tool_result") return typeof b.content === "string" ? b.content : JSON.stringify(b.content);
-      return `[${b.type}]`;
-    })
-    .join("\n");
-}
-
-async function ask(
-  run: DocumentBuildRun, label: string, system: string, tools: Anthropic.Tool[], messages: Anthropic.MessageParam[],
-  onText?: (text: string) => void,
-): Promise<Anthropic.Message> {
-  const started = Date.now();
-  if (run.trace) run.emit({ type: "step", label, system, user: describeLast(messages) });
-  const stream = client.messages.stream(
-    {
-      model: resolveModelId(run.modelKey),
-      max_tokens: MAX_TOKENS,
-      // Only the playground asks for the thinking; "summarized" returns a readable summary.
-      ...(run.trace ? { thinking: { type: "adaptive", display: "summarized" } } : {}),
-      output_config: { effort: run.effortKey },
-      // Prompt caching. The marker on the system prompt caches the tools and the system prompt
-      // (the large, unchanging part) so the retry rounds and the write step read it at a
-      // fraction of the price; the top-level one caches the growing conversation as it goes.
-      cache_control: { type: "ephemeral" },
-      system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
-      tools,
-      messages,
-    } as Parameters<typeof client.messages.stream>[0],
-    { signal: run.signal },
-  );
-  if (onText) stream.on("text", onText);
-  if (run.trace) {
-    stream.on("streamEvent", (e) => {
-      if (e.type !== "content_block_delta") return;
-      const delta = e.delta as { type: string; thinking?: string };
-      if (delta.type === "thinking_delta" && delta.thinking) run.emit({ type: "thinking", text: delta.thinking });
-    });
-  }
-  const message = await stream.finalMessage();
-  addUsage(run, message);
-  if (run.trace) {
-    run.emit({
-      type: "step_done",
-      stop: message.stop_reason,
-      seconds: Math.round((Date.now() - started) / 100) / 10,
-      // Tokens served from the prompt cache and tokens written to it, to check caching works.
-      input: message.usage.input_tokens ?? 0,
-      output: message.usage.output_tokens ?? 0,
-      cacheRead: message.usage.cache_read_input_tokens ?? 0,
-      cacheWrite: message.usage.cache_creation_input_tokens ?? 0,
-      // Words already streamed to the chat (onText) are not repeated here.
-      text: onText ? "" : textOf(message),
-      tools: toolUses(message).map((u) => ({ name: u.name, input: u.input })),
-    });
-  }
-  return message;
-}
-
-const CUT_OFF =
+export const CUT_OFF =
   "[You were cut off by a length limit before finishing, so that call was not used. Do it again with fewer words: shorter 'why' and text entries.]";
 
-interface Classification {
+export interface Classification {
   scenario: string;
   problemStatement: string;
 }
 
-/** Step 1. Returns the scenario and problem statement, or null if the model did not give both
- *  (the build then carries on without them). */
-async function runClassify(run: DocumentBuildRun): Promise<Classification | null> {
-  const system = classifySystemPrompt();
-  const messages: Anthropic.MessageParam[] = run.messages.slice();
-  let nudged = false;
-
-  for (let round = 0; round < MAX_CLASSIFY_ROUNDS; round++) {
-    if (run.signal?.aborted) break;
-    const message = await ask(run, `Step 1: Classify, call ${round + 1}`, system, [CLASSIFY_TOOL], messages);
-
-    if (message.stop_reason === "max_tokens") {
-      if (run.trace) run.emit({ type: "reply", text: CUT_OFF });
-      messages.push({ role: "assistant", content: textOf(message) || "(continuing)" });
-      messages.push({ role: "user", content: CUT_OFF });
-      continue;
-    }
-
-    const uses = toolUses(message).filter((u) => u.name === CLASSIFY_TOOL_NAME);
-    messages.push({ role: "assistant", content: message.content });
-    if (uses.length === 0) {
-      if (nudged) break;
-      nudged = true;
-      messages.push({ role: "user", content: `Call ${CLASSIFY_TOOL_NAME} now. It is your only output.` });
-      continue;
-    }
-
-    const input = uses[0].input as { scenario?: unknown; problem_statement?: unknown };
-    const scenario = typeof input.scenario === "string" ? input.scenario.trim() : "";
-    const problemStatement = typeof input.problem_statement === "string" ? input.problem_statement.trim() : "";
-    if (scenario && problemStatement) {
-      if (run.trace) run.emit({ type: "reply", text: "Accepted." });
-      return { scenario, problemStatement };
-    }
-
-    const reply = `${!scenario ? "The scenario is empty. " : ""}${!problemStatement ? "The problem statement is empty. " : ""}Call ${CLASSIFY_TOOL_NAME} again with both.`;
-    if (run.trace) run.emit({ type: "reply", text: reply });
-    messages.push({
-      role: "user",
-      content: message.content
-        .filter((b): b is Extract<Anthropic.ContentBlock, { type: "tool_use" }> => b.type === "tool_use")
-        .map((u): Anthropic.ToolResultBlockParam => ({
-          type: "tool_result",
-          tool_use_id: u.id,
-          content: u.name === CLASSIFY_TOOL_NAME ? reply : "Unknown tool.",
-          is_error: true,
-        })),
-    });
-  }
-  return null;
-}
-
 /** How the next two steps are shown what step 1 produced. The document is already in the last
  *  user message, which this is added to the end of. */
-function formatClassification(c: Classification): string {
+export function formatClassification(c: Classification): string {
   return `[Step 1 set the task up.\n\nScenario: ${c.scenario}\n\nProblem statement: ${c.problemStatement}]`;
 }
 
-/** Step 2. Returns the last solution the model produced; `problems` is empty if it was clean.
- *  `notes` is anything the model said in words with no tool call. */
-async function runSolve(run: DocumentBuildRun): Promise<{ solution: Solution | null; notes: string; cutOff: boolean }> {
-  const system = solveSystemPrompt();
-  const messages: Anthropic.MessageParam[] = run.messages.slice();
-  let last: Solution | null = null;
-  let notes = "";
-  let nudged = false;
-  let cutOff = false;
-
-  for (let round = 0; round < MAX_SOLVE_ROUNDS; round++) {
-    if (run.signal?.aborted) break;
-    const message = await ask(run, `Step 2: Solve, call ${round + 1}`, system, [SOLVE_PROBLEM_TOOL, SEARCH_TOOL], messages);
-
-    // A cut-off answer can hold a half-written tool call, so it is never used.
-    if (message.stop_reason === "max_tokens") {
-      cutOff = true;
-      if (run.trace) run.emit({ type: "reply", text: CUT_OFF });
-      messages.push({ role: "assistant", content: textOf(message) || "(continuing)" });
-      messages.push({ role: "user", content: CUT_OFF });
-      continue;
-    }
-
-    const uses = toolUses(message);
-    messages.push({ role: "assistant", content: message.content });
-    if (uses.length === 0) {
-      notes = textOf(message);
-      if (last || nudged) break;
-      nudged = true;
-      messages.push({ role: "user", content: `Call ${SOLVE_PROBLEM_TOOL_NAME} now. It is your only output. If the request needs no calculation, call it with an empty list.` });
-      continue;
-    }
-
-    const results: Anthropic.ToolResultBlockParam[] = [];
-    for (const use of uses) {
-      if (use.name === SOLVE_PROBLEM_TOOL_NAME) {
-        last = await evaluateSolution(use.input as { steps?: unknown }, run.existingEquations);
-        if (run.trace) run.emit({ type: "reply", text: last.text });
-        results.push({ type: "tool_result", tool_use_id: use.id, content: last.text });
-      } else if (use.name === SEARCH_TOOL_NAME) {
-        let content: string;
-        try {
-          const found = await searchDocuments(run.userId, String((use.input as { query?: unknown }).query ?? ""));
-          content = found.length > 0
-            ? found.map((r) => `[Document: "${r.fileName}"] ${r.chunkText}`).join("\n\n")
-            : "No relevant content found.";
-        } catch (err) {
-          content = `Search failed: ${err instanceof Error ? err.message : "unknown error"}`;
-        }
-        if (run.trace) run.emit({ type: "reply", text: `Document search:\n${content}` });
-        results.push({ type: "tool_result", tool_use_id: use.id, content });
-      } else {
-        results.push({ type: "tool_result", tool_use_id: use.id, content: "Unknown tool.", is_error: true });
-      }
-    }
-    messages.push({ role: "user", content: results });
-    if (last && last.problems.length === 0) break;
-  }
-  return { solution: last, notes, cutOff };
-}
-
-const CUT_OFF_BATCH =
+export const CUT_OFF_BATCH =
   "[You were cut off by a length limit before finishing, so that call was not used. Send a smaller batch: fewer steps, and shorter 'why' entries.]";
 
-/** Step 2, batches method. The model adds a few steps per call. Each batch is solved after the ones
- *  already accepted and the results come back before it writes the next, until it says it is done.
- *  A batch with problems is not added and is sent again; after MAX_BATCH_REJECTIONS rejections in a row
- *  the last batch is kept with its problems, as the one-call method keeps its last list, so the write
- *  step reports them as unresolved. Returns the same as runSolve. */
-async function runSolveBatches(run: DocumentBuildRun): Promise<{ solution: Solution | null; notes: string }> {
-  const system = solveSystemPrompt("batches");
-  const messages: Anthropic.MessageParam[] = run.messages.slice();
-  const accepted: Step[] = [];
-  let open: string[] = [];
-  let notes = "";
-  let rejected = 0;
-  let nudged = false;
-
-  for (let round = 0; round < MAX_BATCH_ROUNDS; round++) {
-    if (run.signal?.aborted) break;
-    const message = await ask(run, `Step 2: Solve, batch ${round + 1}`, system, [ADD_STEPS_TOOL, SEARCH_TOOL], messages);
-
-    // A cut-off answer can hold a half-written tool call, so it is never used.
-    if (message.stop_reason === "max_tokens") {
-      if (run.trace) run.emit({ type: "reply", text: CUT_OFF_BATCH });
-      messages.push({ role: "assistant", content: textOf(message) || "(continuing)" });
-      messages.push({ role: "user", content: CUT_OFF_BATCH });
-      continue;
-    }
-
-    const uses = toolUses(message);
-    messages.push({ role: "assistant", content: message.content });
-    if (uses.length === 0) {
-      notes = textOf(message);
-      if (accepted.length > 0 || nudged) break;
-      nudged = true;
-      messages.push({ role: "user", content: `Call ${ADD_STEPS_TOOL_NAME} now. It is your only output. If the request needs no calculation, call it with an empty list and done set to true.` });
-      continue;
-    }
-
-    const results: Anthropic.ToolResultBlockParam[] = [];
-    let finished = false;
-    for (const use of uses) {
-      if (use.name === ADD_STEPS_TOOL_NAME) {
-        const input = use.input as { steps?: unknown; done?: unknown; replace_from?: unknown };
-        // replace_from: this batch takes the place of an accepted step and everything after it.
-        const from = Number(input.replace_from);
-        const replacing = Number.isInteger(from) && from >= 1 && from <= accepted.length;
-        const base = replacing ? accepted.slice(0, from - 1) : accepted;
-        const batch = await evaluateSolution(input, run.existingEquations, {
-          accepted: base,
-          limit: Math.min(MAX_BATCH_STEPS, MAX_STEPS - base.length),
-        });
-        if (run.trace) run.emit({ type: "reply", text: batch.text });
-        results.push({ type: "tool_result", tool_use_id: use.id, content: batch.text });
-        if (batch.problems.length === 0) {
-          accepted.splice(base.length, accepted.length, ...batch.steps);
-          rejected = 0;
-          open = [];
-          if (input.done === true || (batch.steps.length === 0 && !replacing) || accepted.length >= MAX_STEPS) finished = true;
-        } else {
-          rejected++;
-          open = batch.problems;
-          if (rejected >= MAX_BATCH_REJECTIONS) {
-            accepted.splice(base.length, accepted.length, ...batch.steps);
-            finished = true;
-          }
-        }
-      } else if (use.name === SEARCH_TOOL_NAME) {
-        let content: string;
-        try {
-          const found = await searchDocuments(run.userId, String((use.input as { query?: unknown }).query ?? ""));
-          content = found.length > 0
-            ? found.map((r) => `[Document: "${r.fileName}"] ${r.chunkText}`).join("\n\n")
-            : "No relevant content found.";
-        } catch (err) {
-          content = `Search failed: ${err instanceof Error ? err.message : "unknown error"}`;
-        }
-        if (run.trace) run.emit({ type: "reply", text: `Document search:\n${content}` });
-        results.push({ type: "tool_result", tool_use_id: use.id, content });
-      } else {
-        results.push({ type: "tool_result", tool_use_id: use.id, content: "Unknown tool.", is_error: true });
-      }
-    }
-    messages.push({ role: "user", content: results });
-    if (finished) break;
-  }
-
-  const solution: Solution | null = accepted.length > 0 || open.length > 0 ? { steps: accepted, problems: open, text: "" } : null;
-  return { solution, notes };
-}
-
 /** How the writing step introduces the solved steps. The closing "]" is added after the steps. */
-const WRITE_LEAD =
+export const WRITE_LEAD =
   "[Step 2 is done. The mathematics for this request was solved by the platform's solver. These are the solved steps, in order. Write the blocks that go into the document around them, placing each step once as an equation block with its number.";
-
-/** Step 2. Streams the model's words to the chat and sends the accepted blocks to the browser. */
-async function runWrite(run: DocumentBuildRun, solution: Solution | null, notes: string): Promise<void> {
-  const steps = solution?.steps ?? [];
-  const system = writeSystemPrompt();
-
-  const parts: string[] = [];
-  if (steps.length > 0) {
-    parts.push(WRITE_LEAD, formatSteps(steps));
-    if (solution && solution.problems.length > 0) {
-      parts.push(`Problems the solver still reports:\n${solution.problems.join("\n")}\nSay plainly in the document that these are unresolved. Do not present them as solved.`);
-    }
-    parts.push("]");
-  } else {
-    parts.push("[Step 2 found nothing to calculate for this request. Write whatever blocks it needs, or just answer in words.]");
-  }
-  if (notes.trim()) parts.push(`[Notes from step 2: ${notes.trim()}]`);
-
-  const messages: Anthropic.MessageParam[] = appendToLast(run.messages, parts.join("\n\n"));
-  const emitBlocks = (blocks: ProposedBlock[]) => {
-    const stamp = Date.now();
-    blocks.forEach((b, i) => run.emit({ type: "tool_use", id: `build-${stamp}-${i}`, name: b.name, input: b.input }));
-  };
-
-  let nudged = false;
-  for (let round = 0; round < MAX_WRITE_ROUNDS; round++) {
-    if (run.signal?.aborted) return;
-    const message = await ask(run, `Step 3: Write, call ${round + 1}`, system, [WRITE_DOCUMENT_TOOL], messages, (text) => run.emit({ type: "text", text }));
-
-    if (message.stop_reason === "max_tokens") {
-      if (run.trace) run.emit({ type: "reply", text: CUT_OFF });
-      messages.push({ role: "assistant", content: textOf(message) || "(continuing)" });
-      messages.push({ role: "user", content: CUT_OFF });
-      continue;
-    }
-
-    const uses = toolUses(message);
-    messages.push({ role: "assistant", content: message.content });
-    if (uses.length === 0) {
-      // A plain answer is fine when there was nothing to calculate.
-      if (steps.length === 0) return;
-      if (nudged) break;
-      nudged = true;
-      messages.push({ role: "user", content: `Call ${WRITE_DOCUMENT_TOOL_NAME} now. It is your only output.` });
-      continue;
-    }
-
-    const results: Anthropic.ToolResultBlockParam[] = [];
-    let accepted: ProposedBlock[] | null = null;
-    for (const use of uses) {
-      if (use.name !== WRITE_DOCUMENT_TOOL_NAME) {
-        results.push({ type: "tool_result", tool_use_id: use.id, content: "Unknown tool.", is_error: true });
-        continue;
-      }
-      const draft = evaluateDocument(use.input as { blocks?: unknown }, steps);
-      if (draft.problems.length === 0) accepted = draft.blocks;
-      const reply = draft.problems.length
-        ? `Problems:\n${draft.problems.join("\n")}\n\nFix them and call ${WRITE_DOCUMENT_TOOL_NAME} again with ALL the blocks.`
-        : "No problems. The blocks are added.";
-      if (run.trace) run.emit({ type: "reply", text: reply });
-      results.push({ type: "tool_result", tool_use_id: use.id, content: reply });
-    }
-    if (accepted) {
-      emitBlocks(accepted);
-      return;
-    }
-    messages.push({ role: "user", content: results });
-  }
-
-  // The model could not produce a valid document. The solved equations are still right, so add
-  // them with their reasons rather than lose the work, and say so.
-  if (steps.length > 0) {
-    run.emit({ type: "text", text: "\n\n*I couldn't write the full explanation, so I added the solved equations with a short reason for each.*" });
-    emitBlocks(plainDocument(steps));
-  }
-}
-
-/** Runs the three steps for one Build-mode message. */
-export async function runDocumentBuild(input: DocumentBuildRun): Promise<void> {
-  const classification = await runClassify(input);
-  // The chat shows the scenario and the problem statement, so the user can see what the task was taken to be.
-  if (classification) input.emit({ type: "understood", scenario: classification.scenario, problem: classification.problemStatement });
-  // Solve and Write both get the scenario and problem statement after the user's message.
-  const run: DocumentBuildRun = classification
-    ? { ...input, messages: appendToLast(input.messages, formatClassification(classification)) }
-    : input;
-  let solved: { solution: Solution | null; notes: string };
-  if (run.solveMode === "batches") {
-    solved = await runSolveBatches(run);
-  } else {
-    const oneCall = await runSolve(run);
-    solved = oneCall;
-    // Auto: the one-call attempt was cut off by the length limit and did not end clean, so redo
-    // step 2 in batches. The one-call calls are already counted in the usage.
-    if (run.solveMode === "auto" && oneCall.cutOff && !run.signal?.aborted && (!oneCall.solution || oneCall.solution.problems.length > 0)) {
-      const note = "The problem was too long to solve in one call, so I'm solving it in batches.";
-      if (run.trace) run.emit({ type: "reply", text: note });
-      run.emit({ type: "text", text: `*${note}*\n\n` });
-      solved = await runSolveBatches(run);
-    }
-  }
-  const { solution, notes } = solved;
-  if (solution && solution.steps.length > 0) {
-    const n = solution.steps.length;
-    const left = solution.problems.length;
-    const errors = solution.steps.filter((s) => s.solved.error).length;
-    const equations = `${n} equation${n === 1 ? "" : "s"}`;
-    run.emit({
-      type: "text",
-      text: left === 0
-        ? `*Solved ${equations}. Writing the document…*\n\n`
-        : errors > 0
-          ? `*Wrote ${equations}; ${errors} had ${errors === 1 ? "an error" : "errors"}. Writing the document…*\n\n`
-          : `*Solved ${equations}, with ${left} problem${left === 1 ? "" : "s"} left. Writing the document…*\n\n`,
-    });
-  }
-  await runWrite(run, solution, notes);
-}

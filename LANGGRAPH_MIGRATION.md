@@ -1,6 +1,6 @@
 # Moving Engentic's AI to LangChain, LangGraph and LangSmith
 
-**Status:** Phases 0 to 2 done on December 10, 2026 (sections 9 to 11). Phases 0 and 1 are committed; Phase 2 is on branch `langgraph-phase-2`, uncommitted. Nothing is pushed or deployed.
+**Status:** Phases 0 to 3 done on December 10, 2026 (sections 9 to 12). Phases 0 to 2 are committed; Phase 3 is on branch `langgraph-phase-3`, uncommitted. Nothing is pushed or deployed.
 
 ## Context
 
@@ -210,4 +210,17 @@ Not tested: using the chat panel by hand in a browser.
 Not traced yet: Document Build and the part tree agents, until Phases 3 and 4.
 
 To trace the app: set `LANGSMITH_TRACING=true` (and optionally `LANGSMITH_PROJECT`) and restart.
+
+## 12. Phase 3 results
+
+Done:
+
+- `graphs/documentBuild.ts` runs Build mode: classify, solve (one call, batches or auto), write, plain-document fallback.
+- `app/api/chat/documentBuild.ts` keeps the tools, checks and prompts; its loops are gone. The playground runs on the graph with no change of its own.
+- Build runs are traced, and appear in Studio as `documentBuild`.
+- `keepToolErrors` in `lib/ai/models.ts`: LangChain drops the error flag on tool results for Claude.
+
+Verified with a stand-in Anthropic API, 26 cases: requests, browser events (including the playground's) and charges are identical to the code before. The eight baseline prompts ran on real Claude: all produced documents, $0.26 against $0.27 before. One Haiku beam run reported a failed bending check because it assumed no lateral bracing, which the prompt left open.
+
+`app/ai/document/page.tsx` still describes the old files; it is updated in Phase 6.
 

@@ -1,7 +1,7 @@
 // Server only: builds the LangChain model for a company, model and effort. Settings that differ
 // between companies (caching, thinking) live here.
 import { ChatAnthropic } from "@langchain/anthropic";
-import { SystemMessage } from "@langchain/core/messages";
+import { HumanMessage, SystemMessage, type BaseMessage, type ToolMessage } from "@langchain/core/messages";
 import { findModel, type EffortKey, type Provider } from "./catalog";
 import { hasRates } from "./rates";
 
@@ -36,3 +36,29 @@ export function cachedSystemMessage(text: string): SystemMessage {
 }
 
 export const CACHE_CALL_OPTIONS = { cache_control: { type: "ephemeral" as const } };
+
+/** LangChain drops a tool result's error status on the way to Claude. Where a run of tool results
+ *  holds an error, this writes the run out in Claude's own form, which keeps the flag. */
+export function keepToolErrors(messages: BaseMessage[]): BaseMessage[] {
+  const out: BaseMessage[] = [];
+  for (let i = 0; i < messages.length; ) {
+    let end = i;
+    while (messages[end]?.getType() === "tool") end++;
+    const run = messages.slice(i, end) as ToolMessage[];
+    if (run.some((m) => m.status === "error")) {
+      out.push(new HumanMessage({
+        content: run.map((m) => ({
+          type: "tool_result",
+          tool_use_id: m.tool_call_id,
+          content: m.content as string,
+          ...(m.status === "error" ? { is_error: true } : {}),
+        })),
+      }));
+      i = end;
+    } else {
+      out.push(...messages.slice(i, Math.max(end, i + 1)));
+      i = Math.max(end, i + 1);
+    }
+  }
+  return out;
+}

@@ -1,7 +1,8 @@
 {
   "node_version": "22",
   "graphs": {
-    "chat": "./graphs/chat.ts:chatGraph"
+    "chat": "./graphs/chat.ts:chatGraph",
+    "documentBuild": "./graphs/documentBuild.ts:documentBuildGraph"
   },
   "env": ".env.local"
 }
