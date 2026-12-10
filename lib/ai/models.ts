@@ -21,6 +21,8 @@ export function createModel(choice: ModelChoice, options: { maxTokens: number; s
   return new ChatAnthropic({
     model: info.id,
     maxTokens: options.maxTokens,
+    // What the Anthropic SDK does by itself; LangChain would retry more.
+    maxRetries: 2,
     outputConfig: { effort: choice.effort },
     // "summarized" returns a readable summary of the thinking.
     ...(options.showThinking ? { thinking: { type: "adaptive" as const, display: "summarized" as const } } : {}),

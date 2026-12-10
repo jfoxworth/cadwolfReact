@@ -160,6 +160,8 @@ export async function recordUsage(args: {
   fileId: number | null;
   source: AiUsageSource;
   usage: UsageTally;
+  /** The LangSmith trace for this interaction, when tracing is on. */
+  traceId?: string | null;
 }): Promise<number> {
   const { account, pageType, fileId, source, usage } = args;
   const { userId, teamId } = account;
@@ -182,6 +184,7 @@ export async function recordUsage(args: {
     reasoningTokens: m.reasoning,
     rates: m.rates.map((r) => ({ ...r })),
     costUnits: dollarsToUnits(m.cost),
+    traceId: args.traceId ?? null,
   }));
   const cost = rows.reduce((sum, row) => sum + row.costUnits, BigInt(0));
 

@@ -1,6 +1,6 @@
 # Moving Engentic's AI to LangChain, LangGraph and LangSmith
 
-**Status:** Phase 0 (checks, section 9) and Phase 1 (foundation, section 10) done on December 10, 2026. Phase 1 is on branch `langgraph-phase-1`. Nothing is committed or deployed.
+**Status:** Phases 0 to 2 done on December 10, 2026 (sections 9 to 11). Phases 0 and 1 are committed; Phase 2 is on branch `langgraph-phase-2`, uncommitted. Nothing is pushed or deployed.
 
 ## Context
 
@@ -193,4 +193,21 @@ Verified: charging matches all eight baseline runs to the unit; 2,285 tests and 
 Found while building: xAI reports thinking tokens on top of output tokens (the others include them). `fromLangChain` bills them.
 
 Local database: `pnpm prisma dev start engentic`, then set `DATABASE_URL` to the address it prints.
+
+## 11. Phase 2 results
+
+Done:
+
+- `graphs/chat.ts`: every chat mode except Document Build (Phase 3). `graphs/chatContext.ts` holds the page-context text, shared with Build.
+- `app/api/chat/route.ts` runs the graph; the events sent to the browser are unchanged.
+- `lib/ai/tracing.ts`: tags and metadata. The trace id is saved with the charge when tracing is on.
+- `langgraph.json` and `pnpm studio`.
+
+Verified with a stand-in Anthropic API, 15 cases: requests sent to Anthropic, browser events and charges are identical to the code before. Tracing was switched on and off with one build. `LANGSMITH_HIDE_INPUTS` and `LANGSMITH_HIDE_OUTPUTS` remove content. Real Haiku calls ran in Studio, and a trace reached LangSmith.
+
+Not tested: using the chat panel by hand in a browser.
+
+Not traced yet: Document Build and the part tree agents, until Phases 3 and 4.
+
+To trace the app: set `LANGSMITH_TRACING=true` (and optionally `LANGSMITH_PROJECT`) and restart.
 
