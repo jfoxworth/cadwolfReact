@@ -28,7 +28,7 @@ interface CreditsData {
   balance: number;
   packs: { id: string; dollars: number }[];
   purchases: { id: number; credits: number; source: string; description: string | null; createdAt: string }[];
-  usage: { id: number; credits: number; pageType: string; source: string; model: string; createdAt: string; who?: string }[];
+  usage: { id: number; credits: number; pageType: string; source: string; brand: string; model: string; createdAt: string; who?: string }[];
 }
 
 interface TeamCreditsData {
@@ -120,7 +120,7 @@ function CreditsCard({ credits, teamId, title = "AI balance", canBuy = true }: {
               {credits.usage.map((u) => (
                 <tr key={u.id} className="border-t border-gray-100">
                   <td className="py-1 pr-2">{formatWhen(u.createdAt)}</td>
-                  <td className="py-1 pr-2">{u.who ? `${u.who} · ` : ""}{u.pageType} · {u.source.replace(/_/g, " ")} · {u.model}</td>
+                  <td className="py-1 pr-2">{u.who ? `${u.who} · ` : ""}{u.pageType} · {u.source.replace(/_/g, " ")} · {u.brand} {u.model}</td>
                   <td className="py-1 text-right">-{formatCreditsAsDollars(u.credits)}</td>
                 </tr>
               ))}

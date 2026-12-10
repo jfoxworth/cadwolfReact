@@ -325,7 +325,6 @@ export async function POST(req: NextRequest) {
               pageType: page.pageType,
               fileId: page.fileId,
               source: twoStepBuild ? "document_build" : "chat",
-              model: aiModelKey,
               usage: totalUsage,
             });
           } catch (err) {

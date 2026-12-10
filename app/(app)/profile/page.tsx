@@ -5,6 +5,7 @@ import ProfileForm from "@/components/profile/ProfileForm";
 import ProfileSideMenu, { type ProfileTab } from "@/components/profile/ProfileSideMenu";
 import { AiUsageTab, AiPurchasesTab } from "@/components/profile/AiHistoryTabs";
 import { getBalanceCredits, unitsToCredits } from "@/utils/aiCredits";
+import { brandLabel } from "@/lib/ai/catalog";
 
 const ROW_LIMIT = 100;
 
@@ -88,6 +89,7 @@ export default async function ProfilePage({
             pageType: u.pageType,
             fileId: u.fileId,
             source: u.source,
+            brand: brandLabel(u.provider),
             model: u.model,
             credits: unitsToCredits(u.costUnits),
             inputTokens: u.inputTokens + u.cacheReadTokens + u.cacheWriteTokens,

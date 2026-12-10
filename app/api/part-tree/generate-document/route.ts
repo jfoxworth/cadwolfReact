@@ -182,7 +182,7 @@ export async function POST(req: NextRequest) {
   const usage = newUsageTally();
   addMessageUsage(usage, modelKey, message);
   try {
-    await recordUsage({ account, pageType: "part-tree", fileId: Number(fileId), source: "generate_document", model: modelKey, usage });
+    await recordUsage({ account, pageType: "part-tree", fileId: Number(fileId), source: "generate_document", usage });
   } catch (err) {
     console.error("[generate-document] could not record AI usage:", err);
   }

@@ -10,6 +10,8 @@ export interface UsageRow {
   /** The item the money was spent on. The Type links to it by this id. Null when the request was not on a specific item. */
   fileId: number | null;
   source: string;
+  /** The company: Claude, OpenAI, ... */
+  brand: string;
   model: string;
   /** Cost, in credits (the API unit). Shown as dollars. */
   credits: number;
@@ -81,6 +83,7 @@ export function AiUsageTab({
                   <th className="pb-2 pr-3 font-semibold">Type</th>
                   <th className="pb-2 pr-3 font-semibold">Charged to</th>
                   <th className="pb-2 pr-3 font-semibold">What</th>
+                  <th className="pb-2 pr-3 font-semibold">Brand</th>
                   <th className="pb-2 pr-3 font-semibold">Model</th>
                   <th className="pb-2 pr-3 text-right font-semibold">Tokens in</th>
                   <th className="pb-2 pr-3 text-right font-semibold">Tokens out</th>
@@ -102,6 +105,7 @@ export function AiUsageTab({
                     </td>
                     <td className="py-1.5 pr-3">{u.account}</td>
                     <td className="py-1.5 pr-3">{u.source.replace(/_/g, " ")}</td>
+                    <td className="py-1.5 pr-3">{u.brand}</td>
                     <td className="py-1.5 pr-3">{u.model}</td>
                     <td className="py-1.5 pr-3 text-right whitespace-nowrap">{u.inputTokens.toLocaleString()}</td>
                     <td className="py-1.5 pr-3 text-right whitespace-nowrap">{u.outputTokens.toLocaleString()}</td>

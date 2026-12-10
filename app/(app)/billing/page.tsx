@@ -3,6 +3,7 @@ import { getSessionUser } from "@/utils/getSessionUser";
 import { db } from "@/utils/db";
 import BillingPageClient from "@/components/billing/BillingPageClient";
 import { getBalanceCredits, getMemberMonthUnits, unitsToCredits } from "@/utils/aiCredits";
+import { brandLabel } from "@/lib/ai/catalog";
 import { CREDIT_PACKS } from "@/utils/stripe";
 
 export default async function BillingPage({
@@ -38,7 +39,7 @@ export default async function BillingPage({
     })),
     usage: usage.map((u) => ({
       id: u.id, credits: unitsToCredits(u.costUnits), pageType: u.pageType, source: u.source,
-      model: u.model, createdAt: u.createdAt.toISOString(),
+      brand: brandLabel(u.provider), model: u.model, createdAt: u.createdAt.toISOString(),
     })),
   };
 
@@ -78,7 +79,7 @@ export default async function BillingPage({
       })),
       usage: usage.map((u) => ({
         id: u.id, credits: unitsToCredits(u.costUnits), pageType: u.pageType, source: u.source,
-        model: u.model, createdAt: u.createdAt.toISOString(),
+        brand: brandLabel(u.provider), model: u.model, createdAt: u.createdAt.toISOString(),
         who: names.get(u.userId) ?? (u.userId === session.userId ? "You" : `User ${u.userId}`),
       })),
     };

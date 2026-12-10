@@ -1,0 +1,466 @@
+[
+ {
+  "name": "beam-haiku-one_call",
+  "model": "haiku",
+  "calls": [
+   {
+    "model": "claude-haiku-5-5",
+    "usage": {
+     "input_tokens": 4,
+     "output_tokens": 318,
+     "cache_read_input_tokens": 2185,
+     "cache_creation_input_tokens": 146,
+     "output_tokens_details": {
+      "thinking_tokens": 0
+     }
+    }
+   },
+   {
+    "model": "claude-haiku-5-5",
+    "usage": {
+     "input_tokens": 4,
+     "output_tokens": 6998,
+     "cache_read_input_tokens": 17243,
+     "cache_creation_input_tokens": 417,
+     "output_tokens_details": {
+      "thinking_tokens": 4628
+     }
+    }
+   },
+   {
+    "model": "claude-haiku-5-5",
+    "usage": {
+     "input_tokens": 2,
+     "output_tokens": 2668,
+     "cache_read_input_tokens": 17660,
+     "cache_creation_input_tokens": 8391,
+     "output_tokens_details": {
+      "thinking_tokens": 131
+     }
+    }
+   },
+   {
+    "model": "claude-haiku-5-5",
+    "usage": {
+     "input_tokens": 4,
+     "output_tokens": 3520,
+     "cache_read_input_tokens": 17314,
+     "cache_creation_input_tokens": 2890,
+     "output_tokens_details": {
+      "thinking_tokens": 1107
+     }
+    }
+   }
+  ],
+  "expected": {
+   "input": 66260,
+   "cacheRead": 54402,
+   "cacheWrite": 11844,
+   "output": 13504,
+   "cost": 0.00877792
+  }
+ },
+ {
+  "name": "beam-sonnet-one_call",
+  "model": "sonnet",
+  "calls": [
+   {
+    "model": "claude-sonnet-5-5",
+    "usage": {
+     "input_tokens": 4,
+     "output_tokens": 541,
+     "cache_read_input_tokens": 2185,
+     "cache_creation_input_tokens": 146,
+     "output_tokens_details": {
+      "thinking_tokens": 0
+     }
+    }
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "usage": {
+     "input_tokens": 4,
+     "output_tokens": 1127,
+     "cache_read_input_tokens": 17243,
+     "cache_creation_input_tokens": 640,
+     "output_tokens_details": {
+      "thinking_tokens": 0
+     }
+    }
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "usage": {
+     "input_tokens": 4,
+     "output_tokens": 1401,
+     "cache_read_input_tokens": 17314,
+     "cache_creation_input_tokens": 1930,
+     "output_tokens_details": {
+      "thinking_tokens": 0
+     }
+    }
+   }
+  ],
+  "expected": {
+   "input": 39470,
+   "cacheRead": 36742,
+   "cacheWrite": 2716,
+   "output": 3069,
+   "cost": 0.0448524
+  }
+ },
+ {
+  "name": "rod-haiku-one_call",
+  "model": "haiku",
+  "calls": [
+   {
+    "model": "claude-haiku-5-5",
+    "usage": {
+     "input_tokens": 4,
+     "output_tokens": 254,
+     "cache_read_input_tokens": 0,
+     "cache_creation_input_tokens": 2312,
+     "output_tokens_details": {
+      "thinking_tokens": 0
+     }
+    }
+   },
+   {
+    "model": "claude-haiku-5-5",
+    "usage": {
+     "input_tokens": 4,
+     "output_tokens": 1016,
+     "cache_read_input_tokens": 0,
+     "cache_creation_input_tokens": 17577,
+     "output_tokens_details": {
+      "thinking_tokens": 424
+     }
+    }
+   },
+   {
+    "model": "claude-haiku-5-5",
+    "usage": {
+     "input_tokens": 4,
+     "output_tokens": 1431,
+     "cache_read_input_tokens": 0,
+     "cache_creation_input_tokens": 18274,
+     "output_tokens_details": {
+      "thinking_tokens": 434
+     }
+    }
+   }
+  ],
+  "expected": {
+   "input": 38175,
+   "cacheRead": 0,
+   "cacheWrite": 38163,
+   "output": 2701,
+   "cost": 0.006122074999999999
+  }
+ },
+ {
+  "name": "rod-sonnet-one_call",
+  "model": "sonnet",
+  "calls": [
+   {
+    "model": "claude-sonnet-5-5",
+    "usage": {
+     "input_tokens": 4,
+     "output_tokens": 206,
+     "cache_read_input_tokens": 0,
+     "cache_creation_input_tokens": 2312,
+     "output_tokens_details": {
+      "thinking_tokens": 0
+     }
+    }
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "usage": {
+     "input_tokens": 4,
+     "output_tokens": 511,
+     "cache_read_input_tokens": 0,
+     "cache_creation_input_tokens": 17529,
+     "output_tokens_details": {
+      "thinking_tokens": 0
+     }
+    }
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "usage": {
+     "input_tokens": 4,
+     "output_tokens": 805,
+     "cache_read_input_tokens": 0,
+     "cache_creation_input_tokens": 18181,
+     "output_tokens_details": {
+      "thinking_tokens": 0
+     }
+    }
+   }
+  ],
+  "expected": {
+   "input": 38034,
+   "cacheRead": 0,
+   "cacheWrite": 38022,
+   "output": 1522,
+   "cost": 0.11029900000000001
+  }
+ },
+ {
+  "name": "tank-haiku-auto",
+  "model": "haiku",
+  "calls": [
+   {
+    "model": "claude-haiku-5-5",
+    "usage": {
+     "input_tokens": 4,
+     "output_tokens": 571,
+     "cache_read_input_tokens": 2376,
+     "cache_creation_input_tokens": 0,
+     "output_tokens_details": {
+      "thinking_tokens": 0
+     }
+    }
+   },
+   {
+    "model": "claude-haiku-5-5",
+    "usage": {
+     "input_tokens": 4,
+     "output_tokens": 3486,
+     "cache_read_input_tokens": 17243,
+     "cache_creation_input_tokens": 715,
+     "output_tokens_details": {
+      "thinking_tokens": 2190
+     }
+    }
+   },
+   {
+    "model": "claude-haiku-5-5",
+    "usage": {
+     "input_tokens": 2,
+     "output_tokens": 1869,
+     "cache_read_input_tokens": 17958,
+     "cache_creation_input_tokens": 4960,
+     "output_tokens_details": {
+      "thinking_tokens": 478
+     }
+    }
+   },
+   {
+    "model": "claude-haiku-5-5",
+    "usage": {
+     "input_tokens": 4,
+     "output_tokens": 3217,
+     "cache_read_input_tokens": 17314,
+     "cache_creation_input_tokens": 2204,
+     "output_tokens_details": {
+      "thinking_tokens": 1568
+     }
+    }
+   }
+  ],
+  "expected": {
+   "input": 62784,
+   "cacheRead": 54891,
+   "cacheWrite": 7879,
+   "output": 9143,
+   "cost": 0.006106685000000001
+  }
+ },
+ {
+  "name": "tank-haiku-batches",
+  "model": "haiku",
+  "calls": [
+   {
+    "model": "claude-haiku-5-5",
+    "usage": {
+     "input_tokens": 4,
+     "output_tokens": 439,
+     "cache_read_input_tokens": 2376,
+     "cache_creation_input_tokens": 0,
+     "output_tokens_details": {
+      "thinking_tokens": 0
+     }
+    }
+   },
+   {
+    "model": "claude-haiku-5-5",
+    "usage": {
+     "input_tokens": 4,
+     "output_tokens": 2888,
+     "cache_read_input_tokens": 0,
+     "cache_creation_input_tokens": 18669,
+     "output_tokens_details": {
+      "thinking_tokens": 1539
+     }
+    }
+   },
+   {
+    "model": "claude-haiku-5-5",
+    "usage": {
+     "input_tokens": 2,
+     "output_tokens": 2560,
+     "cache_read_input_tokens": 18669,
+     "cache_creation_input_tokens": 4703,
+     "output_tokens_details": {
+      "thinking_tokens": 1058
+     }
+    }
+   },
+   {
+    "model": "claude-haiku-5-5",
+    "usage": {
+     "input_tokens": 2,
+     "output_tokens": 2056,
+     "cache_read_input_tokens": 23372,
+     "cache_creation_input_tokens": 3390,
+     "output_tokens_details": {
+      "thinking_tokens": 539
+     }
+    }
+   },
+   {
+    "model": "claude-haiku-5-5",
+    "usage": {
+     "input_tokens": 4,
+     "output_tokens": 2367,
+     "cache_read_input_tokens": 17314,
+     "cache_creation_input_tokens": 2202,
+     "output_tokens_details": {
+      "thinking_tokens": 606
+     }
+    }
+   }
+  ],
+  "expected": {
+   "input": 90711,
+   "cacheRead": 61731,
+   "cacheWrite": 28964,
+   "output": 10310,
+   "cost": 0.00939441
+  }
+ },
+ {
+  "name": "tank-haiku-one_call",
+  "model": "haiku",
+  "calls": [
+   {
+    "model": "claude-haiku-5-5",
+    "usage": {
+     "input_tokens": 4,
+     "output_tokens": 370,
+     "cache_read_input_tokens": 2185,
+     "cache_creation_input_tokens": 191,
+     "output_tokens_details": {
+      "thinking_tokens": 0
+     }
+    }
+   },
+   {
+    "model": "claude-haiku-5-5",
+    "usage": {
+     "input_tokens": 4,
+     "output_tokens": 4117,
+     "cache_read_input_tokens": 17243,
+     "cache_creation_input_tokens": 514,
+     "output_tokens_details": {
+      "thinking_tokens": 2400
+     }
+    }
+   },
+   {
+    "model": "claude-haiku-5-5",
+    "usage": {
+     "input_tokens": 2,
+     "output_tokens": 2358,
+     "cache_read_input_tokens": 17757,
+     "cache_creation_input_tokens": 6356,
+     "output_tokens_details": {
+      "thinking_tokens": 461
+     }
+    }
+   },
+   {
+    "model": "claude-haiku-5-5",
+    "usage": {
+     "input_tokens": 4,
+     "output_tokens": 2983,
+     "cache_read_input_tokens": 17314,
+     "cache_creation_input_tokens": 2312,
+     "output_tokens_details": {
+      "thinking_tokens": 939
+     }
+    }
+   }
+  ],
+  "expected": {
+   "input": 63886,
+   "cacheRead": 54499,
+   "cacheWrite": 9373,
+   "output": 9828,
+   "cost": 0.006632015
+  }
+ },
+ {
+  "name": "tank-sonnet-one_call",
+  "model": "sonnet",
+  "calls": [
+   {
+    "model": "claude-sonnet-5-5",
+    "usage": {
+     "input_tokens": 4,
+     "output_tokens": 489,
+     "cache_read_input_tokens": 2185,
+     "cache_creation_input_tokens": 191,
+     "output_tokens_details": {
+      "thinking_tokens": 0
+     }
+    }
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "usage": {
+     "input_tokens": 4,
+     "output_tokens": 1626,
+     "cache_read_input_tokens": 17243,
+     "cache_creation_input_tokens": 633,
+     "output_tokens_details": {
+      "thinking_tokens": 386
+     }
+    }
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "usage": {
+     "input_tokens": 2,
+     "output_tokens": 1415,
+     "cache_read_input_tokens": 17876,
+     "cache_creation_input_tokens": 3447,
+     "output_tokens_details": {
+      "thinking_tokens": 111
+     }
+    }
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "usage": {
+     "input_tokens": 4,
+     "output_tokens": 1456,
+     "cache_read_input_tokens": 17314,
+     "cache_creation_input_tokens": 2045,
+     "output_tokens_details": {
+      "thinking_tokens": 0
+     }
+    }
+   }
+  ],
+  "expected": {
+   "input": 60948,
+   "cacheRead": 54618,
+   "cacheWrite": 6316,
+   "output": 4986,
+   "cost": 0.07660159999999999
+  }
+ }
+]

@@ -6,14 +6,14 @@
 //
 // Three tables (prisma/schema.prisma): AiCreditPurchase (what was bought or granted),
 // AiCreditBalance (what is left of each purchase, reduced on every use) and AiUsageLog (one row
-// per interaction). For any account:
+// per company and model used in an interaction). For any account:
 //   sum(purchases.units) - sum(usage.costUnits) = sum(balances.remaining)
 // An account is a user's own credits (teamId null) or a team's shared credits (teamId set).
 // Usage rows always record the person who made the request (userId) and the pool that paid (teamId).
 import type Anthropic from "@anthropic-ai/sdk";
 import { db } from "@/utils/db";
-import { messageCost } from "@/utils/aiPricing";
-import type { AiModelKey } from "@/utils/aiModels";
+import { resolveModelId, type AiModelKey } from "@/utils/aiModels";
+import { addCall, fromAnthropic, newUsageTally, type UsageTally } from "@/lib/ai/usage";
 import { resolveFileRoute } from "@/utils/resolveRoute";
 import { CREDITS_PER_DOLLAR } from "@/utils/formatMoney";
 
@@ -27,31 +27,15 @@ export const WELCOME_GRANT_UNITS = 5 * UNITS_PER_DOLLAR;
 export type AiPageType = "document" | "dataset" | "workspace" | "part-tree";
 export type AiUsageSource = "chat" | "document_build" | "part_tree_build" | "generate_document";
 
-/** Tokens and cost summed over every model call one interaction makes. `input` counts every input
- *  token, cached or not, and `cacheRead`/`cacheWrite` are the parts of it that were. `cost` is the
- *  estimated dollars, worked out per call (cache reads and writes are priced differently from plain
- *  input, and Haiku's rate depends on each call's prompt length), so it is not recomputed from totals. */
-export interface UsageTally {
-  input: number;
-  cacheRead: number;
-  cacheWrite: number;
-  output: number;
-  cost: number;
-}
+export { newUsageTally, type UsageTally };
 
-export function newUsageTally(): UsageTally {
-  return { input: 0, cacheRead: 0, cacheWrite: 0, output: 0, cost: 0 };
-}
-
-/** Adds one finished API message to a tally. */
-export function addMessageUsage(tally: UsageTally, model: AiModelKey, message: Pick<Anthropic.Message, "usage">): void {
-  const cacheRead = message.usage.cache_read_input_tokens ?? 0;
-  const cacheWrite = message.usage.cache_creation_input_tokens ?? 0;
-  tally.input += (message.usage.input_tokens ?? 0) + cacheRead + cacheWrite;
-  tally.cacheRead += cacheRead;
-  tally.cacheWrite += cacheWrite;
-  tally.output += message.usage.output_tokens ?? 0;
-  tally.cost += messageCost(model, message);
+/** Adds one finished Anthropic API message to a tally. */
+export function addMessageUsage(
+  tally: UsageTally,
+  model: AiModelKey,
+  message: Pick<Anthropic.Message, "usage"> & { model?: string },
+): void {
+  addCall(tally, { provider: "anthropic", model, modelId: message.model ?? resolveModelId(model) }, fromAnthropic(message.usage));
 }
 
 const PAGE_TYPES: AiPageType[] = ["document", "dataset", "workspace", "part-tree"];
@@ -165,7 +149,8 @@ export async function spendBlock(account: Account): Promise<{ message: string } 
   return null;
 }
 
-/** Records what an interaction cost and takes it from the account's purchases, oldest first.
+/** Records what an interaction cost (one usage row per company and model) and takes it from the
+ *  account's purchases, oldest first.
  *  If the purchases do not cover it, the shortfall goes onto the newest purchase, which then
  *  holds a negative amount, so the balance can go below zero and the totals still agree.
  *  Does nothing, and returns the current balance in credits, if no tokens were used. */
@@ -174,32 +159,34 @@ export async function recordUsage(args: {
   pageType: AiPageType;
   fileId: number | null;
   source: AiUsageSource;
-  model: AiModelKey;
   usage: UsageTally;
 }): Promise<number> {
-  const { account, pageType, fileId, source, model, usage } = args;
+  const { account, pageType, fileId, source, usage } = args;
   const { userId, teamId } = account;
   const pool = poolWhere(account);
   if (usage.input + usage.output === 0) return getBalanceCredits(account);
 
-  const cost = BigInt(Math.round(usage.cost * UNITS_PER_DOLLAR));
+  const rows = usage.byModel.map((m) => ({
+    userId,
+    teamId,
+    pageType,
+    fileId,
+    source,
+    provider: m.provider,
+    model: m.model,
+    modelId: m.modelId,
+    inputTokens: m.input,
+    cacheReadTokens: m.cacheRead,
+    cacheWriteTokens: m.cacheWrite,
+    outputTokens: m.output,
+    reasoningTokens: m.reasoning,
+    rates: m.rates.map((r) => ({ ...r })),
+    costUnits: dollarsToUnits(m.cost),
+  }));
+  const cost = rows.reduce((sum, row) => sum + row.costUnits, BigInt(0));
 
   return db.$transaction(async (tx) => {
-    await tx.aiUsageLog.create({
-      data: {
-        userId,
-        teamId,
-        pageType,
-        fileId,
-        source,
-        model,
-        inputTokens: usage.input - usage.cacheRead - usage.cacheWrite,
-        cacheReadTokens: usage.cacheRead,
-        cacheWriteTokens: usage.cacheWrite,
-        outputTokens: usage.output,
-        costUnits: cost,
-      },
-    });
+    await tx.aiUsageLog.createMany({ data: rows });
 
     let left = cost;
     const lots = await tx.aiCreditBalance.findMany({

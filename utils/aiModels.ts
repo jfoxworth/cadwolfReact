@@ -1,10 +1,9 @@
 // Shared by the client (chat model picker) and the server (chat route, profile API) — keep free
 // of server-only imports.
-export const AI_MODELS = [
-  { key: "haiku", label: "Haiku", id: "claude-haiku-5-5" },
-  { key: "sonnet", label: "Sonnet", id: "claude-sonnet-5-5" },
-  { key: "opus", label: "Opus", id: "claude-opus-5-5" },
-] as const;
+// The lists themselves live in lib/ai/catalog.ts.
+import { CLAUDE_MODELS, EFFORTS } from "@/lib/ai/catalog";
+
+export const AI_MODELS = CLAUDE_MODELS;
 
 export type AiModelKey = (typeof AI_MODELS)[number]["key"];
 
@@ -19,13 +18,7 @@ export function resolveModelId(key: AiModelKey): string {
 }
 
 // Values are the exact strings the API accepts for output_config.effort.
-export const AI_EFFORTS = [
-  { key: "low", label: "Low" },
-  { key: "medium", label: "Medium" },
-  { key: "high", label: "High" },
-  { key: "xhigh", label: "XHigh" },
-  { key: "max", label: "Max" },
-] as const;
+export const AI_EFFORTS = EFFORTS;
 
 export type AiEffortKey = (typeof AI_EFFORTS)[number]["key"];
 

@@ -83,7 +83,7 @@ export async function POST(req: NextRequest) {
           let balance: number | null = null;
           try {
             balance = await recordUsage({
-              account, pageType: "part-tree", fileId: partTreeId, source: "part_tree_build", model, usage,
+              account, pageType: "part-tree", fileId: partTreeId, source: "part_tree_build", usage,
             });
           } catch (err) {
             console.error("[part-tree/build] could not record AI usage:", err);

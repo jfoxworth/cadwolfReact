@@ -368,11 +368,16 @@ model AiUsageLog {
   pageType         String   @map("page_type") // document | dataset | workspace | part-tree
   fileId           Int?     @map("file_id")
   source           String   // chat | document_build | part_tree_build | generate_document
-  model            String   // haiku | sonnet | opus
+  provider         String   @default("anthropic") // company, see lib/ai/catalog.ts
+  model            String   // our short name: haiku | sonnet | opus
+  modelId          String?  @map("model_id") // exact id the company ran; null on older rows
   inputTokens      Int      @default(0) @map("input_tokens")
   cacheReadTokens  Int      @default(0) @map("cache_read_tokens")
   cacheWriteTokens Int      @default(0) @map("cache_write_tokens")
-  outputTokens     Int      @default(0) @map("output_tokens")
+  outputTokens     Int      @default(0) @map("output_tokens") // includes thinking
+  reasoningTokens  Int      @default(0) @map("reasoning_tokens") // the thinking part of outputTokens
+  rates            Json?    // dollars-per-million price cards applied
+  traceId          String?  @map("trace_id") // LangSmith trace, when tracing is on
   costUnits        BigInt   @map("cost_units")
   createdAt        DateTime @default(now()) @map("created_at")
 
