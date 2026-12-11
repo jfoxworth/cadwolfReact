@@ -5,8 +5,8 @@ import { usePathname } from "next/navigation";
 import { Bot, X, Send, Trash2, MessageCircle, Eye, Hammer, Lock } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import ReactMarkdown from "react-markdown";
-import { AI_MODELS, type AiModelKey, AI_EFFORTS, type AiEffortKey } from "@/utils/aiModels";
-import { useChat, type BlockProposal, type ChatMode, type SolveMode } from "@/context/ChatContext";
+import { BRANDS, EFFORTS, MODELS, findModel, modelName, type EffortKey, type Provider } from "@/lib/ai/catalog";
+import { useChat, type BlockProposal, type ChatMode, type SolveMode, type LastUsage } from "@/context/ChatContext";
 import PartTreeBuildPanel from "./PartTreeBuildPanel";
 import { formatCreditsAsDollars } from "@/utils/formatMoney";
 
@@ -391,13 +391,9 @@ function ModeHex({
   );
 }
 
-/** Model and effort selectors shown directly above the message input. */
-function ModelPicker({ modelKey, onChange, effortKey, onEffortChange, lastUsage, conversationCost, balance, accounts, account, onAccountChange, solveMode, onSolveModeChange, disabled, className = "" }: {
-  modelKey: AiModelKey;
-  onChange: (k: AiModelKey) => void;
-  effortKey: AiEffortKey;
-  onEffortChange: (k: AiEffortKey) => void;
-  lastUsage: { input: number; output: number; cost: number | null } | null;
+/** Company, model and effort selectors shown directly above the message input. */
+function ModelPicker({ lastUsage, conversationCost, balance, accounts, account, onAccountChange, solveMode, onSolveModeChange, disabled, className = "" }: {
+  lastUsage: LastUsage | null;
   /** When given, a second line shows the estimated cost of the whole conversation. */
   conversationCost?: number;
   /** Credits left in the user's AI balance; null while it loads. */
@@ -413,6 +409,8 @@ function ModelPicker({ modelKey, onChange, effortKey, onEffortChange, lastUsage,
   disabled: boolean;
   className?: string;
 }) {
+  const { provider, modelKey, setModel, providers, effortKey, setEffortKey } = useChat();
+  const efforts = findModel(provider, modelKey)!.efforts;
   const selectClass = "rounded-md border border-gray-300 bg-white px-2.5 py-1.5 text-sm font-medium text-gray-800 outline-none focus:border-emerald-400 disabled:opacity-50";
   return (
     <div className={`flex flex-wrap items-center justify-end gap-2 px-4 pt-3 text-sm text-gray-500 shrink-0 ${className}`}>
@@ -444,9 +442,9 @@ function ModelPicker({ modelKey, onChange, effortKey, onEffortChange, lastUsage,
           {lastUsage && (
             <span
               className="truncate"
-              title="Tokens and estimated cost of the last request, summed over all its API calls. The cost is worked out from list prices, not your bill."
+              title={`${modelName(lastUsage.provider, lastUsage.model)}: tokens and estimated cost of the last request, summed over all its API calls. The cost is worked out from list prices, not your bill.`}
             >
-              Last: {lastUsage.input.toLocaleString()} in · {lastUsage.output.toLocaleString()} out
+              Last: {modelName(lastUsage.provider, lastUsage.model)} · {lastUsage.input.toLocaleString()} in · {lastUsage.output.toLocaleString()} out
               {lastUsage.cost !== null && ` · ~$${lastUsage.cost.toFixed(lastUsage.cost < 0.1 ? 4 : 2)}`}
             </span>
           )}
@@ -477,25 +475,36 @@ function ModelPicker({ modelKey, onChange, effortKey, onEffortChange, lastUsage,
           </select>
         </>
       )}
+      <label htmlFor="ai-brand-picker">Brand</label>
+      <select
+        id="ai-brand-picker"
+        value={provider}
+        // A new company starts on its first model in the list.
+        onChange={(e) => setModel(e.target.value as Provider, MODELS[e.target.value as Provider][0].key)}
+        disabled={disabled}
+        className={selectClass}
+      >
+        {providers.map((p) => <option key={p} value={p}>{BRANDS[p]}</option>)}
+      </select>
       <label htmlFor="ai-model-picker">Model</label>
       <select
         id="ai-model-picker"
         value={modelKey}
-        onChange={(e) => onChange(e.target.value as AiModelKey)}
+        onChange={(e) => setModel(provider, e.target.value)}
         disabled={disabled}
         className={selectClass}
       >
-        {AI_MODELS.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
+        {MODELS[provider].map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
       </select>
       <label htmlFor="ai-effort-picker">Effort</label>
       <select
         id="ai-effort-picker"
         value={effortKey}
-        onChange={(e) => onEffortChange(e.target.value as AiEffortKey)}
+        onChange={(e) => setEffortKey(e.target.value as EffortKey)}
         disabled={disabled}
         className={selectClass}
       >
-        {AI_EFFORTS.map((e) => <option key={e.key} value={e.key}>{e.label}</option>)}
+        {EFFORTS.filter((e) => efforts.includes(e.key)).map((e) => <option key={e.key} value={e.key}>{e.label}</option>)}
       </select>
     </div>
   );
@@ -503,7 +512,7 @@ function ModelPicker({ modelKey, onChange, effortKey, onEffortChange, lastUsage,
 
 export default function ChatPanel() {
   const {
-    isOpen, messages, isLoading, selectedBlock, mode, canBuild, modelKey, setModelKey, effortKey, setEffortKey, lastUsage, conversationCost, balance, accounts, account, switchAccount, solveMode, setSolveMode,
+    isOpen, messages, isLoading, selectedBlock, mode, canBuild, lastUsage, conversationCost, balance, accounts, account, switchAccount, solveMode, setSolveMode,
     toggleChat, openChat, setMode, sendMessage, clearMessages, clearSelectedBlock,
     approveProposal, rejectProposal, undoProposal,
   } = useChat();
@@ -842,7 +851,7 @@ export default function ChatPanel() {
               </div>
             ) : null}
 
-            <ModelPicker modelKey={modelKey} onChange={setModelKey} effortKey={effortKey} onEffortChange={setEffortKey} lastUsage={lastUsage} balance={balance} accounts={accounts} account={account} onAccountChange={switchAccount} disabled={isLoading} />
+            <ModelPicker lastUsage={lastUsage} balance={balance} accounts={accounts} account={account} onAccountChange={switchAccount} disabled={isLoading} />
             {/* Input — larger compose area */}
             <div className="border-t border-gray-200 px-4 py-4 flex gap-2 items-end shrink-0">
               <textarea
@@ -958,7 +967,7 @@ export default function ChatPanel() {
               things and that's exactly what's blocked; the notice above already explains why. */}
           {!(mode === "build" && !canBuild) && (
             <>
-            <ModelPicker modelKey={modelKey} onChange={setModelKey} effortKey={effortKey} onEffortChange={setEffortKey} lastUsage={lastUsage} conversationCost={conversationCost} balance={balance} accounts={accounts} account={account} onAccountChange={switchAccount} solveMode={pageType === "document" && mode === "build" ? solveMode : undefined} onSolveModeChange={setSolveMode} disabled={isLoading} className="pb-3" />
+            <ModelPicker lastUsage={lastUsage} conversationCost={conversationCost} balance={balance} accounts={accounts} account={account} onAccountChange={switchAccount} solveMode={pageType === "document" && mode === "build" ? solveMode : undefined} onSolveModeChange={setSolveMode} disabled={isLoading} className="pb-3" />
             {/* Part Tree Build has no prompt: it works only from the requirements documents. */}
             {!(pageType === "part-tree" && mode === "build") && (
             <div className="border-t border-gray-200 px-4 py-4 flex gap-2 items-end shrink-0">

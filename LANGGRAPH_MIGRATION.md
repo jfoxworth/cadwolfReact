@@ -1,6 +1,6 @@
 # Moving Engentic's AI to LangChain, LangGraph and LangSmith
 
-**Status:** Phases 0 to 4 done on December 10, 2026 (sections 9 to 13). Phases 0 to 3 are committed; Phase 4 is on branch `langgraph-phase-4`, uncommitted. Nothing is pushed or deployed.
+**Status:** Phases 0 to 5 done on December 10, 2026 (sections 9 to 14). Phases 0 to 4 are committed; Phase 5 is on branch `langgraph-phase-5`, uncommitted. Nothing is pushed or deployed. Phase 6 remains.
 
 ## Context
 
@@ -116,7 +116,7 @@ Check ids and prices against each vendor's own page when building; newer version
 | Same effort scale | Levels differ: Gemini 3.8 Flash has three, DeepSeek reportedly low/high/max |
 | Fine cache control | Explicit cache markers are a Claude feature; others cache their own way, so costs behave differently |
 | Thinking in the playground | Some companies give no readable thinking |
-| Images | Not every model reads them |
+| Images | Not every model reads them (all the Phase 5 models do) |
 | Forced tool call | `generate-document` forces a tool; not every model allows that |
 | New vendor features | LangChain can trail a vendor's newest parameters |
 | Simple debugging | Errors pass through framework layers; `runner.ts`'s plain recursion becomes a graph |
@@ -239,3 +239,23 @@ Verified: 14 scripted builds (including cut-off replies, failures, a rebuild and
 
 **Before using Studio on part trees:** `.env.local` names the remote database. Point `DATABASE_URL` at a local one first.
 
+## 14. Phase 5 results
+
+Done: Brand, Model and Effort pickers (chat panel on every page, playground); `User.aiProvider`; brand and model shown with each request's tokens and cost, including part tree builds; a company with no key is hidden. The privacy page is still a placeholder, with a new section on where AI content goes.
+
+Models: Claude Haiku, Sonnet, Opus 5.5 · GPT-6 Luna, GPT-6.1 Terra, GPT-6.2 Sol and Astra · Gemini 3.8 Flash, 4 Carbon (Argon retires December 15) · Grok 4.7 · DeepSeek V4.1 Flash on Fireworks US. Prices are in `lib/ai/rates.ts`; Gemini 3.8 Flash doubles on January 1, 2027.
+
+Differences handled:
+
+| Difference | Handling |
+|---|---|
+| Tools in Claude's form are rejected, or silently dropped (OpenAI) | Converted per company |
+| Cache markers and the tool-error form are Claude only | Sent to Claude only |
+| GPT Terra, Sol and Astra send one chat edit, then wait | The chat asks OpenAI again after edits (at most 12 rounds), which costs an extra call each time |
+| Fewer effort levels | The picker shows each model's own; a saved higher level uses the nearest |
+
+All the new models read images, so none is left out of a document.
+
+Verified: Claude's 50 scripted chat, build and part tree cases are unchanged apart from brand and model on the usage event. Each of the 8 new models ran a chat edit, a chat with history, a document build, a full part tree build and `generate-document` with no errors, and recorded charges matched the cost shown. Part trees were one small test tree per model, so this says they work, not how good each model is.
+
+**Before deploying or running this against the real database:** apply `prisma/migrations/manual_add_ai_usage_provider.sql` and `manual_add_user_ai_provider.sql`. Without the second, anything that loads a user fails. Add the new API keys to the server.

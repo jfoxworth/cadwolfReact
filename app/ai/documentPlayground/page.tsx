@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getSessionUserOrNull } from "@/utils/getSessionUser";
-import { AI_MODELS, AI_EFFORTS, DEFAULT_MODEL_KEY, DEFAULT_EFFORT_KEY } from "@/utils/aiModels";
+import { BRANDS, DEFAULT_EFFORT, DEFAULT_MODEL, DEFAULT_PROVIDER, EFFORTS, MODELS } from "@/lib/ai/catalog";
+import { availableProviders } from "@/lib/ai/models";
 import { Playground } from "./Playground";
 
 export const metadata: Metadata = {
@@ -19,10 +20,15 @@ export default async function PlaygroundPage() {
 
   return (
     <Playground
-      models={AI_MODELS.map(({ key, label }) => ({ key, label }))}
-      efforts={AI_EFFORTS.map(({ key, label }) => ({ key, label }))}
-      defaultModel={DEFAULT_MODEL_KEY}
-      defaultEffort={DEFAULT_EFFORT_KEY}
+      providers={availableProviders().map((key) => ({
+        key,
+        label: BRANDS[key],
+        models: MODELS[key].map(({ key, label, efforts }) => ({ key, label, efforts: [...efforts] })),
+      }))}
+      efforts={EFFORTS.map(({ key, label }) => ({ key, label }))}
+      defaultProvider={DEFAULT_PROVIDER}
+      defaultModel={DEFAULT_MODEL}
+      defaultEffort={DEFAULT_EFFORT}
     />
   );
 }

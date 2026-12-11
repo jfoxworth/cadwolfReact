@@ -42,7 +42,7 @@ async function run(replies: Reply[], solveMode: "one_call" | "batches" | "auto" 
   const events: { type: string; name?: string; text?: string }[] = [];
   const stream = await documentBuildGraph.stream(
     { messages: [{ role: "user", content: "check a rod" }], pagePath: "/document/x", existingEquations: [], solveMode },
-    { streamMode: "custom", context: { userId: 1, model: "haiku", effort: "low", trace: false, usage, makeModel } },
+    { streamMode: "custom", context: { userId: 1, provider: "anthropic", model: "haiku", effort: "low", trace: false, usage, makeModel } },
   );
   for await (const event of stream) events.push(event as unknown as (typeof events)[number]);
   const added = events.filter((e) => e.type === "tool_use").map((e) => e.name);

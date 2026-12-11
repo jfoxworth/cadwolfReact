@@ -1,7 +1,10 @@
 "use client";
 
 import { createContext, useContext, useState, useRef, useCallback, useEffect, ReactNode } from "react";
-import { DEFAULT_MODEL_KEY, isAiModelKey, type AiModelKey, DEFAULT_EFFORT_KEY, isAiEffortKey, type AiEffortKey } from "@/utils/aiModels";
+import {
+  DEFAULT_EFFORT, DEFAULT_MODEL, DEFAULT_PROVIDER, findModel, fitEffort, isEffort, isProvider,
+  type EffortKey, type Provider,
+} from "@/lib/ai/catalog";
 
 // Tool names executed server-side (app/api/chat/route.ts) and already resolved before the
 // model's final answer — there's nothing for the user to approve, so these never become a
@@ -121,6 +124,14 @@ export interface DocumentProposalHandlers {
   onUndo?: (proposal: BlockProposal) => void | Promise<void>;
 }
 
+export interface LastUsage {
+  input: number;
+  output: number;
+  cost: number | null;
+  provider: string;
+  model: string;
+}
+
 interface ChatContextType {
   isOpen: boolean;
   messages: ChatMessage[];
@@ -128,14 +139,19 @@ interface ChatContextType {
   selectedBlock: SelectedBlockInfo | null;
   mode: ChatMode;
   setMode: (mode: ChatMode) => void;
-  /** Selected AI model, persisted on the user (User.aiModel) so it carries across every page type. */
-  modelKey: AiModelKey;
-  setModelKey: (key: AiModelKey) => void;
-  /** Selected reasoning effort, persisted on the user (User.aiEffort). */
-  effortKey: AiEffortKey;
-  setEffortKey: (key: AiEffortKey) => void;
+  /** Selected AI company and model, persisted on the user (User.aiProvider and aiModel) so they carry
+   *  across every page type. */
+  provider: Provider;
+  modelKey: string;
+  setModel: (provider: Provider, modelKey: string) => void;
+  /** The companies this server has a key for. */
+  providers: Provider[];
+  /** Selected reasoning effort, persisted on the user (User.aiEffort). If the model lacks that level,
+   *  this is the nearest one it has, and the saved preference is kept. */
+  effortKey: EffortKey;
+  setEffortKey: (key: EffortKey) => void;
   /** Tokens used by the most recent request (summed over all its API calls); null until one completes. */
-  lastUsage: { input: number; output: number; cost: number | null } | null;
+  lastUsage: LastUsage | null;
   /** Estimated cost of every request in the current conversation added together. Back to 0 when the chat is cleared. */
   conversationCost: number;
   /** How a document Build solves: "one_call" (the model writes every equation at once, the default) or
@@ -194,9 +210,11 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(false);
   const [selectedBlock, setSelectedBlockState] = useState<SelectedBlockInfo | null>(null);
   const [mode, setMode] = useState<ChatMode>("overview");
-  const [modelKey, setModelKeyState] = useState<AiModelKey>(DEFAULT_MODEL_KEY);
-  const [effortKey, setEffortKeyState] = useState<AiEffortKey>(DEFAULT_EFFORT_KEY);
-  const [lastUsage, setLastUsage] = useState<{ input: number; output: number; cost: number | null } | null>(null);
+  const [{ provider, modelKey }, setChoice] = useState<{ provider: Provider; modelKey: string }>({ provider: DEFAULT_PROVIDER, modelKey: DEFAULT_MODEL });
+  const [providers, setProviders] = useState<Provider[]>([DEFAULT_PROVIDER]);
+  const [effortPreference, setEffortPreference] = useState<EffortKey>(DEFAULT_EFFORT);
+  const effortKey = fitEffort(findModel(provider, modelKey)!, effortPreference);
+  const [lastUsage, setLastUsage] = useState<LastUsage | null>(null);
   const [conversationCost, setConversationCost] = useState(0);
   const [balance, setBalanceState] = useState<number | null>(null);
   const [accounts, setAccounts] = useState<{ teamId: number | null; name: string; balance: number }[]>([]);
@@ -260,14 +278,19 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     fetch("/api/profile")
       .then((r) => (r.ok ? r.json() : null))
       .then((p) => {
-        if (p && isAiModelKey(p.aiModel)) setModelKeyState(p.aiModel);
-        if (p && isAiEffortKey(p.aiEffort)) setEffortKeyState(p.aiEffort);
+        if (!p) return;
+        const available: Provider[] = Array.isArray(p.aiProviders) ? p.aiProviders.filter(isProvider) : [];
+        if (available.length > 0) setProviders(available);
+        if (isProvider(p.aiProvider) && available.includes(p.aiProvider) && findModel(p.aiProvider, p.aiModel)) {
+          setChoice({ provider: p.aiProvider, modelKey: p.aiModel });
+        }
+        if (isEffort(p.aiEffort)) setEffortPreference(p.aiEffort);
       })
       .catch(() => {});
   }, []);
 
-  const setEffortKey = useCallback((key: AiEffortKey) => {
-    setEffortKeyState(key);
+  const setEffortKey = useCallback((key: EffortKey) => {
+    setEffortPreference(key);
     fetch("/api/profile", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
@@ -275,12 +298,12 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     }).catch(() => {});
   }, []);
 
-  const setModelKey = useCallback((key: AiModelKey) => {
-    setModelKeyState(key);
+  const setModel = useCallback((nextProvider: Provider, nextModel: string) => {
+    setChoice({ provider: nextProvider, modelKey: nextModel });
     fetch("/api/profile", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ aiModel: key }),
+      body: JSON.stringify({ aiProvider: nextProvider, aiModel: nextModel }),
     }).catch(() => {});
   }, []);
   const [canBuild, setCanBuild] = useState(true);
@@ -418,6 +441,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
           pageEquations: pageEquationsRef.current,
           selectedBlockContext,
           mode,
+          provider,
           modelKey,
           effortKey,
           teamId: accountRef.current,
@@ -534,6 +558,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
               input: event.input as number,
               output: event.output as number,
               cost: typeof event.cost === "number" ? event.cost : null,
+              provider: event.provider as string,
+              model: event.model as string,
             });
             if (typeof event.balance === "number") setBalance(event.balance);
             if (typeof event.cost === "number") {
@@ -630,7 +656,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     } finally {
       setIsLoading(false);
     }
-  }, [messages, selectedBlock, mode, modelKey, effortKey, solveMode, setBalance]);
+  }, [messages, selectedBlock, mode, provider, modelKey, effortKey, solveMode, setBalance]);
 
   return (
     <ChatContext.Provider
@@ -641,8 +667,10 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         selectedBlock,
         mode,
         setMode,
+        provider,
         modelKey,
-        setModelKey,
+        setModel,
+        providers,
         effortKey,
         setEffortKey,
         lastUsage,

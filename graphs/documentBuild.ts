@@ -22,10 +22,10 @@ import {
   type ProposedBlock, type SolveMode, type Solution, type Step,
 } from "@/app/api/chat/documentBuild";
 import { SEARCH_TOOL, SEARCH_TOOL_NAME } from "@/app/api/chat/tools";
-import { CACHE_CALL_OPTIONS, cachedSystemMessage, createModel, keepToolErrors, type ModelChoice } from "@/lib/ai/models";
-import { replyEnd } from "@/lib/ai/reply";
+import { createModel, prepareCall, providerTools, type ModelChoice } from "@/lib/ai/models";
+import { modelIdOf, replyEnd, stopReason, thinkingText } from "@/lib/ai/reply";
 import { addCall, fromLangChain, newUsageTally, type UsageTally } from "@/lib/ai/usage";
-import { DEFAULT_EFFORT_KEY, DEFAULT_MODEL_KEY, resolveModelId, type AiEffortKey, type AiModelKey } from "@/utils/aiModels";
+import { PROVIDERS, findModel, runChoice, type EffortKey, type Provider } from "@/lib/ai/catalog";
 import { searchDocuments } from "@/utils/searchEmbeddings";
 import { withImages, withPageContext } from "./chatContext";
 
@@ -68,7 +68,9 @@ const BuildState = new StateSchema({
 
 const BuildRunContext = z.looseObject({
   userId: z.number().optional(),
-  model: z.enum(["haiku", "sonnet", "opus"]).optional(),
+  provider: z.enum(PROVIDERS as [Provider, ...Provider[]]).optional(),
+  /** A model key from lib/ai/catalog.ts, e.g. "haiku", "sol" or "flash". */
+  model: z.string().optional(),
   effort: z.enum(["low", "medium", "high", "xhigh", "max"]).optional(),
   /** Playground only: also stream what each call sent, its thinking, tool calls and replies. */
   trace: z.boolean().optional(),
@@ -76,8 +78,9 @@ const BuildRunContext = z.looseObject({
 
 export interface BuildContextValues {
   userId?: number;
-  model?: AiModelKey;
-  effort?: AiEffortKey;
+  provider?: Provider;
+  model?: string;
+  effort?: EffortKey;
   trace?: boolean;
   usage?: UsageTally;
   makeModel?: (choice: ModelChoice, options: { maxTokens: number; showThinking?: boolean }) => ReturnType<typeof createModel>;
@@ -121,27 +124,22 @@ async function ask(
   options: { streamText?: boolean } = {},
 ): Promise<{ reply: AIMessageChunk; cost: number }> {
   const ctx = contextOf(config);
-  const choice: ModelChoice = { provider: "anthropic", model: ctx.model ?? DEFAULT_MODEL_KEY, effort: ctx.effort ?? DEFAULT_EFFORT_KEY };
+  const choice = runChoice(ctx);
   const started = Date.now();
   traced(config, { type: "step", label, system, user: describeLast(state.work) });
 
   // Only the playground asks for the thinking.
   const model = (ctx.makeModel ?? createModel)(choice, { maxTokens: MAX_TOKENS, showThinking: ctx.trace });
-  const stream = await model.bindTools(tools).stream(
-    // Prompt caching: the marker on the system prompt caches the tools and the system prompt, so
-    // the retry rounds and the write step read them at a fraction of the price.
-    [cachedSystemMessage(system), ...keepToolErrors(state.work as BaseMessage[])],
-    { ...CACHE_CALL_OPTIONS, signal: config.signal },
-  );
+  // Prompt caching: the retry rounds and the write step read the tools and system prompt at a
+  // fraction of the price.
+  const call = prepareCall(choice.provider, system, state.work as BaseMessage[]);
+  const stream = await model.bindTools(providerTools(choice.provider, tools)).stream(call.messages, { ...call.options, signal: config.signal });
   let reply: AIMessageChunk | undefined;
   for await (const chunk of stream) {
     reply = reply ? reply.concat(chunk) : chunk;
     if (options.streamText && chunk.text) emit(config, { type: "text", text: chunk.text });
-    if (ctx.trace && Array.isArray(chunk.content)) {
-      for (const block of chunk.content as { type: string; thinking?: string }[]) {
-        if (block.type === "thinking" && block.thinking) emit(config, { type: "thinking", text: block.thinking });
-      }
-    }
+    const thinking = ctx.trace ? thinkingText(chunk) : "";
+    if (thinking) emit(config, { type: "thinking", text: thinking });
   }
   if (!reply) throw new Error("The model sent no reply.");
 
@@ -149,7 +147,7 @@ async function ask(
   const who = {
     provider: choice.provider,
     model: choice.model,
-    modelId: (reply.additional_kwargs?.model as string | undefined) ?? resolveModelId(choice.model as AiModelKey),
+    modelId: modelIdOf(reply, findModel(choice.provider, choice.model)!.id),
   };
   const usage = fromLangChain(reply);
   addCall(tally, who, usage);
@@ -157,7 +155,7 @@ async function ask(
 
   traced(config, {
     type: "step_done",
-    stop: reply.additional_kwargs?.stop_reason ?? null,
+    stop: stopReason(reply),
     seconds: Math.round((Date.now() - started) / 100) / 10,
     // Tokens served from the prompt cache and tokens written to it, to check caching works.
     input: usage.input,

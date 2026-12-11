@@ -7,7 +7,7 @@ vi.mock("@/utils/readDocument", () => ({ readDocumentForChat: async (id: number)
 vi.mock("@/utils/readPartTree", () => ({ readPartTreeForChat: async () => "tree" }));
 vi.mock("@/utils/db", () => ({ db: {} }));
 
-import { chatGraph, MAX_CONTINUATIONS } from "../chat";
+import { chatGraph, MAX_CONTINUATIONS, MAX_EDIT_ROUNDS } from "../chat";
 import { newUsageTally } from "@/lib/ai/usage";
 
 type Reply = { text?: string; call?: { name: string; args: Record<string, unknown> }; stop?: string };
@@ -37,19 +37,37 @@ function fakeModel(replies: Reply[]) {
   return { seen, makeModel: () => model as never };
 }
 
-async function run(replies: Reply[], input: Record<string, unknown> = {}) {
+async function run(replies: Reply[], input: Record<string, unknown> = {}, choice: { provider: "anthropic" | "openai"; model: string } = { provider: "anthropic", model: "haiku" }) {
   const fake = fakeModel(replies);
   const usage = newUsageTally();
   const events: { type: string; text?: string; name?: string }[] = [];
   const stream = await chatGraph.stream(
     { messages: [{ role: "user", content: "hello" }], pagePath: "/document/x", mode: "inspect", ...input },
-    { streamMode: "custom", context: { userId: 1, model: "haiku", effort: "low", usage, makeModel: fake.makeModel } },
+    { streamMode: "custom", context: { userId: 1, ...choice, effort: "low", usage, makeModel: fake.makeModel } },
   );
   for await (const event of stream) events.push(event as (typeof events)[number]);
   return { events, usage, calls: fake.seen };
 }
 
 describe("chat graph", () => {
+  const edit = { call: { name: "equation_block", args: { raw: "a=1" } } };
+  const openai = { provider: "openai" as const, model: "terra" };
+
+  it("asks an OpenAI model again after an edit, until it stops", async () => {
+    const { calls, events } = await run([edit, edit, { text: "done" }], {}, openai);
+    expect(calls).toHaveLength(3);
+    expect(calls[1].at(-1)?.text).toBe("Proposed to the user for review.");
+    expect(events.map((e) => e.type)).toEqual(["tool_use", "tool_use", "text"]);
+  });
+
+  it("limits the rounds of edits", async () => {
+    expect((await run([edit], {}, openai)).calls).toHaveLength(MAX_EDIT_ROUNDS);
+  });
+
+  it("ends after Claude's edits", async () => {
+    expect((await run([edit, { text: "done" }])).calls).toHaveLength(1);
+  });
+
   it("answers in one call and puts the page context on the user's message", async () => {
     const { events, calls, usage } = await run([{ text: "hi" }], { pageContext: "a = 1" });
     expect(events).toEqual([{ type: "text", text: "hi" }]);

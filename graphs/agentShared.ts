@@ -1,21 +1,23 @@
 // What the part tree graphs share: how one agent model call is made, and where a run's context
 // comes from (the build route, or Studio).
 import type { AIMessageChunk, BaseMessage } from "@langchain/core/messages";
-import { SystemMessage } from "@langchain/core/messages";
 import type { LangGraphRunnableConfig } from "@langchain/langgraph";
 import { z } from "zod";
 import type { AgentContext } from "@/agents/types";
-import { createModel, keepToolErrors, plainErrorMessage } from "@/lib/ai/models";
+import { createModel, plainErrorMessage, prepareCall, providerTools } from "@/lib/ai/models";
+import { modelIdOf } from "@/lib/ai/reply";
 import { addCall, fromLangChain, newUsageTally } from "@/lib/ai/usage";
-import { DEFAULT_EFFORT_KEY, DEFAULT_MODEL_KEY, resolveModelId, type AiEffortKey, type AiModelKey } from "@/utils/aiModels";
+import { PROVIDERS, findModel, runChoice, type EffortKey, type Provider } from "@/lib/ai/catalog";
 
 export const MAX_TOKENS = 16000;
 
-/** Studio sets userId, model and effort. The app passes `agent`, its whole AgentContext. Neither
+/** Studio sets userId, provider, model and effort. The app passes `agent`, its whole AgentContext. Neither
  *  is saved in a graph's state. */
 export const AgentRunContext = z.looseObject({
   userId: z.number().optional(),
-  model: z.enum(["haiku", "sonnet", "opus"]).optional(),
+  provider: z.enum(PROVIDERS as [Provider, ...Provider[]]).optional(),
+  /** A model key from lib/ai/catalog.ts, e.g. "haiku", "sol" or "flash". */
+  model: z.string().optional(),
   effort: z.enum(["low", "medium", "high", "xhigh", "max"]).optional(),
 });
 
@@ -23,8 +25,9 @@ export type AgentConfig = LangGraphRunnableConfig<z.infer<typeof AgentRunContext
 
 export interface AgentRunValues {
   userId?: number;
-  model?: AiModelKey;
-  effort?: AiEffortKey;
+  provider?: Provider;
+  model?: string;
+  effort?: EffortKey;
   agent?: AgentContext;
 }
 
@@ -37,12 +40,14 @@ export function agentContext(config: AgentConfig, state: { partTreeId?: number; 
     throw new Error("Part tree graphs write to the database in DATABASE_URL. To run one from Studio, set STUDIO_ALLOW_WRITES=true (use a local database).");
   }
   if (state.partTreeId === undefined) throw new Error("Give the partTreeId.");
+  const choice = runChoice(values);
   return {
     userId: values.userId ?? Number(process.env.ALLOWED_CHAT_USER_ID),
     partTreeId: state.partTreeId,
     prompt: state.prompt ?? "",
-    modelKey: values.model ?? DEFAULT_MODEL_KEY,
-    effortKey: values.effort ?? DEFAULT_EFFORT_KEY,
+    provider: choice.provider,
+    modelKey: choice.model,
+    effortKey: choice.effort,
     designOnly: state.designOnly !== false,
     emit: (event) => config.writer?.(event),
     usage: newUsageTally(),
@@ -65,10 +70,11 @@ type Tool = Parameters<ReturnType<typeof createModel>["bindTools"]>[0][number];
 export async function askModel(
   ctx: AgentContext, system: string, tools: Tool[], messages: BaseMessage[],
 ): Promise<AIMessageChunk> {
-  const model = createModel({ provider: "anthropic", model: ctx.modelKey, effort: ctx.effortKey }, { maxTokens: MAX_TOKENS });
+  const model = createModel({ provider: ctx.provider, model: ctx.modelKey, effort: ctx.effortKey }, { maxTokens: MAX_TOKENS });
+  const call = prepareCall(ctx.provider, system, messages, { cache: false });
   let reply: AIMessageChunk | undefined;
   try {
-    const stream = await model.bindTools(tools).stream([new SystemMessage(system), ...keepToolErrors(messages)], { signal: ctx.signal });
+    const stream = await model.bindTools(providerTools(ctx.provider, tools)).stream(call.messages, { ...call.options, signal: ctx.signal });
     for await (const chunk of stream) reply = reply ? reply.concat(chunk) : chunk;
   } catch (err) {
     if (err instanceof Error) err.message = plainErrorMessage(err.message);
@@ -77,7 +83,7 @@ export async function askModel(
   if (!reply) throw new Error("The model sent no reply.");
   addCall(
     ctx.usage,
-    { provider: "anthropic", model: ctx.modelKey, modelId: (reply.additional_kwargs?.model as string | undefined) ?? resolveModelId(ctx.modelKey) },
+    { provider: ctx.provider, model: ctx.modelKey, modelId: modelIdOf(reply, findModel(ctx.provider, ctx.modelKey)!.id) },
     fromLangChain(reply),
   );
   return reply;

@@ -5,12 +5,13 @@ import http from "node:http";
 export const requests = []; // {scenario, round, body, aborted}
 export const traces = []; // {path, body}
 
-const text = (t) => ({ type: "text", text: t });
+export const current = { scenario: /** @type {string | null} */ (null) }; // set when the request carries no [[s:name]]
+export const text = (t) => ({ type: "text", text: t });
 const think = (t) => ({ type: "thinking", thinking: t, signature: "sig-" + t.length });
 let toolNo = 0;
-const tool = (name, input, partial) => ({ type: "tool_use", id: `toolu_${++toolNo}`, name, input, partial });
+export const tool = (name, input, partial) => ({ type: "tool_use", id: `toolu_${++toolNo}`, name, input, partial });
 
-const SCRIPTS = {
+export const SCRIPTS = {
   plain: () => ({ content: [text("Hello there. This is the answer.")], stop: "end_turn" }),
   tools: () => ({ content: [think("plan the edit"), text("Adding two blocks."), tool("equation_block", { raw: "a = 1m" }), tool("header_block", { text: "Title", level: 2 })], stop: "tool_use" }),
   server: (round) => round === 0
@@ -79,7 +80,7 @@ export function startFake(port) {
     }
     const body = JSON.parse(raw);
     const at = body.messages.findLastIndex((m) => m.role === "user" && /\[\[s:\w+\]\]/.test(textOf(m)));
-    const scenario = /\[\[s:(\w+)\]\]/.exec(textOf(body.messages[at]))[1];
+    const scenario = at < 0 ? current.scenario : /\[\[s:(\w+)\]\]/.exec(textOf(body.messages[at]))[1];
     const round = body.messages.slice(at + 1).filter((m) => m.role === "assistant").length;
     const record = { scenario, round, body, aborted: false };
     requests.push(record);
@@ -87,7 +88,7 @@ export function startFake(port) {
       res.writeHead(400, { "content-type": "application/json" });
       return res.end(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: "scripted failure" } }));
     }
-    const script = SCRIPTS[scenario === "b_error" ? "b_happy" : scenario](round, body.tools?.[0]?.name);
+    const script = SCRIPTS[scenario === "b_error" ? "b_happy" : scenario](round, body.tools?.[0]?.name, body);
     res.on("close", () => { if (!res.writableEnded) record.aborted = true; });
     res.writeHead(200, { "content-type": "text/event-stream" });
     const send = (e) => res.write(`event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`);

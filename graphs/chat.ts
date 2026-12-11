@@ -15,10 +15,10 @@ import {
   getPartTreeTools, getDocumentTools,
 } from "@/app/api/chat/tools";
 import { getSystemPrompt } from "@/app/api/chat/systemPrompt";
-import { CACHE_CALL_OPTIONS, cachedSystemMessage, createModel, type ModelChoice } from "@/lib/ai/models";
-import { replyEnd } from "@/lib/ai/reply";
+import { createModel, prepareCall, providerTools, type ModelChoice } from "@/lib/ai/models";
+import { modelIdOf, replyEnd } from "@/lib/ai/reply";
 import { addCall, fromLangChain, newUsageTally, type UsageTally } from "@/lib/ai/usage";
-import { DEFAULT_EFFORT_KEY, DEFAULT_MODEL_KEY, resolveModelId, type AiEffortKey, type AiModelKey } from "@/utils/aiModels";
+import { PROVIDERS, findModel, runChoice, type EffortKey, type Provider } from "@/lib/ai/catalog";
 import { searchDocuments } from "@/utils/searchEmbeddings";
 import { readDocumentForChat } from "@/utils/readDocument";
 import { readPartTreeForChat } from "@/utils/readPartTree";
@@ -28,6 +28,10 @@ const MAX_TOKENS = 16000;
 // A request asking for a lot of content can run past MAX_TOKENS before finishing, and a model can
 // keep looking things up. Both are continued automatically, this many times at most.
 export const MAX_CONTINUATIONS = 3;
+// OpenAI's models send one edit and wait to hear back before the next, so they are asked again
+// until they stop, this many times at most. The others send all their edits in one reply.
+const ONE_EDIT_AT_A_TIME = new Set(["openai"]);
+export const MAX_EDIT_ROUNDS = 12;
 
 // Tools run here, with the result fed back to the model. Every other tool is a proposed edit that
 // the browser applies.
@@ -42,6 +46,8 @@ const ChatState = new StateSchema({
   mode: z.string().optional(),
   /** Continuations used so far in this turn. */
   attempt: z.number().default(0),
+  /** Times the model has been told its edits were proposed, in this turn. */
+  editRounds: z.number().default(0),
   /** Estimated dollars, shown in Studio and LangSmith. Charging uses the usage tally. */
   cost: new ReducedValue(z.number().default(0), { reducer: (a: number, b: number) => a + b }),
 });
@@ -50,14 +56,17 @@ const ChatState = new StateSchema({
 // has no use for (the usage tally, and a stand-in model in tests).
 const ChatRunContext = z.looseObject({
   userId: z.number().optional(),
-  model: z.enum(["haiku", "sonnet", "opus"]).optional(),
+  provider: z.enum(PROVIDERS as [Provider, ...Provider[]]).optional(),
+  /** A model key from lib/ai/catalog.ts, e.g. "haiku", "sol" or "flash". */
+  model: z.string().optional(),
   effort: z.enum(["low", "medium", "high", "xhigh", "max"]).optional(),
 });
 
 export interface ChatContextValues {
   userId?: number;
-  model?: AiModelKey;
-  effort?: AiEffortKey;
+  provider?: Provider;
+  model?: string;
+  effort?: EffortKey;
   usage?: UsageTally;
   makeModel?: (choice: ModelChoice, options: { maxTokens: number }) => ReturnType<typeof createModel>;
 }
@@ -88,23 +97,24 @@ function toolsFor(pageType: string, mode: string | undefined) {
 /** Adds the page the user is on, and what is on it, to their latest message. */
 function prepare(state: State) {
   const last = state.messages[state.messages.length - 1];
-  if (!last || last.getType() !== "human") return { attempt: 0 };
+  if (!last || last.getType() !== "human") return { attempt: 0, editRounds: 0 };
   const content = withImages(withPageContext(last.text, state), state.pageImages);
   // Same id, so this replaces the message rather than adding one.
-  return { attempt: 0, messages: [new HumanMessage({ id: last.id, content })] };
+  return { attempt: 0, editRounds: 0, messages: [new HumanMessage({ id: last.id, content })] };
 }
 
 async function callModel(state: State, config: Config) {
   const ctx = contextOf(config);
-  const choice: ModelChoice = { provider: "anthropic", model: ctx.model ?? DEFAULT_MODEL_KEY, effort: ctx.effort ?? DEFAULT_EFFORT_KEY };
+  const choice = runChoice(ctx);
   const pageType = derivePageType(state.pagePath);
   const model = (ctx.makeModel ?? createModel)(choice, { maxTokens: MAX_TOKENS });
 
   let reply: AIMessageChunk | undefined;
-  const stream = await model.bindTools(toolsFor(pageType, state.mode)).stream(
-    [cachedSystemMessage(getSystemPrompt(pageType)), ...state.messages],
-    { ...CACHE_CALL_OPTIONS, signal: config.signal },
-  );
+  const tools = providerTools(choice.provider, toolsFor(pageType, state.mode));
+  const call = prepareCall(choice.provider, getSystemPrompt(pageType), state.messages);
+  // Some companies reject an empty tool list.
+  const bound = tools.length > 0 || choice.provider === "anthropic" ? model.bindTools(tools) : model;
+  const stream = await bound.stream(call.messages, { ...call.options, signal: config.signal });
   for await (const chunk of stream) {
     reply = reply ? reply.concat(chunk) : chunk;
     if (chunk.text) config.writer?.({ type: "text", text: chunk.text });
@@ -115,7 +125,7 @@ async function callModel(state: State, config: Config) {
   const who = {
     provider: choice.provider,
     model: choice.model,
-    modelId: (reply.additional_kwargs?.model as string | undefined) ?? resolveModelId(choice.model as AiModelKey),
+    modelId: modelIdOf(reply, findModel(choice.provider, choice.model)!.id),
   };
   const usage = fromLangChain(reply);
   addCall(tally, who, usage);
@@ -198,10 +208,16 @@ function continueReply(state: State) {
 /** Closes each proposed edit with a result, so a conversation kept in Studio can go on. */
 function proposeEdits(state: State) {
   return {
+    editRounds: state.editRounds + 1,
     messages: allCalls(lastReply(state.messages)).map(
       (call) => new ToolMessage({ tool_call_id: call.id!, name: call.name, content: "Proposed to the user for review." }),
     ),
   };
+}
+
+function afterEdits(state: State, config: Config) {
+  const askAgain = ONE_EDIT_AT_A_TIME.has(runChoice(contextOf(config)).provider);
+  return askAgain && state.editRounds < MAX_EDIT_ROUNDS ? "model" : END;
 }
 
 function lookupLimit(_state: State, config: Config) {
@@ -227,7 +243,9 @@ export const chatGraph = new StateGraph(ChatState, ChatRunContext)
   .addConditionalEdges("model", afterModel, ["serverTools", "continueReply", "proposeEdits", "lookupLimit", "outOfRoom", END])
   .addEdge("serverTools", "model")
   .addEdge("continueReply", "model")
-  .addEdge("proposeEdits", END)
+  .addConditionalEdges("proposeEdits", afterEdits, ["model", END])
   .addEdge("lookupLimit", END)
   .addEdge("outOfRoom", END)
-  .compile();
+  .compile()
+  // Two steps for every round of edits, so more than LangGraph's default of 25.
+  .withConfig({ recursionLimit: 60 });

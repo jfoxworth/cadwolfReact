@@ -5,6 +5,7 @@ suite = sys.argv[3] if len(sys.argv) > 3 else "chat-before"
 def load(f):
     s = open(f).read()
     s = re.sub(r"build-\d+-", "build-N-", s)
+    s = re.sub(r"\"slug\": \"[^\"]*\"", "\"slug\": \"-\"", s)
     s = re.sub(r"\"seconds\": [\d.]+", "\"seconds\": 0", s)
     return json.loads(s)
 a = load(f"phase0-checks/{suite}.json")

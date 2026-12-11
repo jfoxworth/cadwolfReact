@@ -4,7 +4,9 @@ import { getIronSession } from "iron-session";
 import bcrypt from "bcryptjs";
 import { db } from "@/utils/db";
 import { sessionOptions, type SessionData } from "@/utils/session";
-import { isAiModelKey, isAiEffortKey } from "@/utils/aiModels";
+import { findModel, isEffort, isProvider } from "@/lib/ai/catalog";
+import { availableProviders } from "@/lib/ai/models";
+import { savedChoice } from "@/utils/aiChoice";
 
 async function getSession() {
   return getIronSession<SessionData>(await cookies(), sessionOptions);
@@ -28,13 +30,15 @@ export async function GET() {
       location: true,
       website: true,
       phone: true,
+      aiProvider: true,
       aiModel: true,
       aiEffort: true,
     },
   });
 
   if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
-  return NextResponse.json(user);
+  // aiProviders: the companies the model picker may offer.
+  return NextResponse.json({ ...user, aiProviders: availableProviders() });
 }
 
 export async function PUT(req: NextRequest) {
@@ -51,6 +55,7 @@ export async function PUT(req: NextRequest) {
     location?: string;
     website?: string;
     phone?: string;
+    aiProvider?: string;
     aiModel?: string;
     aiEffort?: string;
     currentPassword?: string;
@@ -69,11 +74,16 @@ export async function PUT(req: NextRequest) {
     if (!valid) return NextResponse.json({ error: "Current password is incorrect" }, { status: 400 });
   }
 
-  if (body.aiModel !== undefined && !isAiModelKey(body.aiModel)) {
-    return NextResponse.json({ error: "Invalid AI model" }, { status: 400 });
+  // The company and model are saved as a pair, and must go together.
+  if (body.aiProvider !== undefined || body.aiModel !== undefined) {
+    const saved = await savedChoice(session.userId);
+    const provider = body.aiProvider ?? saved.provider;
+    if (!isProvider(provider) || !findModel(provider, body.aiModel ?? saved.model ?? "")) {
+      return NextResponse.json({ error: "Invalid AI model" }, { status: 400 });
+    }
   }
 
-  if (body.aiEffort !== undefined && !isAiEffortKey(body.aiEffort)) {
+  if (body.aiEffort !== undefined && !isEffort(body.aiEffort)) {
     return NextResponse.json({ error: "Invalid AI effort" }, { status: 400 });
   }
 
@@ -96,6 +106,7 @@ export async function PUT(req: NextRequest) {
   if (body.location !== undefined)     updateData.location = body.location || null;
   if (body.website !== undefined)      updateData.website = body.website || null;
   if (body.phone !== undefined)        updateData.phone = body.phone || null;
+  if (body.aiProvider !== undefined)   updateData.aiProvider = body.aiProvider;
   if (body.aiModel !== undefined)      updateData.aiModel = body.aiModel;
   if (body.aiEffort !== undefined)     updateData.aiEffort = body.aiEffort;
   if (body.newPassword)                updateData.password = await bcrypt.hash(body.newPassword, 10);
@@ -107,7 +118,7 @@ export async function PUT(req: NextRequest) {
       select: {
         id: true, name: true, email: true, username: true,
         photoUrl: true, title: true, bio: true,
-        organization: true, location: true, website: true, phone: true, aiModel: true, aiEffort: true,
+        organization: true, location: true, website: true, phone: true, aiProvider: true, aiModel: true, aiEffort: true,
       },
     });
 

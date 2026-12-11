@@ -41,7 +41,7 @@ async function main() {
     try {
       const stream = await documentBuildGraph.stream(
         { messages: [{ role: "user", content: PROMPTS[p] }], existingEquations: [], solveMode },
-        { streamMode: "custom", context: { userId: 1, model: modelKey, effort: "medium", usage, trace: false } },
+        { streamMode: "custom", context: { userId: 1, provider: "anthropic", model: modelKey, effort: "medium", usage, trace: false } },
       );
       for await (const e of stream) events.push(e);
     } catch (e: any) { error = e.message; }

@@ -4,11 +4,12 @@ import { readFileSync } from "fs";
 import { join } from "path";
 import { getSessionUser } from "@/utils/getSessionUser";
 import { checkPermission } from "@/utils/checkPermission";
-import { HumanMessage, SystemMessage } from "@langchain/core/messages";
-import { createModel } from "@/lib/ai/models";
+import { HumanMessage } from "@langchain/core/messages";
+import { availableProviders, createModel, prepareCall, providerTools } from "@/lib/ai/models";
+import { modelIdOf } from "@/lib/ai/reply";
 import { addCall, fromLangChain } from "@/lib/ai/usage";
-import { db } from "@/utils/db";
-import { DEFAULT_MODEL_KEY, isAiModelKey, resolveModelId } from "@/utils/aiModels";
+import { findModel, resolveChoice } from "@/lib/ai/catalog";
+import { savedChoice } from "@/utils/aiChoice";
 import { getDocumentFullBlocks } from "@/utils/getDocumentFullBlocks";
 import { findSimilarPartTreeDocuments } from "@/utils/findSimilarPartTreeDocuments";
 import { getSolvedDocumentVariables, type SolvedVariable } from "@/utils/getSolvedDocumentVariables";
@@ -167,19 +168,21 @@ export async function POST(req: NextRequest) {
 
   const systemPrompt = readFileSync(join(process.cwd(), "prompts", "generate-document-content.md"), "utf-8");
 
-  // Follows the chat model picker — it saves to User.aiModel as soon as it changes.
-  const saved = await db.user.findUnique({ where: { id: userId }, select: { aiModel: true } });
-  const modelKey = isAiModelKey(saved?.aiModel) ? saved.aiModel : DEFAULT_MODEL_KEY;
+  // Follows the chat model picker, which saves its choice as soon as it changes. No effort is set.
+  const { provider, model } = resolveChoice([await savedChoice(userId)], availableProviders());
 
-  const message = await createModel({ provider: "anthropic", model: modelKey }, { maxTokens: 4096 })
-    .bindTools([GENERATE_DOCUMENT_CONTENT_TOOL], { tool_choice: { type: "tool", name: GENERATE_DOCUMENT_CONTENT_TOOL_NAME } })
-    .invoke([new SystemMessage(systemPrompt), new HumanMessage(userMessage)]);
+  const call = prepareCall(provider, systemPrompt, [new HumanMessage(userMessage)], { cache: false });
+  const message = await createModel({ provider, model }, { maxTokens: 4096 })
+    .bindTools(providerTools(provider, [GENERATE_DOCUMENT_CONTENT_TOOL]), {
+      tool_choice: provider === "anthropic" ? { type: "tool", name: GENERATE_DOCUMENT_CONTENT_TOOL_NAME } : GENERATE_DOCUMENT_CONTENT_TOOL_NAME,
+    })
+    .invoke(call.messages, call.options);
 
   // Charge for the call whether or not its answer is usable.
   const usage = newUsageTally();
   addCall(
     usage,
-    { provider: "anthropic", model: modelKey, modelId: (message.additional_kwargs.model as string | undefined) ?? resolveModelId(modelKey) },
+    { provider, model, modelId: modelIdOf(message, findModel(provider, model)!.id) },
     fromLangChain(message),
   );
   try {

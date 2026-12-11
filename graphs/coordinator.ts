@@ -19,7 +19,7 @@ import {
 import { readRoot } from "@/agents/rootCoordinator";
 import { readSystem } from "@/agents/systemCoordinator";
 import type { AgentContext, AgentFn, AgentResult } from "@/agents/types";
-import { replyEnd } from "@/lib/ai/reply";
+import { replyEnd, stopReason } from "@/lib/ai/reply";
 import { AgentRunContext, MAX_TOKENS, agentContext, askModel, toolUses, type AgentConfig } from "./agentShared";
 
 const lc = (s: string) => s.trim().toLowerCase();
@@ -53,10 +53,10 @@ async function callTool<T>(
   ctx: AgentContext, label: string, system: string, tool: typeof STRUCTURE_TOOL, userMessage: string,
 ): Promise<T> {
   const messages: BaseMessage[] = [new HumanMessage(userMessage)];
-  let stopReason: string | null = null;
+  let stopped: string | null = null;
   for (let attempt = 0; attempt < 2; attempt++) {
     const reply = await askModel(ctx, system, [tool], messages);
-    stopReason = (reply.additional_kwargs?.stop_reason as string | undefined) ?? null;
+    stopped = stopReason(reply);
     // A cut-off answer can still contain a half-written tool call; never use it.
     if (replyEnd(reply) === "cut_off") {
       throw new Error(`${label}: the model's answer was cut off at ${MAX_TOKENS} tokens.`);
@@ -66,7 +66,7 @@ async function callTool<T>(
 
     messages.push(reply, new HumanMessage(`Call ${tool.name} now. It is your only output.`));
   }
-  throw new Error(`${label}: the model did not call ${tool.name} (stopped: ${stopReason ?? "unknown"}).`);
+  throw new Error(`${label}: the model did not call ${tool.name} (stopped: ${stopped ?? "unknown"}).`);
 }
 
 /** Asks for one pass, showing it what the passes before it decided. */

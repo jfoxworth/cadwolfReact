@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useChat } from "@/context/ChatContext";
 import type { BuildEvent } from "@/agents/types";
+import { modelName } from "@/lib/ai/catalog";
 
 // Part Tree Build mode: starts the agentic build (app/api/part-tree/build, see
-// PART_TREE_BUILD_PROCESS.md) and shows its progress. Uses the model and effort chosen in the
+// PART_TREE_BUILD_PROCESS.md) and shows its progress. Uses the company, model and effort chosen in the
 // chat panel's picker. With "Design documents only" checked (the default) the build writes the
 // design documents and creates the structure, then stops before the parts are built, so the
 // design can be checked before the full build is paid for.
@@ -14,7 +15,7 @@ import type { BuildEvent } from "@/agents/types";
 const BUILD_PROMPT = "Read the requirements documents and build the system.";
 
 export default function PartTreeBuildPanel() {
-  const { currentFileId, modelKey, effortKey, balance, setBalance, account } = useChat();
+  const { currentFileId, provider, modelKey, effortKey, balance, setBalance, account } = useChat();
   const outOfCredits = balance !== null && balance <= 0;
   const [designOnly, setDesignOnly] = useState(true);
   const [running, setRunning] = useState(false);
@@ -33,7 +34,7 @@ export default function PartTreeBuildPanel() {
       case "notice": return event.message;
       case "design_document": return `${event.name} ${event.replaced ? "replaced" : "created"}.`;
       case "item": return `${event.created ? "Created" : "Kept existing"} ${event.kind}: ${event.name}`;
-      case "usage": return null;
+      case "usage": return `${modelName(event.provider, event.model)}: ${event.input.toLocaleString()} tokens in, ${event.output.toLocaleString()} out, ~$${event.cost.toFixed(event.cost < 0.1 ? 4 : 2)}`;
       case "error": return `Error: ${event.message}`;
       case "done": return "Done.";
     }
@@ -60,7 +61,7 @@ export default function PartTreeBuildPanel() {
       const res = await fetch("/api/part-tree/build", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ partTreeId: currentFileId, prompt: BUILD_PROMPT, modelKey, effortKey, designOnly, teamId: account }),
+        body: JSON.stringify({ partTreeId: currentFileId, prompt: BUILD_PROMPT, provider, modelKey, effortKey, designOnly, teamId: account }),
         signal: controller.signal,
       });
       if (!res.ok || !res.body) {

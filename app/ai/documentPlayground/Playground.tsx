@@ -2,8 +2,8 @@
 
 import { useRef, useState } from "react";
 import { DocumentBrowser } from "./DocumentBrowser";
-import { isAiModelKey } from "@/utils/aiModels";
-import { callCost, ratesFor, type CostParts, type TokenParts } from "@/utils/aiPricing";
+import { findModel, fitEffort, type EffortKey, type Provider } from "@/lib/ai/catalog";
+import { callCost, ratesFor, type CostParts, type TokenParts } from "@/lib/ai/rates";
 
 interface Option { key: string; label: string }
 
@@ -20,7 +20,8 @@ interface Call {
 }
 
 interface Result {
-  /** The model the run used, so the cost is worked out at its prices. */
+  /** The company and model the run used, so the cost is worked out at their prices. */
+  provider: string;
   model: string;
   calls: Call[];
   /** What the chat would show: the words streamed to it. */
@@ -31,7 +32,7 @@ interface Result {
   error: string | null;
 }
 
-const EMPTY: Result = { model: "", calls: [], text: "", blocks: [], usage: null, error: null };
+const EMPTY: Result = { provider: "", model: "", calls: [], text: "", blocks: [], usage: null, error: null };
 
 const field = "w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900";
 const label = "mb-1 block text-xs font-semibold uppercase tracking-wider text-gray-600";
@@ -102,15 +103,20 @@ function lastCall(calls: Call[], change: (c: Call) => Call): Call[] {
 }
 
 export function Playground(props: {
-  models: Option[];
+  providers: (Option & { models: (Option & { efforts: string[] })[] })[];
   efforts: Option[];
+  defaultProvider: string;
   defaultModel: string;
   defaultEffort: string;
 }) {
   const [document, setDocument] = useState<{ id: number; name: string } | null>(null);
   const [prompt, setPrompt] = useState("");
+  const [provider, setProvider] = useState(props.defaultProvider);
   const [modelKey, setModelKey] = useState(props.defaultModel);
-  const [effortKey, setEffortKey] = useState(props.defaultEffort);
+  const [effortPreference, setEffortKey] = useState(props.defaultEffort);
+  const models = props.providers.find((p) => p.key === provider)?.models ?? [];
+  const info = findModel(provider as Provider, modelKey);
+  const effortKey = info ? fitEffort(info, effortPreference as EffortKey) : effortPreference;
   const [solveMode, setSolveMode] = useState<"one_call" | "batches" | "auto">("one_call");
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<Result>(EMPTY);
@@ -120,7 +126,7 @@ export function Playground(props: {
     const controller = new AbortController();
     abortRef.current = controller;
     setRunning(true);
-    setResult({ ...EMPTY, model: modelKey });
+    setResult({ ...EMPTY, provider, model: modelKey });
     try {
       // What the document page would hand the chat with this document open. With no document chosen
       // the run is on the prompt alone: the same request the chat sends from a blank document.
@@ -147,6 +153,7 @@ export function Playground(props: {
           pageImages: context.pageImages,
           pageEquations: context.pageEquations,
           mode: "build",
+          provider,
           modelKey,
           effortKey,
           solveMode,
@@ -219,11 +226,11 @@ export function Playground(props: {
   const canRun = !running && prompt.trim() !== "";
 
   // Each finished call costed at the run's model, then added up part by part.
-  const priced = isAiModelKey(result.model)
+  const priced = findModel(result.provider as Provider, result.model)
     ? result.calls.flatMap((c) => {
         if (!c.done) return [];
-        const model = result.model as Parameters<typeof callCost>[0];
-        return [{ label: c.label, tokens: c.done, cost: callCost(model, c.done), rates: ratesFor(model, c.done) }];
+        const provider = result.provider as Provider;
+        return [{ label: c.label, tokens: c.done, cost: callCost(provider, result.model, c.done), rates: ratesFor(provider, result.model, c.done) }];
       })
     : [];
   const runTokens: TokenParts = { input: 0, cacheRead: 0, cacheWrite: 0, output: 0 };
@@ -264,15 +271,24 @@ export function Playground(props: {
           </p>
         </div>
         <div>
+          <label className={label}>Brand</label>
+          <select className={field} value={provider} onChange={(e) => {
+            setProvider(e.target.value);
+            setModelKey(props.providers.find((p) => p.key === e.target.value)!.models[0].key);
+          }}>
+            {props.providers.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
+          </select>
+        </div>
+        <div>
           <label className={label}>Model</label>
           <select className={field} value={modelKey} onChange={(e) => setModelKey(e.target.value)}>
-            {props.models.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
+            {models.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
           </select>
         </div>
         <div>
           <label className={label}>Effort</label>
           <select className={field} value={effortKey} onChange={(e) => setEffortKey(e.target.value)}>
-            {props.efforts.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
+            {props.efforts.filter((e) => !info || info.efforts.includes(e.key as EffortKey)).map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
           </select>
         </div>
         <div className="sm:col-span-2">
@@ -370,7 +386,7 @@ export function Playground(props: {
                 ))}
               </ul>
               <p className="text-xs text-gray-600">
-                Worked out from the token counts the API reported and Anthropic&apos;s list prices for the model chosen (utils/aiPricing.ts).
+                Worked out from the token counts the API reported and the company&apos;s list prices for the model chosen (lib/ai/rates.ts).
                 It is an estimate, not your bill.
               </p>
             </Panel>

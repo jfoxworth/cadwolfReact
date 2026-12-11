@@ -2,9 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser } from "@/utils/getSessionUser";
 import { checkPermission } from "@/utils/checkPermission";
 import { db } from "@/utils/db";
-import {
-  DEFAULT_EFFORT_KEY, DEFAULT_MODEL_KEY, isAiEffortKey, isAiModelKey,
-} from "@/utils/aiModels";
+import { requestChoice } from "@/utils/aiChoice";
 import { runBuild } from "@/graphs/partTreeBuild";
 import { traceConfig, tracingOn } from "@/lib/ai/tracing";
 import { plainErrorMessage } from "@/lib/ai/models";
@@ -27,7 +25,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const { partTreeId, prompt, modelKey, effortKey, designOnly, teamId } = await req.json();
+  const { partTreeId, prompt, provider, modelKey, effortKey, designOnly, teamId } = await req.json();
 
   if (typeof partTreeId !== "number" || typeof prompt !== "string") {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
@@ -52,6 +50,7 @@ export async function POST(req: NextRequest) {
   }
 
   const encoder = new TextEncoder();
+  const choice = await requestChoice(userId, { provider, modelKey, effortKey });
   const readable = new ReadableStream({
     async start(controller) {
       const emit = (event: BuildEvent) => {
@@ -59,10 +58,8 @@ export async function POST(req: NextRequest) {
           controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
         } catch { /* client already disconnected */ }
       };
-      const model = isAiModelKey(modelKey) ? modelKey : DEFAULT_MODEL_KEY;
       const usage = newUsageTally();
       let failed = false;
-      const effort = isAiEffortKey(effortKey) ? effortKey : DEFAULT_EFFORT_KEY;
       // The graph's run id is also its LangSmith trace id, saved with the charge.
       const runId = crypto.randomUUID();
       try {
@@ -70,8 +67,9 @@ export async function POST(req: NextRequest) {
           userId,
           partTreeId,
           prompt,
-          modelKey: model,
-          effortKey: effort,
+          provider: choice.provider,
+          modelKey: choice.model,
+          effortKey: choice.effort,
           usage,
           // Design documents only unless the caller explicitly says designOnly: false, so a
           // build never spends on the parts without being asked to.
@@ -82,7 +80,7 @@ export async function POST(req: NextRequest) {
           runId,
           ...traceConfig("part tree build", {
             userId, teamId: account.teamId, fileId: partTreeId, page: "part-tree", mode: "build",
-            provider: "anthropic", model, effort,
+            ...choice,
           }),
         });
       } catch (err) {
@@ -100,7 +98,7 @@ export async function POST(req: NextRequest) {
             console.error("[part-tree/build] could not record AI usage:", err);
             balance = await getBalanceCredits(account).catch(() => null);
           }
-          emit({ type: "usage", input: usage.input, output: usage.output, cost: usage.cost, balance });
+          emit({ type: "usage", input: usage.input, output: usage.output, cost: usage.cost, balance, provider: choice.provider, model: choice.model });
         }
         if (!failed) emit({ type: "done" });
         try { controller.close(); } catch { /* already closed */ }

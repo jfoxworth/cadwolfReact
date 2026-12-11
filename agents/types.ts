@@ -2,7 +2,7 @@
 // these implement. Nothing in agents/ depends on Next.js request objects — the route in
 // app/api/part-tree/build/ adapts the HTTP request into an AgentContext.
 
-import type { AiEffortKey, AiModelKey } from "@/utils/aiModels";
+import type { EffortKey, Provider } from "@/lib/ai/catalog";
 import type { UsageTally } from "@/utils/aiCredits";
 
 /** One kind per module in agents/. The main coordinator is the "root-coordinator"; every system
@@ -22,7 +22,7 @@ export type BuildEvent =
   | { type: "design_document"; agent: AgentKind; fileId: number; slug: string; name: string; replaced: boolean }
   | { type: "item"; kind: "system" | "part"; name: string; fileId: number; created: boolean }
   | { type: "notice"; message: string }
-  | { type: "usage"; input: number; output: number; cost: number; balance: number | null }
+  | { type: "usage"; input: number; output: number; cost: number; balance: number | null; provider: Provider; model: string }
   | { type: "error"; message: string }
   | { type: "done" };
 
@@ -33,8 +33,10 @@ export interface AgentContext {
   partTreeId: number;
   /** The user's build prompt. */
   prompt: string;
-  modelKey: AiModelKey;
-  effortKey: AiEffortKey;
+  provider: Provider;
+  /** A model key from lib/ai/catalog.ts. */
+  modelKey: string;
+  effortKey: EffortKey;
   /** Write the design documents and create the structure, but don't build the parts. Lets the
    *  user check the design before paying for the part agents. */
   designOnly: boolean;

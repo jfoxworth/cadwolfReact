@@ -36,6 +36,41 @@ const PRICES: Record<string, Price[]> = {
   }],
   "anthropic:sonnet": [{ rates: { input: 2, cacheRead: 0.2, cacheWrite: 2.5, output: 10 } }],
   "anthropic:opus": [{ rates: { input: 4, cacheRead: 0.2, cacheWrite: 5, output: 20 } }],
+
+  // developers.openai.com/api/docs/pricing, standard tier, read 2026-12-10.
+  "openai:luna": [{
+    rates: { input: 0.1, cacheRead: 0.01, cacheWrite: 0.125, output: 0.5 },
+    long: { over: 272_000, rates: { input: 0.2, cacheRead: 0.02, cacheWrite: 0.25, output: 0.75 } },
+  }],
+  "openai:terra": [{
+    rates: { input: 1, cacheRead: 0.05, cacheWrite: 1.25, output: 5 },
+    long: { over: 272_000, rates: { input: 2, cacheRead: 0.1, cacheWrite: 2.5, output: 7.5 } },
+  }],
+  "openai:sol": [{
+    rates: { input: 2, cacheRead: 0.1, cacheWrite: 2.5, output: 10 },
+    long: { over: 272_000, rates: { input: 4, cacheRead: 0.2, cacheWrite: 5, output: 15 } },
+  }],
+  "openai:astra": [{
+    rates: { input: 8, cacheRead: 0.4, cacheWrite: 10, output: 40 },
+    long: { over: 272_000, rates: { input: 16, cacheRead: 0.8, cacheWrite: 20, output: 60 } },
+  }],
+
+  // ai.google.dev/gemini-api/docs/pricing, paid standard tier, read 2026-12-10. Writing to
+  // Gemini's automatic cache costs nothing extra, so a write is priced as input.
+  "google:flash": [
+    { rates: { input: 0.75, cacheRead: 0.075, cacheWrite: 0.75, output: 3.75 } },
+    { from: "2027-01-01", rates: { input: 1.5, cacheRead: 0.15, cacheWrite: 1.5, output: 7.5 } },
+  ],
+  "google:carbon": [{ rates: { input: 4, cacheRead: 0.2, cacheWrite: 4, output: 20 } }],
+
+  // From xAI's own /v1/language-models, 2026-12-10. The higher price starts AT 200,000 tokens.
+  "xai:grok": [{
+    rates: { input: 2, cacheRead: 0.5, cacheWrite: 2, output: 6 },
+    long: { over: 199_999, rates: { input: 4, cacheRead: 1, cacheWrite: 4, output: 12 } },
+  }],
+
+  // docs.fireworks.ai/serverless/pricing, the US-only price, read 2026-12-10.
+  "deepseek:flash": [{ rates: { input: 0.45, cacheRead: 0.009, cacheWrite: 0.45, output: 1.8 } }],
 };
 
 function priceAt(provider: Provider, model: string, at: Date): Price | null {

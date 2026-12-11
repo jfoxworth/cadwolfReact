@@ -3,7 +3,7 @@ async function main() {
   if (!process.env.DATABASE_URL?.includes("@localhost:")) throw new Error("Refusing: not the local database.");
   const { db } = await import("@/utils/db");
   const credits = await import("@/utils/aiCredits");
-  const { createModel, cachedSystemMessage, CACHE_CALL_OPTIONS } = await import("@/lib/ai/models");
+  const { createModel, prepareCall } = await import("@/lib/ai/models");
   const { fromLangChain, addCall } = await import("@/lib/ai/usage");
   const { replyEnd } = await import("@/lib/ai/reply");
 
@@ -13,7 +13,8 @@ async function main() {
 
   // One live call through the new model builder, plus two Anthropic-SDK style messages.
   const model = createModel({ provider: "anthropic", model: "haiku", effort: "low" }, { maxTokens: 500, showThinking: true });
-  const reply = await model.invoke([cachedSystemMessage("You are terse."), new HumanMessage("What is 2+2?")], CACHE_CALL_OPTIONS);
+  const call = prepareCall("anthropic", "You are terse.", [new HumanMessage("What is 2+2?")]);
+  const reply = await model.invoke(call.messages, call.options);
   console.log("live reply:", replyEnd(reply), JSON.stringify(fromLangChain(reply)));
   const tally = credits.newUsageTally();
   addCall(tally, { provider: "anthropic", model: "haiku", modelId: "claude-haiku-5-5" }, fromLangChain(reply));

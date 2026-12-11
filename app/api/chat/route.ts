@@ -6,8 +6,7 @@ import { derivePageType } from "@/graphs/chatContext";
 import { getBalanceCredits, newUsageTally, parseRequestedTeamId, recordUsage, resolveAccount, resolvePageFile, spendBlock } from "@/utils/aiCredits";
 import { traceConfig, tracingOn } from "@/lib/ai/tracing";
 import { plainErrorMessage } from "@/lib/ai/models";
-import { db } from "@/utils/db";
-import { DEFAULT_MODEL_KEY, isAiModelKey, DEFAULT_EFFORT_KEY, isAiEffortKey } from "@/utils/aiModels";
+import { requestChoice } from "@/utils/aiChoice";
 
 export async function POST(req: NextRequest) {
   const { userId } = await getSessionUser();
@@ -20,7 +19,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const { messages, pagePath, pageContext, pageImages, pageEquations, selectedBlockContext, mode, modelKey, effortKey, trace, teamId, solveMode } = await req.json();
+  const { messages, pagePath, pageContext, pageImages, pageEquations, selectedBlockContext, mode, provider, modelKey, effortKey, trace, teamId, solveMode } = await req.json();
 
   if (!messages || !Array.isArray(messages)) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
@@ -34,15 +33,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: blocked.message }, { status: 402 });
   }
 
-  // The client sends only a model *key*, validated against the allowlist — never a raw model id.
-  // Falls back to the user's saved preference if the key is missing or unrecognized.
-  let aiModelKey = isAiModelKey(modelKey) ? modelKey : null;
-  let aiEffortKey = isAiEffortKey(effortKey) ? effortKey : null;
-  if (!aiModelKey || !aiEffortKey) {
-    const saved = await db.user.findUnique({ where: { id: userId }, select: { aiModel: true, aiEffort: true } });
-    aiModelKey ??= isAiModelKey(saved?.aiModel) ? saved.aiModel : DEFAULT_MODEL_KEY;
-    aiEffortKey ??= isAiEffortKey(saved?.aiEffort) ? saved.aiEffort : DEFAULT_EFFORT_KEY;
-  }
+  const choice = await requestChoice(userId, { provider, modelKey, effortKey });
 
   // What the browser says about the page, keeping only values of the expected type.
   const strings = (value: unknown) => (Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : []);
@@ -86,10 +77,10 @@ export async function POST(req: NextRequest) {
           runId,
           ...traceConfig(twoStepBuild ? "document build" : "chat", {
             userId, teamId: account.teamId, fileId: file?.fileId ?? null, page: pageType,
-            mode: page.mode, provider: "anthropic", model: aiModelKey, effort: aiEffortKey,
+            mode: page.mode, ...choice,
           }),
         };
-        const context = { userId, model: aiModelKey, effort: aiEffortKey, usage: totalUsage };
+        const context = { userId, ...choice, usage: totalUsage };
         const events = twoStepBuild
           ? await documentBuildGraph.stream(
               {
@@ -125,7 +116,7 @@ export async function POST(req: NextRequest) {
             console.error("[chat] could not record AI usage:", err);
             balance = await getBalanceCredits(account).catch(() => null);
           }
-          try { emit({ type: "usage", input: totalUsage.input, output: totalUsage.output, cost: totalUsage.cost, balance }); } catch { /* stream already cancelled */ }
+          try { emit({ type: "usage", input: totalUsage.input, output: totalUsage.output, cost: totalUsage.cost, balance, provider: choice.provider, model: choice.model }); } catch { /* stream already cancelled */ }
         }
         try { controller.close(); } catch { /* already closed by the client */ }
       }

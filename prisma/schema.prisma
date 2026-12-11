@@ -188,9 +188,10 @@ model User {
   phone          String?
   // Tier: "free" | "pro"
   tier                 String    @default("free")
-  // AI chat model preference: "haiku" | "sonnet" | "opus" (see utils/aiModels.ts); new users default to sonnet
+  // AI model preference: the company, then a model key of that company (see lib/ai/catalog.ts)
+  aiProvider           String    @default("anthropic") @map("ai_provider")
   aiModel              String    @default("sonnet") @map("ai_model")
-  // AI chat reasoning effort: "low" | "medium" | "high" | "xhigh" | "max" (see utils/aiModels.ts)
+  // AI chat reasoning effort: "low" | "medium" | "high" | "xhigh" | "max" (see lib/ai/catalog.ts)
   aiEffort             String    @default("medium") @map("ai_effort")
   // Which pool AI use is charged to: null = this user's own credits, otherwise a team the user belongs to
   aiAccountTeamId      Int?      @map("ai_account_team_id")
