@@ -1,9 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { findModel } from "../catalog";
 import { callCost, hasRates, ratesFor } from "../rates";
-import { addCall, fromAnthropic, fromLangChain, newUsageTally } from "../usage";
+import { addCall, fromLangChain, newUsageTally } from "../usage";
 import { replyEnd } from "../reply";
 import baseline from "./baseline.json";
+
+// The baseline holds the Anthropic API's own counts, whose input leaves cached tokens out.
+function fromAnthropic(usage: (typeof baseline)[number]["calls"][number]["usage"]) {
+  const u = usage as { input_tokens?: number; output_tokens?: number; cache_read_input_tokens?: number; cache_creation_input_tokens?: number };
+  return {
+    input: u.input_tokens ?? 0,
+    cacheRead: u.cache_read_input_tokens ?? 0,
+    cacheWrite: u.cache_creation_input_tokens ?? 0,
+    output: u.output_tokens ?? 0,
+    reasoning: 0,
+  };
+}
 
 // Document builds run on the code from before the move, with the token counts each API call
 // reported and the cost worked out then. Charging must come out the same to the unit.

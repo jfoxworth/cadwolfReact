@@ -10,10 +10,8 @@
 //   sum(purchases.units) - sum(usage.costUnits) = sum(balances.remaining)
 // An account is a user's own credits (teamId null) or a team's shared credits (teamId set).
 // Usage rows always record the person who made the request (userId) and the pool that paid (teamId).
-import type Anthropic from "@anthropic-ai/sdk";
 import { db } from "@/utils/db";
-import { resolveModelId, type AiModelKey } from "@/utils/aiModels";
-import { addCall, fromAnthropic, newUsageTally, type UsageTally } from "@/lib/ai/usage";
+import { newUsageTally, type UsageTally } from "@/lib/ai/usage";
 import { resolveFileRoute } from "@/utils/resolveRoute";
 import { CREDITS_PER_DOLLAR } from "@/utils/formatMoney";
 
@@ -28,15 +26,6 @@ export type AiPageType = "document" | "dataset" | "workspace" | "part-tree";
 export type AiUsageSource = "chat" | "document_build" | "part_tree_build" | "generate_document";
 
 export { newUsageTally, type UsageTally };
-
-/** Adds one finished Anthropic API message to a tally. */
-export function addMessageUsage(
-  tally: UsageTally,
-  model: AiModelKey,
-  message: Pick<Anthropic.Message, "usage"> & { model?: string },
-): void {
-  addCall(tally, { provider: "anthropic", model, modelId: message.model ?? resolveModelId(model) }, fromAnthropic(message.usage));
-}
 
 const PAGE_TYPES: AiPageType[] = ["document", "dataset", "workspace", "part-tree"];
 

@@ -5,23 +5,6 @@ import { callCost, ratesFor, type TokenParts } from "./rates";
 /** One model call. `output` includes thinking; `reasoning` says how much of it was thinking. */
 export type CallUsage = TokenParts & { reasoning: number };
 
-/** From a reply of the Anthropic SDK, whose input count leaves cached tokens out. */
-export function fromAnthropic(usage: {
-  input_tokens?: number | null;
-  output_tokens?: number | null;
-  cache_read_input_tokens?: number | null;
-  cache_creation_input_tokens?: number | null;
-  output_tokens_details?: { thinking_tokens?: number | null } | null;
-}): CallUsage {
-  return {
-    input: usage.input_tokens ?? 0,
-    cacheRead: usage.cache_read_input_tokens ?? 0,
-    cacheWrite: usage.cache_creation_input_tokens ?? 0,
-    output: usage.output_tokens ?? 0,
-    reasoning: usage.output_tokens_details?.thinking_tokens ?? 0,
-  };
-}
-
 /** From a LangChain reply, whose input count includes cached tokens.
  *
  *  Companies differ on thinking: most count it inside the output tokens, but xAI reports it on top
