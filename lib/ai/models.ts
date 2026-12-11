@@ -9,7 +9,8 @@ export interface ModelChoice {
   provider: Provider;
   /** A key from catalog.ts, never a raw model id. */
   model: string;
-  effort: EffortKey;
+  /** Left out, the company's own default applies. */
+  effort?: EffortKey;
 }
 
 export function createModel(choice: ModelChoice, options: { maxTokens: number; showThinking?: boolean }) {
@@ -23,7 +24,7 @@ export function createModel(choice: ModelChoice, options: { maxTokens: number; s
     maxTokens: options.maxTokens,
     // What the Anthropic SDK does by itself; LangChain would retry more.
     maxRetries: 2,
-    outputConfig: { effort: choice.effort },
+    ...(choice.effort ? { outputConfig: { effort: choice.effort } } : {}),
     // "summarized" returns a readable summary of the thinking.
     ...(options.showThinking ? { thinking: { type: "adaptive" as const, display: "summarized" as const } } : {}),
   });
@@ -61,4 +62,10 @@ export function keepToolErrors(messages: BaseMessage[]): BaseMessage[] {
     }
   }
   return out;
+}
+
+/** LangChain adds a link to its own help pages to an error message, which means nothing to our
+ *  users. */
+export function plainErrorMessage(message: string): string {
+  return message.split("\n\nTroubleshooting URL:")[0];
 }

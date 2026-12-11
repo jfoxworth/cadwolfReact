@@ -1,6 +1,6 @@
 # Moving Engentic's AI to LangChain, LangGraph and LangSmith
 
-**Status:** Phases 0 to 3 done on December 10, 2026 (sections 9 to 12). Phases 0 to 2 are committed; Phase 3 is on branch `langgraph-phase-3`, uncommitted. Nothing is pushed or deployed.
+**Status:** Phases 0 to 4 done on December 10, 2026 (sections 9 to 13). Phases 0 to 3 are committed; Phase 4 is on branch `langgraph-phase-4`, uncommitted. Nothing is pushed or deployed.
 
 ## Context
 
@@ -223,4 +223,19 @@ Done:
 Verified with a stand-in Anthropic API, 26 cases: requests, browser events (including the playground's) and charges are identical to the code before. The eight baseline prompts ran on real Claude: all produced documents, $0.26 against $0.27 before. One Haiku beam run reported a failed bending check because it assumed no lateral bracing, which the prompt left open.
 
 `app/ai/document/page.tsx` still describes the old files; it is updated in Phase 6.
+
+## 13. Phase 4 results
+
+Scope: only what LangChain, LangGraph and LangSmith require. What the part tree agents do, including the prompt a build takes, is unchanged; the redesign of the part tree modes is separate work.
+
+Done:
+
+- `graphs/partTreeBuild.ts`, `graphs/coordinator.ts`, `graphs/partAgent.ts`, `graphs/agentShared.ts`. `agents/` keeps the reading, checks and file writing.
+- `generate-document` calls Claude through `lib/ai/`.
+- One LangSmith trace per build, saved with the charge. All five graphs are in Studio.
+- From Studio the part tree graphs refuse to run unless `STUDIO_ALLOW_WRITES=true`.
+
+Verified: 14 scripted builds (including cut-off replies, failures, a rebuild and a cancel) give identical requests, events, charges and files to the code before. A real Haiku build on a local test tree designed the structure and wrote three part documents for $0.03.
+
+**Before using Studio on part trees:** `.env.local` names the remote database. Point `DATABASE_URL` at a local one first.
 

@@ -5,6 +5,7 @@ import { documentBuildGraph } from "@/graphs/documentBuild";
 import { derivePageType } from "@/graphs/chatContext";
 import { getBalanceCredits, newUsageTally, parseRequestedTeamId, recordUsage, resolveAccount, resolvePageFile, spendBlock } from "@/utils/aiCredits";
 import { traceConfig, tracingOn } from "@/lib/ai/tracing";
+import { plainErrorMessage } from "@/lib/ai/models";
 import { db } from "@/utils/db";
 import { DEFAULT_MODEL_KEY, isAiModelKey, DEFAULT_EFFORT_KEY, isAiEffortKey } from "@/utils/aiModels";
 
@@ -106,8 +107,7 @@ export async function POST(req: NextRequest) {
         for await (const event of events) emit(event as unknown as Record<string, unknown>);
       } catch (err) {
         const message = err instanceof Error ? err.message : "Something went wrong.";
-        // LangChain appends a link to its own help pages, which means nothing to our users.
-        try { emit({ type: "error", message: message.split("\n\nTroubleshooting URL:")[0] }); } catch { /* stream already cancelled */ }
+        try { emit({ type: "error", message: plainErrorMessage(message) }); } catch { /* stream already cancelled */ }
       } finally {
         if (totalUsage.input || totalUsage.output) {
           // Charge the user for what this request used, then report the new balance with it.

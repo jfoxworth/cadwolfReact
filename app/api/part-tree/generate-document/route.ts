@@ -1,10 +1,12 @@
-import { addMessageUsage, newUsageTally, parseRequestedTeamId, recordUsage, resolveAccount, spendBlock } from "@/utils/aiCredits";
+import { newUsageTally, parseRequestedTeamId, recordUsage, resolveAccount, spendBlock } from "@/utils/aiCredits";
 import { NextRequest, NextResponse } from "next/server";
 import { readFileSync } from "fs";
 import { join } from "path";
 import { getSessionUser } from "@/utils/getSessionUser";
 import { checkPermission } from "@/utils/checkPermission";
-import { anthropicClient } from "@/utils/anthropicClient";
+import { HumanMessage, SystemMessage } from "@langchain/core/messages";
+import { createModel } from "@/lib/ai/models";
+import { addCall, fromLangChain } from "@/lib/ai/usage";
 import { db } from "@/utils/db";
 import { DEFAULT_MODEL_KEY, isAiModelKey, resolveModelId } from "@/utils/aiModels";
 import { getDocumentFullBlocks } from "@/utils/getDocumentFullBlocks";
@@ -169,28 +171,27 @@ export async function POST(req: NextRequest) {
   const saved = await db.user.findUnique({ where: { id: userId }, select: { aiModel: true } });
   const modelKey = isAiModelKey(saved?.aiModel) ? saved.aiModel : DEFAULT_MODEL_KEY;
 
-  const message = await anthropicClient.messages.create({
-    model: resolveModelId(modelKey),
-    max_tokens: 4096,
-    system: systemPrompt,
-    tools: [GENERATE_DOCUMENT_CONTENT_TOOL],
-    tool_choice: { type: "tool", name: GENERATE_DOCUMENT_CONTENT_TOOL_NAME },
-    messages: [{ role: "user", content: userMessage }],
-  });
+  const message = await createModel({ provider: "anthropic", model: modelKey }, { maxTokens: 4096 })
+    .bindTools([GENERATE_DOCUMENT_CONTENT_TOOL], { tool_choice: { type: "tool", name: GENERATE_DOCUMENT_CONTENT_TOOL_NAME } })
+    .invoke([new SystemMessage(systemPrompt), new HumanMessage(userMessage)]);
 
   // Charge for the call whether or not its answer is usable.
   const usage = newUsageTally();
-  addMessageUsage(usage, modelKey, message);
+  addCall(
+    usage,
+    { provider: "anthropic", model: modelKey, modelId: (message.additional_kwargs.model as string | undefined) ?? resolveModelId(modelKey) },
+    fromLangChain(message),
+  );
   try {
     await recordUsage({ account, pageType: "part-tree", fileId: Number(fileId), source: "generate_document", usage });
   } catch (err) {
     console.error("[generate-document] could not record AI usage:", err);
   }
 
-  const toolUse = message.content.find((b): b is Extract<typeof b, { type: "tool_use" }> => b.type === "tool_use");
+  const toolUse = message.tool_calls?.[0];
   if (!toolUse) return NextResponse.json({ error: "Model didn't return content." }, { status: 502 });
 
-  const input = toolUse.input as { blocks?: GeneratedBlock[]; imports?: GeneratedImport[] };
+  const input = toolUse.args as { blocks?: GeneratedBlock[]; imports?: GeneratedImport[] };
   const blocks = input.blocks ?? [];
 
   // Validate every returned import against what was actually resolved above — the model's

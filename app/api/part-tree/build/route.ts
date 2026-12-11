@@ -5,7 +5,9 @@ import { db } from "@/utils/db";
 import {
   DEFAULT_EFFORT_KEY, DEFAULT_MODEL_KEY, isAiEffortKey, isAiModelKey,
 } from "@/utils/aiModels";
-import { runBuild } from "@/agents/runner";
+import { runBuild } from "@/graphs/partTreeBuild";
+import { traceConfig, tracingOn } from "@/lib/ai/tracing";
+import { plainErrorMessage } from "@/lib/ai/models";
 import type { BuildEvent } from "@/agents/types";
 import { getBalanceCredits, newUsageTally, parseRequestedTeamId, recordUsage, resolveAccount, spendBlock } from "@/utils/aiCredits";
 
@@ -60,30 +62,39 @@ export async function POST(req: NextRequest) {
       const model = isAiModelKey(modelKey) ? modelKey : DEFAULT_MODEL_KEY;
       const usage = newUsageTally();
       let failed = false;
+      const effort = isAiEffortKey(effortKey) ? effortKey : DEFAULT_EFFORT_KEY;
+      // The graph's run id is also its LangSmith trace id, saved with the charge.
+      const runId = crypto.randomUUID();
       try {
         await runBuild({
           userId,
           partTreeId,
           prompt,
           modelKey: model,
-          effortKey: isAiEffortKey(effortKey) ? effortKey : DEFAULT_EFFORT_KEY,
+          effortKey: effort,
           usage,
           // Design documents only unless the caller explicitly says designOnly: false, so a
           // build never spends on the parts without being asked to.
           designOnly: designOnly !== false,
           emit,
           signal: req.signal,
+        }, {
+          runId,
+          ...traceConfig("part tree build", {
+            userId, teamId: account.teamId, fileId: partTreeId, page: "part-tree", mode: "build",
+            provider: "anthropic", model, effort,
+          }),
         });
       } catch (err) {
         failed = true;
-        emit({ type: "error", message: err instanceof Error ? err.message : String(err) });
+        emit({ type: "error", message: plainErrorMessage(err instanceof Error ? err.message : String(err)) });
       } finally {
         // Charge for what the build used, even if it failed or the client left partway.
         if (usage.input || usage.output) {
           let balance: number | null = null;
           try {
             balance = await recordUsage({
-              account, pageType: "part-tree", fileId: partTreeId, source: "part_tree_build", usage,
+              account, pageType: "part-tree", fileId: partTreeId, source: "part_tree_build", usage, traceId: tracingOn() ? runId : null,
             });
           } catch (err) {
             console.error("[part-tree/build] could not record AI usage:", err);

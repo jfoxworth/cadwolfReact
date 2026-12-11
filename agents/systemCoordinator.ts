@@ -1,14 +1,14 @@
 // System coordinator: one per system. Reads the design document one level above its location and
-// the requirements documents of its own system, then runs the shared passes (coordinator.ts):
+// the requirements documents of its own system. The shared passes follow (graphs/coordinator.ts):
 // it writes its own design document inside the system, creates the children and writes a design
 // document for each part directly beneath it. Process steps 8-12 of PART_TREE_BUILD_PROCESS.md.
 import { buildPartTreeGraphData } from "@/utils/partTreeGraph";
 import { buildPartTreePageContext } from "@/utils/partTreeToText";
-import { runCoordinator } from "./coordinator";
+import type { CoordinatorRun } from "./coordinator";
 import { designText, readDesignDocument } from "./designDocumentFormat";
 import { gatherRequirements, type RequirementsDocumentText } from "./gatherRequirements";
 import type { RequirementInput } from "./designPasses";
-import type { AgentContext, AgentFn, AgentTask } from "./types";
+import type { AgentContext, AgentTask } from "./types";
 
 const AGENT = "system-coordinator" as const;
 const lc = (s: string) => s.trim().toLowerCase();
@@ -18,7 +18,7 @@ function formatDocuments(documents: RequirementsDocumentText[]): string {
   return documents.map((d) => `=== "${d.fileName}" ===\n${d.text}`).join("\n\n");
 }
 
-export const systemCoordinator: AgentFn = async (task: AgentTask, ctx: AgentContext) => {
+export async function readSystem(task: AgentTask, ctx: AgentContext): Promise<CoordinatorRun> {
   const systemId = task.targetId;
   if (systemId === undefined) throw new Error("A system coordinator needs the system it works for.");
   ctx.emit({ type: "agent_start", agent: AGENT, fileId: systemId });
@@ -81,19 +81,14 @@ export const systemCoordinator: AgentFn = async (task: AgentTask, ctx: AgentCont
     structure,
   ].join("\n");
 
-  const result = await runCoordinator(
-    {
-      agent: AGENT,
-      kind: "system",
-      scopeId: systemId,
-      scopeName: system.name,
-      path: [...parent.path, system.name],
-      context,
-      requirements,
-      above,
-    },
-    ctx,
-  );
-  ctx.emit({ type: "agent_done", agent: AGENT, fileId: result.designDocumentId });
-  return result;
-};
+  return {
+    agent: AGENT,
+    kind: "system",
+    scopeId: systemId,
+    scopeName: system.name,
+    path: [...parent.path, system.name],
+    context,
+    requirements,
+    above,
+  };
+}

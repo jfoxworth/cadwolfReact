@@ -2,7 +2,10 @@
   "node_version": "22",
   "graphs": {
     "chat": "./graphs/chat.ts:chatGraph",
-    "documentBuild": "./graphs/documentBuild.ts:documentBuildGraph"
+    "documentBuild": "./graphs/documentBuild.ts:documentBuildGraph",
+    "partTreeBuild": "./graphs/partTreeBuild.ts:partTreeBuildGraph",
+    "coordinator": "./graphs/coordinator.ts:coordinatorGraph",
+    "partAgent": "./graphs/partAgent.ts:partAgentGraph"
   },
   "env": ".env.local"
 }
