@@ -10,13 +10,16 @@ The full platform reference used to prompt the Engentic AI assistant is publicly
 
 ## Commands
 
+Use Node 22 (`.nvmrc`).
+
 ```bash
 pnpm dev                    # start dev server (localhost:3000)
 pnpm build                  # production build
 pnpm lint                   # eslint
-pnpm test                   # run solver test suite once (vitest run)
+pnpm test                   # run the test suite once (vitest run)
 pnpm test:watch             # vitest watch mode
 pnpm prisma migrate deploy  # apply DB migrations
+pnpm studio                 # LangGraph Studio: view and run the graphs in graphs/
 ```
 
 Run a single test file or test case with vitest directly:
@@ -26,7 +29,7 @@ pnpm vitest run solver/__tests__/basic/abs.test.ts
 pnpm vitest run -t "test name substring"
 ```
 
-Tests only cover `solver/__tests__/**/*.test.ts` (see `vitest.config.mts`) — there is no test suite for the Next.js app/API layer. When adding or changing a function in `solver/functions/`, update `solver/__tests__/TEST_CATALOG.md` to match (its own header says to keep it in sync). Likewise, when changing the part tree AI build flow (the step table, a build prompt in `prompts/`, the build tools in `app/api/chat/tools.ts`, the requirement flag, or the build data models), update `PART_TREE_BUILD_PROCESS.md` in the same change.
+Tests cover `solver/__tests__/`, `lib/**/__tests__/` and `graphs/**/__tests__/` (see `vitest.config.mts`) — there is no test suite for the Next.js app/API layer. When adding or changing a function in `solver/functions/`, update `solver/__tests__/TEST_CATALOG.md` to match (its own header says to keep it in sync). Likewise, when changing the part tree AI build flow (the step table, a build prompt in `prompts/`, the build tools in `app/api/chat/tools.ts`, the requirement flag, or the build data models), update `PART_TREE_BUILD_PROCESS.md` in the same change.
 
 ## Architecture
 
@@ -59,9 +62,16 @@ Workspaces, folders, documents, datasets, and part trees are all rows in the sin
 
 Custom session-based auth via `iron-session` (`utils/session.ts`, `utils/getSessionUser.ts`: `getSessionUser()` throws if unauthenticated, `getSessionUserOrNull()` returns null). OAuth login/callback/disconnect routes exist per-provider under `app/api/auth/{google,facebook,onshape,fusion}/`. Onshape and Fusion connections are also used for live CAD data (`utils/onshape.ts`, `utils/fusion.ts`, `utils/cadAuth.ts`), separate from login OAuth, and are tracked in the `CadConnection` model.
 
-### AI chat assistant
+### AI features (LangChain, LangGraph, LangSmith)
 
-`app/api/chat/route.ts` streams responses from the Anthropic API. The system prompt and tool set both vary by page type (`document`/`dataset`/`part-tree`/`workspace`, derived from the requesting page's path): `prompts/_shared.md` plus a page-type-specific file (`prompts/document.md`, etc.) form the system prompt, and `TOOLS_BY_PAGE_TYPE` (`app/api/chat/tools.ts`) selects the tool array. Only Document pages currently have real tools and page-context wiring (`components/document/documentWrapper.tsx`); other page types get a generic prompt and no tools. The requesting page's path/content is injected into the first user message for context. Currently gated to a single allow-listed user via `ALLOWED_CHAT_USER_ID` (still pre-launch/internal).
+Every AI feature runs through LangChain models, with the order of model calls written as LangGraph graphs. `LANGGRAPH_MIGRATION.md` records the move.
+
+- `lib/ai/` is the model layer. `catalog.ts` lists the companies (Claude, OpenAI, Google, xAI, DeepSeek on Fireworks' US host) and their models; `rates.ts` holds the prices (a model with no price cannot run); both are browser-safe. `models.ts` builds the model and adapts each request to the company, `usage.ts` turns token counts into one shape, `reply.ts` reads why a reply stopped, `tracing.ts` tags runs. A company with no API key (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_API_KEY`, `XAI_API_KEY`, `FIREWORKS_API_KEY`) is hidden from the picker.
+- `graphs/` holds `chat.ts`, `documentBuild.ts` (Build mode on a Document page) and the part tree graphs `partTreeBuild.ts`, `coordinator.ts`, `partAgent.ts`. Tools, checks and prompts stay in `app/api/chat/`, `agents/` and `prompts/`. `langgraph.json` lists the graphs for Studio. Part tree graphs write to the database in `DATABASE_URL` and refuse to run from Studio unless `STUDIO_ALLOW_WRITES=true`.
+- LangSmith tracing is on when `LANGSMITH_TRACING=true` (a restart, not a rebuild). It sends prompts and document contents unless `LANGSMITH_HIDE_INPUTS` / `LANGSMITH_HIDE_OUTPUTS` are set.
+- The user's choice of company, model and effort is saved on `User` and resolved by `utils/aiChoice.ts`. Charges are recorded by `utils/aiCredits.ts`, one `AiUsageLog` row per company and model.
+
+`app/api/chat/route.ts` streams the chat. The system prompt and tool set vary by page type (`document`/`dataset`/`part-tree`/`workspace`, derived from the requesting page's path): `prompts/_shared.md` plus a page-type file form the system prompt, and `app/api/chat/tools.ts` selects the tools (`getDocumentTools` and `getPartTreeTools` by mode, `TOOLS_BY_PAGE_TYPE` for dataset and workspace). The page's path and content are added to the user's latest message. Currently gated to a single allow-listed user via `ALLOWED_CHAT_USER_ID` (still pre-launch/internal).
 
 ### Document blocks
 

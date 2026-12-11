@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   title: "How the AI builds a part tree — Engentic",
 };
 
-// A picture of what the build does today (agents/ and prompts/agents/ in the repo; the written
+// A picture of what the build does today (graphs/, agents/ and prompts/agents/ in the repo; the written
 // version is PART_TREE_BUILD_PROCESS.md). It describes the process; it does not read any build.
 
 /** One row of the tree picture: an item, its design document, and (for a part) its own document. */
@@ -289,7 +289,7 @@ export default function PartTreeProcessPage() {
         {/* 7. Prompts sent at each step */}
         <Section
           title="The prompts sent at each step"
-          intro="Every file that is joined together to make the system prompt of each AI call, in the order it is joined. This list is written by hand from agents/coordinator.ts and agents/partAgent.ts."
+          intro="Every file that is joined together to make the system prompt of each AI call, in the order it is joined. This list is written by hand from graphs/coordinator.ts and graphs/partAgent.ts."
         >
           <div className="overflow-hidden rounded-lg border border-slate-300 bg-white">
             <div className="hidden border-b border-slate-300 bg-slate-100 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500 md:flex">

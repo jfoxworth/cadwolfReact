@@ -1,6 +1,6 @@
 # Moving Engentic's AI to LangChain, LangGraph and LangSmith
 
-**Status:** Phases 0 to 5 done on December 10, 2026 (sections 9 to 14). Phases 0 to 4 are committed; Phase 5 is on branch `langgraph-phase-5`, uncommitted. Nothing is pushed or deployed. Phase 6 remains.
+**Status:** All phases done in December 2026 (sections 9 to 15). The work is on branch `langgraph-phase-6`; it is not on `main` or deployed. Apply the two migrations (`manual_add_ai_usage_provider.sql`, `manual_add_user_ai_provider.sql`) to a database before this code runs against it.
 
 ## Context
 
@@ -259,3 +259,11 @@ All the new models read images, so none is left out of a document.
 Verified: Claude's 50 scripted chat, build and part tree cases are unchanged apart from brand and model on the usage event. Each of the 8 new models ran a chat edit, a chat with history, a document build, a full part tree build and `generate-document` with no errors, and recorded charges matched the cost shown. Part trees were one small test tree per model, so this says they work, not how good each model is.
 
 **Before deploying or running this against the real database:** apply `prisma/migrations/manual_add_ai_usage_provider.sql` and `manual_add_user_ai_provider.sql`. Without the second, anything that loads a user fails. Add the new API keys to the server.
+
+## 15. Phase 6 results
+
+Removed: `utils/aiModels.ts`, `utils/aiPricing.ts`, `utils/anthropicClient.ts`, `addMessageUsage`, `fromAnthropic` (now inside its test) and the throwaway `phase0-checks/` scripts and results, which remain in git history (commit `925e3fa`).
+
+Updated: `CLAUDE.md`, `PART_TREE_BUILD_PROCESS.md`, `app/ai/document/page.tsx`, `app/ai/partTree/page.tsx`.
+
+Left as it was: tool definitions are still typed as `Anthropic.Tool` and converted per company, rather than moved to a neutral type as section 2 proposed. So `@anthropic-ai/sdk` stays.

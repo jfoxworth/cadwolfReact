@@ -14,9 +14,10 @@ export const metadata: Metadata = {
   title: "How the AI works in a document — Engentic",
 };
 
-// A picture of what the assistant on a Document page does today (app/api/chat/route.ts,
-// app/api/chat/tools.ts, context/ChatContext.tsx, components/document/documentWrapper.tsx and
-// prompts/_shared.md + prompts/document.md). It describes the process; it does not read any chat.
+// A picture of what the assistant on a Document page does today (app/api/chat/route.ts, the graphs in
+// graphs/chat.ts and graphs/documentBuild.ts, app/api/chat/tools.ts, lib/ai/, context/ChatContext.tsx,
+// components/document/documentWrapper.tsx and prompts/_shared.md + prompts/document.md). It describes the
+// process; it does not read any chat.
 
 // The prompts are read from prompts/*.md every time the page is requested. They used to be read once,
 // when the page's code was first loaded, so edits to a prompt did not show here until the server restarted.
@@ -25,7 +26,8 @@ export const dynamic = "force-dynamic";
 function buildViews() {
 // Every prompt and tool list below is built by the same code that builds it for the model (getSystemPrompt,
 // getDocumentTools, classifySystemPrompt, solveSystemPrompt, writeSystemPrompt and the tool objects), not
-// copied here, so what this page shows is what is sent. Only the "also sent" sentences are written by hand.
+// copied here, so what this page shows is what is sent (companies other than Anthropic get the same tools
+// in their own format). Only the "also sent" sentences are written by hand.
 const toolNames = (tools: Anthropic.Tool[]) => tools.map((t) => t.name).join(", ");
 const toolJson = (tools: Anthropic.Tool[]) => JSON.stringify(tools, null, 2);
 
@@ -100,13 +102,15 @@ export default function DocumentAiPage() {
         <p className="mt-2 max-w-3xl text-slate-600">
           On a document page, the chat panel talks to an assistant called April. It reads the document as you see it, can
           answer questions about it, and can add blocks or change the selected one. In Build mode it first sets the task up, then solves the maths, then writes the document around
-          the solved equations. Its changes appear in the document straight away, and you can undo them.
+          the solved equations. Its changes appear in the document straight away, and you can undo them. You choose which
+          company&apos;s model April runs on (Claude, OpenAI, Google, xAI or DeepSeek), and your message and the document are
+          sent to that company.
         </p>
 
         {/* 1. Modes */}
         <Section
           title="The three modes"
-          intro="The mode decides what the model is allowed to do, and in Build how it works. You switch modes in the chat panel. In Overview and Inspect each message is one call to the model. It has no memory of its own between messages: everything it knows comes from what is sent with the message."
+          intro="The mode decides what the model is allowed to do, and in Build how it works. You switch modes in the chat panel. In Overview and Inspect a message is usually one call to the model, with more if it searches. It has no memory of its own between messages: everything it knows comes from what is sent with the message."
         >
           <div className="grid gap-3 md:grid-cols-3">
             <Card title="Overview" tone="violet">
@@ -115,8 +119,8 @@ export default function DocumentAiPage() {
             </Card>
             <Card title="Inspect" tone="violet">
               Changes the block you have selected. The model is given the block tools and a note naming the selected
-              block, and the browser refuses an edit to any other block. It can still add new blocks. It works in one
-              call, like Overview.
+              block, and the browser refuses an edit to any other block. It can still add new blocks. It usually
+              works in one call, like Overview.
             </Card>
             <Card title="Build" tone="violet">
               Adds blocks to the document. Each message runs in three steps: the task is set up, the maths is solved and checked, then the
@@ -132,7 +136,7 @@ export default function DocumentAiPage() {
         >
           <div className="flex flex-col gap-2 md:flex-row md:items-stretch">
             <Card title="1. You" tone="slate" className="md:w-1/5">
-              Choose Overview, pick the model and how much effort it puts in, and type a question.
+              Choose Overview, pick the brand, the model and how much effort it puts in, and type a question.
             </Card>
             <Arrow />
             <Card title="2. Your browser" tone="slate" className="md:w-1/5">
@@ -201,7 +205,7 @@ export default function DocumentAiPage() {
         {/* 2b. Inspect */}
         <Section
           title="Inspect mode: change one block"
-          intro="Inspect is for changing the block you have selected: text, a header, an equation, a symbolic equation or an if/else block. Each message is one call to the model, which is given the block tools as well as search."
+          intro="Inspect is for changing the block you have selected: text, a header, an equation, a symbolic equation or an if/else block. A message is usually one call to the model, which is given the block tools as well as search."
         >
           <div className="flex flex-col gap-2 md:flex-row md:items-stretch">
             <Card title="1. You" tone="slate" className="md:w-1/5">
@@ -262,6 +266,12 @@ export default function DocumentAiPage() {
               </p>
               <p className="mt-3">
                 The selection also decides which blocks are kept in the text for a large document: the 10 either side.
+              </p>
+            </InfoButton>
+            <InfoButton label="If you use an OpenAI model">
+              <p>
+                OpenAI&apos;s models tend to send one change and wait to hear back. The server tells the model the change was
+                proposed and asks again until it stops, at most 12 times, so one message can take several calls.
               </p>
             </InfoButton>
             <InfoButton label="It can't check its own equations">
