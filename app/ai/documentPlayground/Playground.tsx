@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { DocumentBrowser } from "./DocumentBrowser";
-import { findModel, fitEffort, type EffortKey, type Provider } from "@/lib/ai/catalog";
+import { effortLabel, findModel, fitEffort, type EffortKey, type Provider } from "@/lib/ai/catalog";
 import { callCost, ratesFor, type CostParts, type TokenParts } from "@/lib/ai/rates";
 
 interface Option { key: string; label: string }
@@ -286,7 +286,7 @@ export function Playground(props: {
           </select>
         </div>
         <div>
-          <label className={label}>Effort</label>
+          <label className={label}>{effortLabel(provider)}</label>
           <select className={field} value={effortKey} onChange={(e) => setEffortKey(e.target.value)}>
             {props.efforts.filter((e) => !info || info.efforts.includes(e.key as EffortKey)).map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
           </select>

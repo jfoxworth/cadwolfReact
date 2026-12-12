@@ -399,6 +399,12 @@ The root, bracket or y values carry the unit; for `bisect`, `falsepos` and `seca
 
 ---
 
+## N·m or J (step 05b and step 27)
+
+`__tests__/units/energy-form.test.ts` — 11 tests. An energy-dimension result shows as `N*m` when its inputs were forces or stresses (typed, from variables, a matrix, a distributed load, `MPa * m^3`), and as `J` when they were energies or only mass, length and time, including an energy added to force × distance and a velocity found from a force. The document setting `J` / `N*m` overrides the inputs.
+
+---
+
 ## Future Sections (to be added)
 
 - `solver/functions/trig/` — sin, cos, tan, asin, acos, atan, atan2, sinh, cosh, tanh, asinh, acosh, atanh, sec, csc, cot, asec, acsc, acot, asech, acsch, acoth

@@ -1,5 +1,6 @@
 import type { File, Component, Dataset, Datapoint } from "@prisma/client";
 import type { Item, ItemType, SolverLocation, ItemPermission, TocSettings, FunctionSettings, FunctionPort, ImportedFunction } from "@/types/item";
+import type { EnergyUnit } from "@/solver/units/energy-form";
 import type { Block, BlockType } from "@/types/document";
 import type { Dataset as DatasetType, DatasetParser } from "@/types/dataset";
 
@@ -32,6 +33,8 @@ export function fileToItem(f: File): Item {
     width:       typeof itemData.width === "number" ? itemData.width : undefined,
     solver:      ["browser","python","server"].includes(itemData.solver as string)
                    ? (itemData.solver as SolverLocation) : undefined,
+    energyUnit:  ["auto","J","N*m"].includes(itemData.energyUnit as string)
+                   ? (itemData.energyUnit as EnergyUnit) : undefined,
     permissions: Array.isArray(itemData.permissions)
                    ? (itemData.permissions as ItemPermission[]) : undefined,
     toc: itemData.toc && typeof itemData.toc === "object"

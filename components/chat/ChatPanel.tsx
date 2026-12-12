@@ -5,8 +5,8 @@ import { usePathname } from "next/navigation";
 import { Bot, X, Send, Trash2, MessageCircle, Eye, Hammer, Lock } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import ReactMarkdown from "react-markdown";
-import { BRANDS, EFFORTS, MODELS, findModel, modelName, type EffortKey, type Provider } from "@/lib/ai/catalog";
-import { useChat, type BlockProposal, type ChatMode, type SolveMode, type LastUsage } from "@/context/ChatContext";
+import { BRANDS, EFFORTS, MODELS, effortLabel, findModel, modelName, type EffortKey, type Provider } from "@/lib/ai/catalog";
+import { useChat, type BlockProposal, type ChatMode, type LastUsage } from "@/context/ChatContext";
 import PartTreeBuildPanel from "./PartTreeBuildPanel";
 import { formatCreditsAsDollars } from "@/utils/formatMoney";
 
@@ -189,79 +189,6 @@ function proposalPreview(p: BlockProposal): string {
   return input.raw ?? input.expression ?? input.text ?? "";
 }
 
-// Quick-action suggestions, keyed by the selected block's type label (see BLOCK_TYPE_LABELS in
-// documentWrapper.tsx). Only defined for the block types April can currently act on — an
-// unlisted selected type (e.g. a plot) just shows the chip with no suggestions.
-const SELECTED_SUGGESTIONS: Record<string, string[]> = {
-  Equation: [
-    "What's wrong with this equation?",
-    "Add text before this explaining it",
-    "Add text after this explaining the result",
-  ],
-  "Symbolic Equation": [
-    "What's wrong with this equation?",
-    "Add text before this explaining it",
-    "Add text after this explaining the result",
-  ],
-  Text: [
-    "Add an equation after this",
-    "Add a symbolic equation after this",
-    "Does this match the equations around it?",
-  ],
-  Header: [
-    "What should this section contain?",
-    "Add an equation under this heading",
-    "Summarize this section",
-  ],
-  // Part-tree selection types (see components/part-tree/PartTreeWrapper.tsx's selected-block
-  // effect and utils/partTreeToText.ts's itemTypeLabel) — same dictionary, no collision since
-  // document and part-tree never render each other's type strings.
-  Part: [
-    "What does this part need to satisfy?",
-    "Add a requirements document next to this",
-    "Change this part's quantity",
-  ],
-  Subsystem: [
-    "What's in this subsystem?",
-    "Add a part to this subsystem",
-    "Summarize this subsystem's mass",
-  ],
-  "Requirements Document": [
-    "What variables does this define?",
-    "Which parts import from this?",
-  ],
-  "Part Tree Root": [
-    "Summarize this part tree",
-    "Add a new subsystem",
-  ],
-};
-
-// Shown instead, when nothing is selected — page-wide asks rather than single-block ones,
-// keyed by page type since each page type supports different things (documents: block Q&A;
-// workspace: browse + create_file; dataset: read-only Q&A; part-tree: structure Q&A + build).
-const GENERAL_SUGGESTIONS_BY_PAGE_TYPE: Record<string, string[]> = {
-  document: [
-    "How do I solve the problem in this document?",
-    "Review this document for errors",
-    "Summarize this document",
-  ],
-  dataset: [
-    "Summarize this dataset",
-    "How many rows does this have?",
-    "Describe the structure of this dataset",
-  ],
-  workspace: [
-    "Create a new document here",
-    "Create a new dataset here",
-    "What's in this workspace?",
-  ],
-  "part-tree": [
-    "Summarize this part tree",
-    "Add a new subsystem",
-    "What's missing a requirements document?",
-  ],
-};
-
 /** Small hex badge used for the header and per-message assistant avatar — always "lit" green. */
 function HexBadge({ size, iconSize }: { size: number; iconSize: number }) {
   return (
@@ -392,7 +319,7 @@ function ModeHex({
 }
 
 /** Company, model and effort selectors shown directly above the message input. */
-function ModelPicker({ lastUsage, conversationCost, balance, accounts, account, onAccountChange, solveMode, onSolveModeChange, disabled, className = "" }: {
+function ModelPicker({ lastUsage, conversationCost, balance, accounts, account, onAccountChange, disabled, className = "" }: {
   lastUsage: LastUsage | null;
   /** When given, a second line shows the estimated cost of the whole conversation. */
   conversationCost?: number;
@@ -403,9 +330,6 @@ function ModelPicker({ lastUsage, conversationCost, balance, accounts, account, 
   /** The team being charged, or null for the user's own credits. */
   account: number | null;
   onAccountChange: (teamId: number | null) => void;
-  /** Document Build only: how step 2 solves. The selector shows only when both are given. */
-  solveMode?: SolveMode;
-  onSolveModeChange?: (mode: SolveMode) => void;
   disabled: boolean;
   className?: string;
 }) {
@@ -413,42 +337,18 @@ function ModelPicker({ lastUsage, conversationCost, balance, accounts, account, 
   const efforts = findModel(provider, modelKey)!.efforts;
   const selectClass = "rounded-md border border-gray-300 bg-white px-2.5 py-1.5 text-sm font-medium text-gray-800 outline-none focus:border-emerald-400 disabled:opacity-50";
   return (
-    <div className={`flex flex-wrap items-center justify-end gap-2 px-4 pt-3 text-sm text-gray-500 shrink-0 ${className}`}>
-      {(lastUsage || balance !== null) && (
-        <span className="mr-auto flex min-w-0 flex-col text-xs text-gray-400">
-          {balance !== null && (
-            <span
-              className={`truncate font-medium ${balance <= 0 ? "text-red-600" : "text-gray-600"}`}
-              title="What is left of the AI balance you have added."
-            >
-              Balance: {formatCreditsAsDollars(balance)}
-            </span>
-          )}
-          {accounts.length > 1 && (
-            <select
-              value={account === null ? "" : String(account)}
-              onChange={(e) => onAccountChange(e.target.value === "" ? null : Number(e.target.value))}
-              disabled={disabled}
-              title="Whose balance pays for AI use: your own, or a team's shared balance."
-              className="mt-0.5 max-w-[10rem] truncate rounded border border-gray-200 bg-white px-1 py-0.5 text-xs text-gray-600 outline-none focus:border-emerald-400 disabled:opacity-50"
-            >
-              {accounts.map((a) => (
-                <option key={a.teamId ?? "personal"} value={a.teamId === null ? "" : String(a.teamId)}>
-                  {a.name}
-                </option>
-              ))}
-            </select>
-          )}
-          {lastUsage && (
-            <span
-              className="truncate"
-              title={`${modelName(lastUsage.provider, lastUsage.model)}: tokens and estimated cost of the last request, summed over all its API calls. The cost is worked out from list prices, not your bill.`}
-            >
-              Last: {modelName(lastUsage.provider, lastUsage.model)} · {lastUsage.input.toLocaleString()} in · {lastUsage.output.toLocaleString()} out
-              {lastUsage.cost !== null && ` · ~$${lastUsage.cost.toFixed(lastUsage.cost < 0.1 ? 4 : 2)}`}
-            </span>
-          )}
-          {lastUsage && conversationCost !== undefined && (
+    <div className={`flex flex-wrap items-end justify-end gap-2 px-4 pt-3 text-sm text-gray-500 shrink-0 ${className}`}>
+      {/* Usage takes its own line so the balance column lines up with the other selectors. */}
+      {lastUsage && (
+        <span className="flex w-full min-w-0 flex-col text-xs text-gray-400">
+          <span
+            className="truncate"
+            title={`${modelName(lastUsage.provider, lastUsage.model)}: tokens and estimated cost of the last request, summed over all its API calls. The cost is worked out from list prices, not your bill.`}
+          >
+            Last: {modelName(lastUsage.provider, lastUsage.model)} · {lastUsage.input.toLocaleString()} in · {lastUsage.output.toLocaleString()} out
+            {lastUsage.cost !== null && ` · ~$${lastUsage.cost.toFixed(lastUsage.cost < 0.1 ? 4 : 2)}`}
+          </span>
+          {conversationCost !== undefined && (
             <span
               className="truncate"
               title="Estimated cost of every request in this conversation added together. It starts again from zero when you clear the chat. The cost is worked out from list prices, not your bill."
@@ -458,61 +358,81 @@ function ModelPicker({ lastUsage, conversationCost, balance, accounts, account, 
           )}
         </span>
       )}
-      {solveMode && onSolveModeChange && (
-        <>
-          <label htmlFor="ai-solve-picker">Solve</label>
-          <select
-            id="ai-solve-picker"
-            value={solveMode}
-            onChange={(e) => onSolveModeChange(e.target.value as SolveMode)}
-            disabled={disabled}
-            title="How a Build solves the equations. One call: the model writes them all at once. Auto: one call, then batches only if that is cut off by the length limit. Batches: a few at a time, with the results back before the next. Batches can finish problems a smaller model can't do in one call, but the result may be less polished."
-            className={selectClass}
+      {balance !== null && (
+        <div className="mr-auto flex min-w-0 flex-col gap-1">
+          <label
+            htmlFor={accounts.length > 1 ? "ai-account-picker" : undefined}
+            className={`text-xs ${balance <= 0 ? "text-red-600" : "text-gray-400"}`}
+            title="What is left of the AI balance you have added."
           >
-            <option value="one_call">One call</option>
-            <option value="auto">Auto</option>
-            <option value="batches">In batches</option>
-          </select>
-        </>
+            {accounts.length > 1 ? `Balance: ${formatCreditsAsDollars(balance)}` : "Balance"}
+          </label>
+          {accounts.length > 1 ? (
+            <select
+              id="ai-account-picker"
+              value={account === null ? "" : String(account)}
+              onChange={(e) => onAccountChange(e.target.value === "" ? null : Number(e.target.value))}
+              disabled={disabled}
+              title="Whose balance pays for AI use: your own, or a team's shared balance."
+              className={`max-w-[10rem] truncate ${selectClass}`}
+            >
+              {accounts.map((a) => (
+                <option key={a.teamId ?? "personal"} value={a.teamId === null ? "" : String(a.teamId)}>
+                  {a.name}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <span className={`rounded-md border border-transparent py-1.5 text-sm font-medium ${balance <= 0 ? "text-red-600" : "text-gray-800"}`}>
+              {formatCreditsAsDollars(balance)}
+            </span>
+          )}
+        </div>
       )}
-      <label htmlFor="ai-brand-picker">Brand</label>
-      <select
-        id="ai-brand-picker"
-        value={provider}
-        // A new company starts on its first model in the list.
-        onChange={(e) => setModel(e.target.value as Provider, MODELS[e.target.value as Provider][0].key)}
-        disabled={disabled}
-        className={selectClass}
-      >
-        {providers.map((p) => <option key={p} value={p}>{BRANDS[p]}</option>)}
-      </select>
-      <label htmlFor="ai-model-picker">Model</label>
-      <select
-        id="ai-model-picker"
-        value={modelKey}
-        onChange={(e) => setModel(provider, e.target.value)}
-        disabled={disabled}
-        className={selectClass}
-      >
-        {MODELS[provider].map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
-      </select>
-      <label htmlFor="ai-effort-picker">Effort</label>
-      <select
-        id="ai-effort-picker"
-        value={effortKey}
-        onChange={(e) => setEffortKey(e.target.value as EffortKey)}
-        disabled={disabled}
-        className={selectClass}
-      >
-        {EFFORTS.filter((e) => efforts.includes(e.key)).map((e) => <option key={e.key} value={e.key}>{e.label}</option>)}
-      </select>
+      <div className="flex flex-col gap-1">
+        <label htmlFor="ai-brand-picker" className="text-xs text-gray-400">Brand</label>
+        <select
+          id="ai-brand-picker"
+          value={provider}
+          // A new company starts on its first model in the list.
+          onChange={(e) => setModel(e.target.value as Provider, MODELS[e.target.value as Provider][0].key)}
+          disabled={disabled}
+          className={selectClass}
+        >
+          {providers.map((p) => <option key={p} value={p}>{BRANDS[p]}</option>)}
+        </select>
+      </div>
+      <div className="flex flex-col gap-1">
+        <label htmlFor="ai-model-picker" className="text-xs text-gray-400">Model</label>
+        <select
+          id="ai-model-picker"
+          value={modelKey}
+          onChange={(e) => setModel(provider, e.target.value)}
+          disabled={disabled}
+          className={selectClass}
+        >
+          {MODELS[provider].map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
+        </select>
+      </div>
+      <div className="flex flex-col gap-1">
+        <label htmlFor="ai-effort-picker" className="text-xs text-gray-400">{effortLabel(provider)}</label>
+        <select
+          id="ai-effort-picker"
+          value={effortKey}
+          onChange={(e) => setEffortKey(e.target.value as EffortKey)}
+          disabled={disabled}
+          className={selectClass}
+        >
+          {EFFORTS.filter((e) => efforts.includes(e.key)).map((e) => <option key={e.key} value={e.key}>{e.label}</option>)}
+        </select>
+      </div>
     </div>
   );
 }
 
 export default function ChatPanel() {
   const {
-    isOpen, messages, isLoading, selectedBlock, mode, canBuild, lastUsage, conversationCost, balance, accounts, account, switchAccount, solveMode, setSolveMode,
+    isOpen, messages, isLoading, selectedBlock, mode, canBuild, lastUsage, conversationCost, balance, accounts, account, switchAccount,
     toggleChat, openChat, setMode, sendMessage, clearMessages, clearSelectedBlock,
     approveProposal, rejectProposal, undoProposal,
   } = useChat();
@@ -524,7 +444,7 @@ export default function ChatPanel() {
   // Document and Part Tree both get the full Overview/Inspect/Build mode-switcher cluster;
   // Workspace/Dataset stay on the simpler single-hexagon toggle (no mode concept there).
   const usesModeCluster = pageType === "document" || pageType === "part-tree";
-  const generalSuggestions = GENERAL_SUGGESTIONS_BY_PAGE_TYPE[pageType] ?? [];
+
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -550,11 +470,6 @@ export default function ChatPanel() {
       e.preventDefault();
       handleSend();
     }
-  };
-
-  const handleSuggestion = (prompt: string) => {
-    if (isLoading) return;
-    sendMessage(prompt, window.location.pathname);
   };
 
   // Identical either way (nothing about the mode redesign touched this), so computed once and
@@ -804,7 +719,7 @@ export default function ChatPanel() {
 
             {messagesSection}
 
-            {/* Selected-block chip + quick actions, or general quick actions when nothing's selected */}
+            {/* Selected-block chip */}
             {selectedBlock ? (
               <div className="border-t border-gray-100 shrink-0">
                 <div className="flex items-center gap-2 px-4 py-2 bg-emerald-50 text-xs text-emerald-900">
@@ -821,33 +736,6 @@ export default function ChatPanel() {
                     <X size={13} />
                   </button>
                 </div>
-                {SELECTED_SUGGESTIONS[selectedBlock.type]?.length ? (
-                  <div className="flex flex-wrap gap-2 px-4 py-2 bg-emerald-50/60">
-                    {SELECTED_SUGGESTIONS[selectedBlock.type].map((s) => (
-                      <button
-                        key={s}
-                        onClick={() => handleSuggestion(s)}
-                        disabled={isLoading}
-                        className="rounded-full border border-emerald-300 bg-white px-3 py-1 text-xs text-emerald-800 hover:bg-emerald-100 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                      >
-                        {s}
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-            ) : generalSuggestions.length > 0 ? (
-              <div className="flex flex-wrap gap-2 px-4 py-2 border-t border-gray-100 shrink-0">
-                {generalSuggestions.map((s) => (
-                  <button
-                    key={s}
-                    onClick={() => handleSuggestion(s)}
-                    disabled={isLoading}
-                    className="rounded-full border border-gray-200 bg-white px-3 py-1 text-xs text-gray-600 hover:bg-gray-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                  >
-                    {s}
-                  </button>
-                ))}
               </div>
             ) : null}
 
@@ -890,54 +778,69 @@ export default function ChatPanel() {
     <>
       {/* Mode-switcher cluster — upper right, mirroring the always-present main nav cluster
           (SideMenuNew.tsx, lower left). There's no separate chat toggle — clicking any mode
-          hexagon both sets that mode and opens the chat if it wasn't already; closing happens
-          via the panel's own close button. */}
-      <div
-        style={{
-          position: "fixed",
-          top: CLUSTER_TOP,
-          right: CLUSTER_RIGHT,
-          width: CLUSTER_W,
-          height: CLUSTER_H,
-          zIndex: 50,
-          pointerEvents: "none",
-        }}
-      >
-        {(Object.keys(MODE_POS) as ChatMode[]).map((m) => (
-          <ModeHex
-            key={m}
-            mode={m}
-            pos={MODE_POS[m]}
-            active={mode === m}
-            onClick={() => { setMode(m); openChat(); }}
-          />
-        ))}
-      </div>
+          hexagon both sets that mode and opens the chat. While the chat is open the cluster
+          would cover it, so a dropdown in the panel's header takes their place. */}
+      {!isOpen && (
+        <div
+          style={{
+            position: "fixed",
+            top: CLUSTER_TOP,
+            right: CLUSTER_RIGHT,
+            width: CLUSTER_W,
+            height: CLUSTER_H,
+            zIndex: 50,
+            pointerEvents: "none",
+          }}
+        >
+          {(Object.keys(MODE_POS) as ChatMode[]).map((m) => (
+            <ModeHex
+              key={m}
+              mode={m}
+              pos={MODE_POS[m]}
+              active={mode === m}
+              onClick={() => { setMode(m); openChat(); }}
+            />
+          ))}
+        </div>
+      )}
 
       {/* Chat panel — docked column: a normal flex sibling of <main> (same pattern as the
           Workspace/Dataset branch above), full height, reflowing the page instead of covering
-          it. No header bar — mode is already communicated by the cluster's color above, and the
-          mode-tinted borders throughout this panel repeat that same signal. */}
+          it. The header holds the mode dropdown; the mode-tinted borders throughout this panel
+          repeat the same signal. */}
       {isOpen && (
         <div
           className="relative h-screen shrink-0 border-l border-gray-200 bg-white shadow-2xl flex flex-col overflow-hidden"
           style={{ width: WINDOW_W }}
         >
-          <div className="absolute top-2 right-2 z-10 flex items-center gap-1">
-            <button
-              onClick={clearMessages}
-              className="text-gray-400 hover:text-gray-700 transition-colors bg-white/80 rounded-md p-1"
-              aria-label="Clear conversation"
+          <div className="flex items-center justify-between border-b border-gray-200 px-4 py-2 shrink-0">
+            <select
+              value={mode}
+              onChange={(e) => setMode(e.target.value as ChatMode)}
+              aria-label="Chat mode"
+              className="rounded-md border bg-white px-2.5 py-1.5 text-sm font-medium outline-none"
+              style={{ borderColor: MODE_COLORS[mode].border, color: MODE_COLORS[mode].text }}
             >
-              <Trash2 size={15} />
-            </button>
-            <button
-              onClick={toggleChat}
-              className="text-gray-400 hover:text-gray-700 transition-colors bg-white/80 rounded-md p-1"
-              aria-label="Close chat"
-            >
-              <X size={15} />
-            </button>
+              {(Object.keys(MODE_POS) as ChatMode[]).map((m) => (
+                <option key={m} value={m}>{MODE_LABELS[m]}</option>
+              ))}
+            </select>
+            <div className="flex items-center gap-1">
+              <button
+                onClick={clearMessages}
+                className="text-gray-400 hover:text-gray-700 transition-colors bg-white/80 rounded-md p-1"
+                aria-label="Clear conversation"
+              >
+                <Trash2 size={15} />
+              </button>
+              <button
+                onClick={toggleChat}
+                className="text-gray-400 hover:text-gray-700 transition-colors bg-white/80 rounded-md p-1"
+                aria-label="Close chat"
+              >
+                <X size={15} />
+              </button>
+            </div>
           </div>
 
           {messagesSection}
@@ -967,7 +870,7 @@ export default function ChatPanel() {
               things and that's exactly what's blocked; the notice above already explains why. */}
           {!(mode === "build" && !canBuild) && (
             <>
-            <ModelPicker lastUsage={lastUsage} conversationCost={conversationCost} balance={balance} accounts={accounts} account={account} onAccountChange={switchAccount} solveMode={pageType === "document" && mode === "build" ? solveMode : undefined} onSolveModeChange={setSolveMode} disabled={isLoading} className="pb-3" />
+            <ModelPicker lastUsage={lastUsage} conversationCost={conversationCost} balance={balance} accounts={accounts} account={account} onAccountChange={switchAccount} disabled={isLoading} className="pb-3" />
             {/* Part Tree Build has no prompt: it works only from the requirements documents. */}
             {!(pageType === "part-tree" && mode === "build") && (
             <div className="border-t border-gray-200 px-4 py-4 flex gap-2 items-end shrink-0">
@@ -995,24 +898,9 @@ export default function ChatPanel() {
             </>
           )}
 
-          {/* Selected-block chip + quick actions, or general quick actions when nothing's selected */}
+          {/* Selected-block chip */}
           {mode === "inspect" && selectedBlock ? (
             <div className="border-t border-gray-100 shrink-0">
-              {SELECTED_SUGGESTIONS[selectedBlock.type]?.length ? (
-                <div className="flex flex-wrap gap-2 px-4 py-2" style={{ background: MODE_COLORS[mode].soft }}>
-                  {SELECTED_SUGGESTIONS[selectedBlock.type].map((s) => (
-                    <button
-                      key={s}
-                      onClick={() => handleSuggestion(s)}
-                      disabled={isLoading}
-                      className="rounded-full bg-white px-3 py-1 text-xs transition-opacity hover:opacity-70 disabled:opacity-40 disabled:cursor-not-allowed"
-                      style={{ border: `1px solid ${MODE_COLORS[mode].border}`, color: MODE_COLORS[mode].text }}
-                    >
-                      {s}
-                    </button>
-                  ))}
-                </div>
-              ) : null}
               <div
                 className="flex items-center gap-2 px-4 py-2 text-xs"
                 style={{ background: MODE_COLORS[mode].soft, color: MODE_COLORS[mode].text }}
@@ -1051,20 +939,6 @@ export default function ChatPanel() {
                   {selectedBlock.detail}
                 </div>
               )}
-            </div>
-          ) : mode !== "build" && generalSuggestions.length > 0 ? (
-            <div className="flex flex-wrap gap-2 px-4 py-2 border-t border-gray-100 shrink-0">
-              {generalSuggestions.map((s) => (
-                <button
-                  key={s}
-                  onClick={() => handleSuggestion(s)}
-                  disabled={isLoading}
-                  className="rounded-full bg-white px-3 py-1 text-xs transition-opacity hover:opacity-70 disabled:opacity-40 disabled:cursor-not-allowed"
-                  style={{ border: `1px solid ${MODE_COLORS[mode].border}`, color: MODE_COLORS[mode].text }}
-                >
-                  {s}
-                </button>
-              ))}
             </div>
           ) : null}
         </div>

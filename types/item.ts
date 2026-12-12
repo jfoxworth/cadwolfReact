@@ -1,3 +1,4 @@
+import type { EnergyUnit } from "@/solver/units/energy-form";
 // ─── Item Types ──────────────────────────────────────────────────────────────
 
 export type ItemType =
@@ -61,6 +62,7 @@ export interface Item {
   version?: number;        // DOCUMENT
   width?: number;          // DOCUMENT — content max-width in px (default 825)
   solver?: SolverLocation; // DOCUMENT — where equations are evaluated
+  energyUnit?: EnergyUnit; // DOCUMENT — N·m or J for energy-dimension results (default auto)
   permissions?: ItemPermission[]; // DOCUMENT — access control list
   toc?: TocSettings;              // DOCUMENT — table of contents config
   functionSettings?: FunctionSettings; // DOCUMENT — input/output interface

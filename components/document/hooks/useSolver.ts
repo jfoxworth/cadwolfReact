@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useCallback, useState } from "react";
 import type { CadPart, DatasetCellMap, ImportedFunction, OrderedBlock, ResolvedEquation, SolveResult } from "@/solver/types";
+import type { EnergyUnit } from "@/solver/units/energy-form";
 import type { WorkerInput, WorkerOutput } from "@/solver/worker/worker-types";
 
 export type SolverResults = Map<string, SolveResult>;
@@ -11,6 +12,7 @@ interface UseSolverReturn {
   solvingIds: Set<string>;
   solve: (blocks: OrderedBlock[], changedBlockId: string, cadParts?: Record<string, CadPart>) => void;
   ready: boolean;
+  setEnergyUnit: (energyUnit: EnergyUnit) => void;
 }
 
 export function useSolver(
@@ -18,11 +20,13 @@ export function useSolver(
   importedFunctions: ImportedFunction[] = [],
   initialCadParts: Record<string, CadPart> = {},
   datasets: DatasetCellMap = new Map(),
+  initialEnergyUnit: EnergyUnit = "auto",
 ): UseSolverReturn {
   const workerRef = useRef<Worker | null>(null);
   const resolvedMapRef = useRef<ResolvedEquation[]>([]);
   const cadPartsRef = useRef<Record<string, CadPart>>(initialCadParts);
   const importedFunctionsRef = useRef<ImportedFunction[]>(importedFunctions);
+  const energyUnitRef = useRef<EnergyUnit>(initialEnergyUnit);
   const [results, setResults] = useState<SolverResults>(new Map());
   const [solvingIds, setSolvingIds] = useState<Set<string>>(new Set());
   const [ready, setReady] = useState(false);
@@ -104,11 +108,16 @@ export function useSolver(
         cadParts: cadPartsRef.current,
         importedFunctions: importedFunctionsRef.current,
         datasets,
+        energyUnit: energyUnitRef.current,
       };
       workerRef.current.postMessage(payload);
     },
     [],
   );
 
-  return { results, solvingIds, solve, ready };
+  const setEnergyUnit = useCallback((energyUnit: EnergyUnit) => {
+    energyUnitRef.current = energyUnit;
+  }, []);
+
+  return { results, solvingIds, solve, ready, setEnergyUnit };
 }

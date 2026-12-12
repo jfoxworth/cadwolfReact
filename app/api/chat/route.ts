@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const { messages, pagePath, pageContext, pageImages, pageEquations, selectedBlockContext, mode, provider, modelKey, effortKey, trace, teamId, solveMode } = await req.json();
+  const { messages, pagePath, pageContext, pageImages, pageEquations, selectedBlockContext, mode, readOnly, provider, modelKey, effortKey, trace, teamId, solveMode } = await req.json();
 
   if (!messages || !Array.isArray(messages)) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
@@ -43,6 +43,7 @@ export async function POST(req: NextRequest) {
     selectedBlockContext: typeof selectedBlockContext === "string" ? selectedBlockContext : undefined,
     pageImages: strings(pageImages),
     mode: typeof mode === "string" ? mode : undefined,
+    readOnly: readOnly === true,
   };
   const pageType = derivePageType(page.pagePath);
 
@@ -55,7 +56,7 @@ export async function POST(req: NextRequest) {
   // before the stream closes.
   // Build mode on a Document page runs in three steps (classify, solve, then write) — see
   // (graphs/documentBuild.ts). Everything else is the chat graph (graphs/chat.ts).
-  const twoStepBuild = pageType === "document" && mode === "build";
+  const twoStepBuild = pageType === "document" && mode === "build" && !page.readOnly;
   const abort = new AbortController();
   // The graph's run id is also its LangSmith trace id, saved with the charge.
   const runId = crypto.randomUUID();

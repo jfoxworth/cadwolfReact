@@ -44,6 +44,7 @@ const ChatState = new StateSchema({
   pageImages: z.array(z.string()).optional(),
   selectedBlockContext: z.string().optional(),
   mode: z.string().optional(),
+  readOnly: z.boolean().optional(),
   /** Continuations used so far in this turn. */
   attempt: z.number().default(0),
   /** Times the model has been told its edits were proposed, in this turn. */
@@ -88,9 +89,10 @@ function cutShortIds(reply: AIMessageChunk): Set<string | undefined> {
   return new Set((reply.tool_call_chunks ?? []).filter((c) => !complete(c.args ?? "")).map((c) => c.id));
 }
 
-function toolsFor(pageType: string, mode: string | undefined) {
+function toolsFor(pageType: string, mode: string | undefined, readOnly?: boolean) {
   return pageType === "part-tree" ? getPartTreeTools(mode)
-    : pageType === "document" ? getDocumentTools(mode)
+    // A document that is not checked out gets Overview's read-only tools, whatever the mode.
+    : pageType === "document" ? getDocumentTools(readOnly ? "overview" : mode)
     : (TOOLS_BY_PAGE_TYPE[pageType] ?? []);
 }
 
@@ -110,7 +112,7 @@ async function callModel(state: State, config: Config) {
   const model = (ctx.makeModel ?? createModel)(choice, { maxTokens: MAX_TOKENS });
 
   let reply: AIMessageChunk | undefined;
-  const tools = providerTools(choice.provider, toolsFor(pageType, state.mode));
+  const tools = providerTools(choice.provider, toolsFor(pageType, state.mode, state.readOnly));
   const call = prepareCall(choice.provider, getSystemPrompt(pageType), state.messages);
   // Some companies reject an empty tool list.
   const bound = tools.length > 0 || choice.provider === "anthropic" ? model.bindTools(tools) : model;

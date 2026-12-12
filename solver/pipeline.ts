@@ -5,6 +5,7 @@ import { checkString }             from "./steps/02-check-string";
 import { recombineUnits }          from "./steps/03-recombine-units";
 import { parseInputs }             from "./steps/04-parse-inputs";
 import { replaceInputs }           from "./steps/05-replace-inputs";
+import { collectUnitForm }         from "./steps/05b-collect-unit-form";
 import { flagBuiltinEquations }    from "./steps/06-flag-builtin-equations";
 import { removeBuiltinEquations }  from "./steps/07-remove-builtin-equations";
 import { removeSubEquations }      from "./steps/08-remove-sub-equations";
@@ -44,6 +45,7 @@ const STEPS = [
   recombineUnits,
   parseInputs,
   replaceInputs,
+  collectUnitForm,
   flagBuiltinEquations,
   removeBuiltinEquations,
   removeSubEquations,

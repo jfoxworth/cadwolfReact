@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { X, Check, Eye, EyeOff } from "lucide-react";
 import type { Item, SolverLocation } from "@/types/item";
+import type { EnergyUnit } from "@/solver/units/energy-form";
 
 interface DocumentPropertiesModalProps {
   document: Item;
@@ -11,6 +12,7 @@ interface DocumentPropertiesModalProps {
     name: string;
     width: number;
     solver: SolverLocation;
+    energyUnit: EnergyUnit;
   }) => Promise<void>;
   readOnly?: boolean;
 }
@@ -34,6 +36,12 @@ const SOLVER_OPTIONS: { value: SolverLocation; label: string; description: strin
   },
 ];
 
+const ENERGY_UNIT_OPTIONS: { value: EnergyUnit; label: string }[] = [
+  { value: "auto", label: "Follow the inputs (N·m from forces, otherwise J)" },
+  { value: "N*m",  label: "Always N·m" },
+  { value: "J",    label: "Always J" },
+];
+
 function fmt(iso: string) {
   return new Date(iso).toLocaleString(undefined, {
     year: "numeric", month: "short", day: "numeric",
@@ -50,6 +58,7 @@ export default function DocumentPropertiesModal({
   const [name, setName]   = useState(document.name);
   const [width, setWidth] = useState(String(document.width ?? 825));
   const [solver, setSolver] = useState<SolverLocation>(document.solver ?? "browser");
+  const [energyUnit, setEnergyUnit] = useState<EnergyUnit>(document.energyUnit ?? "auto");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved]   = useState(false);
   const backdropRef = useRef<HTMLDivElement>(null);
@@ -67,6 +76,7 @@ export default function DocumentPropertiesModal({
       name:   name.trim() || document.name,
       width:  isNaN(w) || w < 400 ? 825 : w,
       solver,
+      energyUnit,
     });
     setSaving(false);
     setSaved(true);
@@ -176,6 +186,28 @@ export default function DocumentPropertiesModal({
                 </label>
               ))}
             </div>
+          </section>
+
+          {/* Energy / moment unit */}
+          <section>
+            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
+              N·m or J
+            </label>
+            {readOnly ? (
+              <p className="text-sm text-gray-800 px-3 py-2">
+                {ENERGY_UNIT_OPTIONS.find((o) => o.value === energyUnit)?.label}
+              </p>
+            ) : (
+              <select
+                value={energyUnit}
+                onChange={(e) => setEnergyUnit(e.target.value as EnergyUnit)}
+                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              >
+                {ENERGY_UNIT_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>{opt.label}</option>
+                ))}
+              </select>
+            )}
           </section>
 
           {/* Dates */}

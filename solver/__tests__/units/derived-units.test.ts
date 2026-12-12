@@ -48,14 +48,14 @@ describe("Derived unit recognition", () => {
     expect(r.solution.units).toBe("Pa");
   });
 
-  it("5 N * 3 m → 15 J  (energy = force × distance)", async () => {
+  it("5 N * 3 m → 15 N*m  (energy dimension built from a force)", async () => {
     const r = await runPipeline(ctx("test = 5N * 3m"));
     expect(r.errors).toHaveLength(0);
     expect(r.solution.real["0-0"]).toBeCloseTo(15);
-    // J = kg·m²/s²: [s=-2, m=2, kg=1]
+    // Same dimension as J = kg·m²/s²: [s=-2, m=2, kg=1]
     expect(r.solution.baseUnits[2]).toBe(-2);
     expect(r.solution.baseUnits[3]).toBe(2);
     expect(r.solution.baseUnits[4]).toBe(1);
-    expect(r.solution.units).toBe("J");
+    expect(r.solution.units).toBe("N*m");
   });
 });

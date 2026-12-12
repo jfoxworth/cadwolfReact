@@ -1,8 +1,10 @@
+import type { EnergyUnit } from "../units/energy-form";
 import type { CadPart, DatasetCellMap, ImportedFunction, ResolvedEquation, SolveResult, OrderedBlock } from "../types";
 
 // ─── Messages sent TO the worker ─────────────────────────────────────────────
 
 export interface SolveDocumentMessage {
+  energyUnit?: EnergyUnit;
   type: "SOLVE_DOCUMENT";
   blocks: OrderedBlock[];
   changedBlockId: string;
@@ -20,6 +22,7 @@ export interface ParentEquation {
 }
 
 export interface SolveLoopMessage {
+  energyUnit?: EnergyUnit;
   type: "SOLVE_LOOP";
   /** Loop variable name, e.g. "x" */
   variable: string;
@@ -44,6 +47,7 @@ export interface SolveIfElseBranch {
 }
 
 export interface SolveIfElseMessage {
+  energyUnit?: EnergyUnit;
   type: "SOLVE_IF_ELSE";
   branches: SolveIfElseBranch[];
   /** Already-resolved parent equations (document context above the if-else). */
@@ -53,6 +57,7 @@ export interface SolveIfElseMessage {
 }
 
 export interface SolveWhileLoopMessage {
+  energyUnit?: EnergyUnit;
   type: "SOLVE_WHILE_LOOP";
   lhs: string;
   operator: "==" | "!=" | ">" | ">=" | "<" | "<=";

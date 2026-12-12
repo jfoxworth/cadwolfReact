@@ -9,6 +9,7 @@ import type {
 } from "../types";
 import type { LoopIterationResult, ParentEquation, SolveIfElseBranch, IfElseResult, WhileIterationResult } from "./worker-types";
 import { runPipeline } from "../pipeline";
+import type { EnergyUnit } from "../units/energy-form";
 import { CONSTANT_MAP } from "../units/constant-data";
 import { evaluateConditions, solveExpression } from "../structures/if-else";
 
@@ -21,6 +22,7 @@ function makeContext(
   importedFunctions: ImportedFunction[] = [],
   displayRaw?: string,
   datasets?: DatasetCellMap,
+  energyUnit?: EnergyUnit,
 ): SolveContext {
   const emptyMatrix = { "0-0": 0 };
   const emptyBase: [number,number,number,number,number,number,number,number] = [0,0,0,0,0,0,0,0];
@@ -43,6 +45,7 @@ function makeContext(
     importedFunctions,
     cadParts,
     datasets: datasets ?? new Map(),
+    energyUnit,
 
     workingString:  block.definition.raw ?? "",
     tokens:         [],
@@ -133,6 +136,7 @@ async function runImportedFunction(
           units:      finalCtx.solution.units,
           baseUnits:  finalCtx.solution.baseUnits,
           multiplier: finalCtx.solution.multiplier,
+          unitForm:   finalCtx.solution.unitForm,
         },
         error: null,
       });
@@ -268,6 +272,7 @@ async function preProcessSubEquationCalls(
   blockOrder: number,
   cadParts: Record<string, CadPart>,
   importedFunctions: ImportedFunction[],
+  energyUnit?: EnergyUnit,
 ): Promise<string> {
   const eqIdx = raw.indexOf("=");
   if (eqIdx < 0) return raw;
@@ -358,7 +363,7 @@ async function preProcessSubEquationCalls(
       definition: { raw: syntheticRaw },
     };
 
-    const ctx = makeContext(syntheticBlock, available, cadParts, importedFunctions);
+    const ctx = makeContext(syntheticBlock, available, cadParts, importedFunctions, undefined, undefined, energyUnit);
     const { runPipeline } = await import("../pipeline");
     const finalCtx = await runPipeline(ctx);
 
@@ -385,6 +390,7 @@ export async function solveDocument(
   cadParts: Record<string, CadPart> = {},
   importedFunctions: ImportedFunction[] = [],
   datasets: DatasetCellMap = new Map(),
+  energyUnit?: EnergyUnit,
 ): Promise<{ resolvedMap: ResolvedEquation[]; results: SolveResult[] }> {
   const map = resolvedMap.map((r) => ({ ...r }));
   const results: SolveResult[] = [];
@@ -424,13 +430,13 @@ export async function solveDocument(
   for (const prior of priorUnresolved) {
     const originalRaw = prior.definition.raw ?? "";
     const { processedRaw, syntheticResolved } = await preProcessFunctionCalls(originalRaw, map, prior.order, importedFunctions);
-    const subEqProcessed = await preProcessSubEquationCalls(processedRaw, map, sorted, prior.order, cadParts, importedFunctions);
+    const subEqProcessed = await preProcessSubEquationCalls(processedRaw, map, sorted, prior.order, cadParts, importedFunctions, energyUnit);
     const changed = subEqProcessed !== originalRaw;
     const priorBlock = changed
       ? { ...prior, definition: { ...prior.definition, raw: subEqProcessed } }
       : prior;
     const localMap = syntheticResolved.length > 0 ? [...map, ...syntheticResolved] : map;
-    const ctx = makeContext(priorBlock, localMap, cadParts, importedFunctions, changed ? originalRaw : undefined, datasets);
+    const ctx = makeContext(priorBlock, localMap, cadParts, importedFunctions, changed ? originalRaw : undefined, datasets, energyUnit);
     const finalCtx = await runPipeline(ctx);
     const resolved: ResolvedEquation = {
       blockId:      prior.id,
@@ -444,6 +450,7 @@ export async function solveDocument(
             units:      finalCtx.solution.units,
             baseUnits:  finalCtx.solution.baseUnits,
             multiplier: finalCtx.solution.multiplier,
+            unitForm:   finalCtx.solution.unitForm,
           }
         : null,
       error: finalCtx.errors[0] ?? null,
@@ -459,14 +466,14 @@ export async function solveDocument(
     const originalRaw = block.definition.raw ?? "";
     const effectiveOrder = contextOrder ?? block.order;
     const { processedRaw, syntheticResolved } = await preProcessFunctionCalls(originalRaw, map, effectiveOrder, importedFunctions);
-    const subEqProcessed = await preProcessSubEquationCalls(processedRaw, map, sorted, effectiveOrder, cadParts, importedFunctions);
+    const subEqProcessed = await preProcessSubEquationCalls(processedRaw, map, sorted, effectiveOrder, cadParts, importedFunctions, energyUnit);
     const rawChanged = subEqProcessed !== originalRaw;
     const contextBlock = { ...block, order: effectiveOrder };
     const processedBlock = rawChanged
       ? { ...contextBlock, definition: { ...contextBlock.definition, raw: subEqProcessed } }
       : contextBlock;
     const localMap = syntheticResolved.length > 0 ? [...map, ...syntheticResolved] : map;
-    const ctx = makeContext(processedBlock, localMap, cadParts, importedFunctions, rawChanged ? originalRaw : undefined, datasets);
+    const ctx = makeContext(processedBlock, localMap, cadParts, importedFunctions, rawChanged ? originalRaw : undefined, datasets, energyUnit);
     const finalCtx = await runPipeline(ctx);
 
     const result: SolveResult = {
@@ -497,6 +504,7 @@ export async function solveDocument(
             units:      finalCtx.solution.units,
             baseUnits:  finalCtx.solution.baseUnits,
             multiplier: finalCtx.solution.multiplier,
+            unitForm:   finalCtx.solution.unitForm,
           }
         : null,
       error: finalCtx.errors[0] ?? null,
@@ -577,6 +585,7 @@ export async function solveLoop(
   step: number,
   childBlocks: OrderedBlock[],
   parentContext: ParentEquation[],
+  energyUnit?: EnergyUnit,
 ): Promise<LoopIterationResult[]> {
   if (step === 0 || (step > 0 && start >= end) || (step < 0 && start <= end)) return [];
 
@@ -622,7 +631,7 @@ export async function solveLoop(
     const childResults: SolveResult[] = [];
 
     for (const child of sortedChildren) {
-      const ctx = makeContext(child, iterMap);
+      const ctx = makeContext(child, iterMap, {}, [], undefined, undefined, energyUnit);
       const finalCtx = await runPipeline(ctx);
 
       const result: SolveResult = {
@@ -648,6 +657,7 @@ export async function solveLoop(
             units:      finalCtx.solution.units,
             baseUnits:  finalCtx.solution.baseUnits,
             multiplier: finalCtx.solution.multiplier,
+            unitForm:   finalCtx.solution.unitForm,
           },
           error: null,
         });
@@ -671,6 +681,7 @@ export async function solveWhileLoop(
   maxIterations: number,
   childBlocks: OrderedBlock[],
   parentContext: ParentEquation[],
+  energyUnit?: EnergyUnit,
 ): Promise<{ iterations: WhileIterationResult[]; terminatedByLimit: boolean; finalValues: Record<string, number> }> {
   const cap = Math.min(Math.max(1, maxIterations), 10_000);
 
@@ -725,7 +736,7 @@ export async function solveWhileLoop(
     const childResults: SolveResult[] = [];
 
     for (const child of sortedChildren) {
-      const ctx = makeContext(child, iterMap);
+      const ctx = makeContext(child, iterMap, {}, [], undefined, undefined, energyUnit);
       const finalCtx = await runPipeline(ctx);
 
       childResults.push({
@@ -749,6 +760,7 @@ export async function solveWhileLoop(
             units:      finalCtx.solution.units,
             baseUnits:  finalCtx.solution.baseUnits,
             multiplier: finalCtx.solution.multiplier,
+            unitForm:   finalCtx.solution.unitForm,
           },
           error: null,
         };
@@ -797,6 +809,7 @@ export async function solveIfElse(
   branches: SolveIfElseBranch[],
   parentContext: ParentEquation[],
   blockOrder: number,
+  energyUnit?: EnergyUnit,
 ): Promise<IfElseResult> {
   const parentResolved: ResolvedEquation[] = parentContext.map((p) => ({
     blockId: p.blockId,
@@ -832,7 +845,7 @@ export async function solveIfElse(
     const sorted = [...branch.childBlocks].sort((a, b) => a.order - b.order);
 
     for (const child of sorted) {
-      const ctx = makeContext(child, iterMap);
+      const ctx = makeContext(child, iterMap, {}, [], undefined, undefined, energyUnit);
       const finalCtx = await runPipeline(ctx);
 
       childResults.push({
@@ -856,6 +869,7 @@ export async function solveIfElse(
             units:      finalCtx.solution.units,
             baseUnits:  finalCtx.solution.baseUnits,
             multiplier: finalCtx.solution.multiplier,
+            unitForm:   finalCtx.solution.unitForm,
           },
           error: null,
         });

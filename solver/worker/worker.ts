@@ -14,6 +14,7 @@ self.onmessage = async (event: MessageEvent<WorkerInput>) => {
         msg.cadParts ?? {},
         msg.importedFunctions ?? [],
         msg.datasets ?? new Map(),
+        msg.energyUnit,
       );
       const response: WorkerOutput = { type: "SOLVE_DOCUMENT_RESULT", results };
       self.postMessage(response);
@@ -25,6 +26,7 @@ self.onmessage = async (event: MessageEvent<WorkerInput>) => {
         msg.step,
         msg.childBlocks,
         msg.parentContext,
+        msg.energyUnit,
       );
       const response: WorkerOutput = { type: "SOLVE_LOOP_RESULT", iterations };
       self.postMessage(response);
@@ -33,6 +35,7 @@ self.onmessage = async (event: MessageEvent<WorkerInput>) => {
         msg.branches,
         msg.parentContext,
         msg.blockOrder,
+        msg.energyUnit,
       );
       const response: WorkerOutput = { type: "SOLVE_IF_ELSE_RESULT", result };
       self.postMessage(response);
@@ -44,6 +47,7 @@ self.onmessage = async (event: MessageEvent<WorkerInput>) => {
         msg.maxIterations,
         msg.childBlocks,
         msg.parentContext,
+        msg.energyUnit,
       );
       const response: WorkerOutput = { type: "SOLVE_WHILE_LOOP_RESULT", iterations, terminatedByLimit, finalValues };
       self.postMessage(response);

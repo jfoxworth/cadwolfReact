@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useState, useCallback, useEffect, useRef } from "react";
+import React, { useState, useCallback, useContext, useEffect, useRef } from "react";
 import type { VirtualBlock } from "@/types/document";
 import type { SolveResult } from "@/solver/types";
 import type { SolveWhileLoopMessage, SolveWhileLoopResult, WorkerOutput, WhileIterationResult } from "@/solver/worker/worker-types";
 import KatexSpan from "@/components/ui/KatexSpan";
 import { rawToLatex } from "@/utils/rawToLatex";
+import { EnergyUnitContext } from "@/components/document/EnergyUnitContext";
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -42,6 +43,7 @@ export default function WhileLoopBlock({
   onDefinitionChange,
   solverResults,
 }: Props) {
+  const energyUnit = useContext(EnergyUnitContext);
   const def: WhileLoopDef = {
     lhs: "err",
     operator: ">",
@@ -175,6 +177,7 @@ export default function WhileLoopBlock({
 
     const payload: SolveWhileLoopMessage = {
       type: "SOLVE_WHILE_LOOP",
+      energyUnit,
       lhs: def.lhs,
       operator: def.operator,
       rhs: def.rhs,
@@ -188,7 +191,7 @@ export default function WhileLoopBlock({
       parentContext,
     };
     workerRef.current.postMessage(payload);
-  }, [def.lhs, def.operator, def.rhs, def.maxIterations, children, solverResults, block.id, block.definition, onDefinitionChange]);
+  }, [def.lhs, def.operator, def.rhs, def.maxIterations, children, solverResults, block.id, block.definition, onDefinitionChange, energyUnit]);
 
   // ── Render ─────────────────────────────────────────────────────────────────
 

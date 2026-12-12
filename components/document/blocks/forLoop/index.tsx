@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useState, useCallback, useEffect, useRef } from "react";
+import React, { useState, useCallback, useContext, useEffect, useRef } from "react";
 import type { VirtualBlock } from "@/types/document";
 import type { SolveResult } from "@/solver/types";
 import type { SolveLoopMessage, SolveLoopResult, WorkerOutput } from "@/solver/worker/worker-types";
 import { rawToLatex } from "@/utils/rawToLatex";
 import KatexSpan from "@/components/ui/KatexSpan";
+import { EnergyUnitContext } from "@/components/document/EnergyUnitContext";
 
 // ── Loop result types (subset of what the worker returns) ─────────────────────
 
@@ -76,6 +77,7 @@ export default function ForLoopBlock({
   onDefinitionChange,
   solverResults,
 }: Props) {
+  const energyUnit = useContext(EnergyUnitContext);
   const def: ForLoopDef = {
     variable: "x",
     start: "0",
@@ -260,6 +262,7 @@ export default function ForLoopBlock({
 
     const payload: SolveLoopMessage = {
       type: "SOLVE_LOOP",
+      energyUnit,
       variable: def.variable,
       start: startRes.value,
       end: endRes.value,
@@ -273,7 +276,7 @@ export default function ForLoopBlock({
       parentContext,
     };
     workerRef.current.postMessage(payload);
-  }, [startRes.value, endRes.value, stepRes.value, def.variable, children, solverResults, block.id, block.definition, onDefinitionChange]);
+  }, [startRes.value, endRes.value, stepRes.value, def.variable, children, solverResults, block.id, block.definition, onDefinitionChange, energyUnit]);
 
   // ── Render ─────────────────────────────────────────────────────────────────
 

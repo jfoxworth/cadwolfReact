@@ -15,6 +15,8 @@ import Underline from "@tiptap/extension-underline";
 import Link from "@tiptap/extension-link";
 import type { DocumentPageData, BlockType, VirtualBlock } from "@/types/document";
 import BlockSettingsModal from "@/components/document/BlockSettingsModal";
+import { EnergyUnitContext } from "@/components/document/EnergyUnitContext";
+import type { EnergyUnit } from "@/solver/units/energy-form";
 import type { ModelView } from "@/components/document/blocks/equation";
 import { useSideMenuAdd, type AddItem } from "@/context/SideMenuAddContext";
 import { BLOCK_TYPE_TO_COMPONENT_ID } from "@/utils/transformers";
@@ -865,7 +867,7 @@ export default function DocumentWrapper({
     [], // stable on mount; updated via handleRawChange / handleSliderChange / handleDefinitionChange
   );
 
-  const { results: solverResults, solvingIds, solve } = useSolver(solverBlocks, solverImportedFunctions, initialCadParts);
+  const { results: solverResults, solvingIds, solve, setEnergyUnit } = useSolver(solverBlocks, solverImportedFunctions, initialCadParts, undefined, document.energyUnit);
 
   // Debug: expose blocks on window for console inspection
   if (typeof window !== "undefined") (window as unknown as Record<string, unknown>).cwBlocks = virtualBlocks;
@@ -1040,6 +1042,7 @@ export default function DocumentWrapper({
     name:              document.name,
     width:             document.width ?? 825,
     solver:            (document.solver ?? "browser") as SolverLocation,
+    energyUnit:        (document.energyUnit ?? "auto") as EnergyUnit,
     toc:               document.toc ?? ({ show: false, maxLevel: 3 } as TocSettings),
     functionSettings:  document.functionSettings ?? ({ inputs: [], outputs: [] } as FunctionSettings),
     importedFunctions: (document.importedFunctions ?? []) as ImportedFunction[],
@@ -1048,6 +1051,19 @@ export default function DocumentWrapper({
   const [showToc,              setShowToc]              = useState(false);
   const [showFunction,         setShowFunction]         = useState(false);
   const [showImportedFunctions, setShowImportedFunctions] = useState(false);
+
+  // Re-solve from the top when the energy unit setting changes, so results show the new unit.
+  const solvedEnergyUnit = useRef(docMeta.energyUnit);
+  useEffect(() => {
+    if (solvedEnergyUnit.current === docMeta.energyUnit) return;
+    solvedEnergyUnit.current = docMeta.energyUnit;
+    setEnergyUnit(docMeta.energyUnit);
+    const allBlocks = buildSolverBlocks([...datasetSolverBlocks, ...importSolverBlocks, ...virtualBlocks]);
+    const first = allBlocks.filter((b) => b.type === "EQUATION" && b.definition.raw)
+      .sort((a, b) => a.order - b.order)[0];
+    if (first) solve(allBlocks, first.id);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [docMeta.energyUnit]);
 
   // Fetch equation blocks for each imported function so the solver can execute them.
   useEffect(() => {
@@ -1089,6 +1105,7 @@ export default function DocumentWrapper({
           itemData: JSON.stringify({
             width:             next.width,
             solver:            next.solver,
+            energyUnit:        next.energyUnit,
             toc:               next.toc,
             functionSettings:  next.functionSettings,
             importedFunctions: next.importedFunctions,
@@ -1101,7 +1118,7 @@ export default function DocumentWrapper({
   );
 
   const handleSaveProperties = useCallback(
-    async (updates: { name: string; width: number; solver: SolverLocation }) => {
+    async (updates: { name: string; width: number; solver: SolverLocation; energyUnit: EnergyUnit }) => {
       await persistMeta({ ...docMeta, ...updates });
     },
     [docMeta, persistMeta],
@@ -1476,6 +1493,11 @@ export default function DocumentWrapper({
   // "before", not "after").
   const applyProposalBatch = useCallback(
     async (proposals: BlockProposal[]): Promise<{ appliedIds: string[]; failed: { id: string; error: string }[] }> => {
+      if (!effectiveCanEdit) {
+        const error = "This document is not checked out, so the change was not applied.";
+        return { appliedIds: [], failed: proposals.map((p) => ({ id: p.id, error })) };
+      }
+
       const appliedIds: string[] = [];
       const failed: { id: string; error: string }[] = [];
       const appliedEntries: Record<string, AiAppliedEntry> = {};
@@ -1619,7 +1641,7 @@ export default function DocumentWrapper({
 
       return { appliedIds, failed };
     },
-    [virtualBlocks, datasetSolverBlocks, importSolverBlocks, solve],
+    [effectiveCanEdit, virtualBlocks, datasetSolverBlocks, importSolverBlocks, solve],
   );
 
   // Reverses one already-applied proposal. Restores/removes the block directly (not via
@@ -2279,6 +2301,7 @@ export default function DocumentWrapper({
               Imported Items may have altered. Resolve the highlighted items.
             </div>
           )}
+          <EnergyUnitContext.Provider value={docMeta.energyUnit}>
           <div className="grid grid-cols-12 gap-3 items-start">
             {ordered.map((block, blockIdx) =>
               renderBlock({
@@ -2287,7 +2310,7 @@ export default function DocumentWrapper({
                 isSelected: selectedBlockId === block.id,
                 isEditing: editingBlockId === block.id,
                 sharedEditor: editingBlockId === block.id ? editor : null,
-                onSelect: effectiveCanEdit ? handleSelect : undefined,
+                onSelect: handleSelect,
                 onStartEditing: handleStartEditing,
                 onSave: handleSave,
                 displayHtml: htmlOverrides[block.id],
@@ -2318,6 +2341,7 @@ export default function DocumentWrapper({
               }),
             )}
           </div>
+          </EnergyUnitContext.Provider>
         </div>
       </div>
 

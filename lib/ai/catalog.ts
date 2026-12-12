@@ -123,6 +123,20 @@ export function modelName(provider: string, model: string): string {
   return `${brandLabel(provider)} ${isProvider(provider) ? (findModel(provider, model)?.label ?? model) : model}`;
 }
 
+/** What the company calls this setting, which Claude calls effort. */
+export function effortLabel(provider: string): string {
+  switch (provider) {
+    case "openai":
+    case "xai":
+    case "deepseek":
+      return "Reasoning effort";
+    case "google":
+      return "Thinking level";
+    default:
+      return "Effort";
+  }
+}
+
 /** The company's name for display. Anything unrecognised is shown as it was stored. */
 export function brandLabel(provider: string): string {
   return BRANDS[provider as Provider] ?? provider;

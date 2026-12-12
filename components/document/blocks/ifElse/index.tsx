@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useCallback, useEffect, useRef } from "react";
+import React, { useState, useCallback, useContext, useEffect, useRef } from "react";
 import type { VirtualBlock } from "@/types/document";
 import type { SolveResult } from "@/solver/types";
 import type {
@@ -10,6 +10,7 @@ import type {
 } from "@/solver/worker/worker-types";
 import { rawToLatex } from "@/utils/rawToLatex";
 import KatexSpan from "@/components/ui/KatexSpan";
+import { EnergyUnitContext } from "@/components/document/EnergyUnitContext";
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -66,6 +67,7 @@ export default function IfElseBlock({
   onDefinitionChange,
   solverResults,
 }: Props) {
+  const energyUnit = useContext(EnergyUnitContext);
   const rawDef = block.definition as Partial<IfElseDef>;
   const def: IfElseDef = {
     branches: rawDef.branches?.length
@@ -282,6 +284,7 @@ export default function IfElseBlock({
 
       const payload: SolveIfElseMessage = {
         type: "SOLVE_IF_ELSE",
+        energyUnit,
         blockOrder: block.order,
         parentContext,
         branches: def.branches.map((b) => ({
@@ -297,7 +300,7 @@ export default function IfElseBlock({
       };
       workerRef.current.postMessage(payload);
     },
-    [block.id, block.order, block.definition, def.branches, solverResults, onDefinitionChange],
+    [block.id, block.order, block.definition, def.branches, solverResults, onDefinitionChange, energyUnit],
   );
 
   // ── Helpers ──────────────────────────────────────────────────────────────────

@@ -1,3 +1,5 @@
+import type { EnergyUnit, UnitForm } from "./units/energy-form";
+
 // ─── Core matrix representation ───────────────────────────────────────────────
 // Sparse matrix: key is "row-col" (e.g. "0-0", "1-2"), value is the number.
 // Scalars are stored as { "0-0": value }.
@@ -34,6 +36,7 @@ export interface ResolvedEquation {
     baseUnits: UnitBaseArray;
     multiplier: number;
     quantity?: string;
+    unitForm?: UnitForm;
   } | null;
   error: string | null;
 }
@@ -104,6 +107,7 @@ export interface SolutionState {
   baseUnits: UnitBaseArray;
   multiplier: number;
   quantity: string;
+  unitForm?: UnitForm;            // set only on results with a mass dimension
 }
 
 export interface DisplayState {
@@ -140,6 +144,7 @@ export interface SolveContext {
   importedFunctions: ImportedFunction[];
   cadParts: Record<string, CadPart>;
   datasets: DatasetCellMap;
+  energyUnit?: EnergyUnit;        // document setting; unset means "auto"
 
   // Working state (mutated by steps)
   workingString: string;          // equation string as it is transformed through steps
@@ -150,6 +155,7 @@ export interface SolveContext {
 
   variableArray: VariableToken[];
   postfixArray: PostfixToken[];
+  unitForm?: UnitForm;            // what this equation's inputs were written in
   solution: SolutionState;
   display: DisplayState;
   errors: string[];

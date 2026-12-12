@@ -19,6 +19,8 @@ export interface PageInfo {
   selectedBlockContext?: string;
   pageImages?: string[];
   mode?: string;
+  /** The document is not checked out, so nothing in it can change. */
+  readOnly?: boolean;
 }
 
 /** The text of the latest user message: the page context, then the user's own words, marked as
@@ -28,7 +30,7 @@ export interface PageInfo {
  *  pageContext is rebuilt fresh and resent by the client on every turn, so anchoring it to the
  *  newest message means the model always sees the document's actual current state. */
 export function withPageContext(prompt: string, page: PageInfo): string {
-  const { pagePath, pageContext, selectedBlockContext, mode } = page;
+  const { pagePath, pageContext, selectedBlockContext, mode, readOnly } = page;
   const pageType = derivePageType(pagePath);
 
   // Tells the model what "this"/"it" refers to when the user doesn't spell it out. Block
@@ -46,8 +48,12 @@ export function withPageContext(prompt: string, page: PageInfo): string {
       : null;
   // In Overview the model is told its mode outright. It has no block tools there, and without this it has to
   // work that out from its tool list, so a request to change something could get a vague or wrong answer.
+  const readOnlyNote =
+    pageType === "document" && readOnly
+      ? `[This document is not checked out. You cannot change it in any mode. Explain and discuss it. If the user asks you to add, edit or delete anything, say plainly that they need to check the document out first.]`
+      : null;
   const overviewNote =
-    pageType === "document" && mode === "overview"
+    pageType === "document" && mode === "overview" && !readOnly
       ? `[Mode: Overview. You cannot change the document in this mode. If the user asks you to add, edit or delete anything, say plainly that Overview is read-only and that they can switch to Inspect or Build.]`
       : null;
   const referentHint = inspectSelection
@@ -57,6 +63,7 @@ export function withPageContext(prompt: string, page: PageInfo): string {
   const prefix = [
     pagePath ? `[User is on page: ${pagePath}]` : null,
     referentHint,
+    readOnlyNote,
     overviewNote,
     inspectSelection,
     pageContext ? `[Current page contents:\n${pageContext}\n]`
