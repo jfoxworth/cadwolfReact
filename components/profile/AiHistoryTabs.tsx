@@ -7,8 +7,8 @@ export interface UsageRow {
   account: string;
   /** document, dataset, workspace or part-tree. */
   pageType: string;
-  /** The item the money was spent on. The Type links to it by this id. Null when the request was not on a specific item. */
-  fileId: number | null;
+  /** The item's slug (or id) for its link; null when the request was not tied to one. */
+  fileRef: string | null;
   source: string;
   /** The company: Claude, OpenAI, ... */
   brand: string;
@@ -95,8 +95,8 @@ export function AiUsageTab({
                   <tr key={u.id} className="border-t border-gray-100">
                     <td className="py-1.5 pr-3 whitespace-nowrap">{formatWhen(u.createdAt)}</td>
                     <td className="py-1.5 pr-3 whitespace-nowrap">
-                      {u.fileId !== null ? (
-                        <Link href={`/${u.pageType}/${u.fileId}`} className="text-blue-600 hover:underline">
+                      {u.fileRef !== null ? (
+                        <Link href={`/${u.pageType}/${u.fileRef}`} className="text-blue-600 hover:underline">
                           {TYPE_LABELS[u.pageType] ?? u.pageType}
                         </Link>
                       ) : (

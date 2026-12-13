@@ -76,6 +76,10 @@ export default async function ProfilePage({
         db.aiUsageLog.aggregate({ where: { userId, createdAt: { gte: monthStart() } }, _sum: { costUnits: true } }),
         db.aiUsageLog.aggregate({ where: { userId }, _sum: { costUnits: true } }),
       ]);
+      // Links use each item's slug. An item without one, or since removed, keeps its numeric id.
+      const fileIds = rows.flatMap((u) => (u.fileId === null ? [] : [u.fileId]));
+      const files = await db.file.findMany({ where: { id: { in: fileIds } }, select: { id: true, slug: true } });
+      const slugs = new Map(files.map((f) => [f.id, f.slug]));
       body = (
         <AiUsageTab
           balance={balance}
@@ -87,7 +91,7 @@ export default async function ProfilePage({
             createdAt: u.createdAt.toISOString(),
             account: accountName(u.teamId),
             pageType: u.pageType,
-            fileId: u.fileId,
+            fileRef: u.fileId === null ? null : slugs.get(u.fileId) || String(u.fileId),
             source: u.source,
             brand: brandLabel(u.provider),
             model: u.model,
