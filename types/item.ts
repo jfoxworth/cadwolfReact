@@ -76,5 +76,6 @@ export interface Item {
   lockedAt?: string | null;   // ISO timestamp of when it was checked out
   order?: number;             // display order within parent workspace/folder
   isDesignDocument?: boolean; // DOCUMENT — written by the AI build to record its design (agents/designDocument.ts); never embedded, skipped by rollups
+  designFor?: string;         // design documents only — id of the system or part it designs
   isAnalysis?: boolean;       // DOCUMENT — marks a document as an analysis/calculation (not a physical part)
 }

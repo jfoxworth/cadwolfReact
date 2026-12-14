@@ -141,6 +141,7 @@ export function fileToItem(f: File): Item {
     })(),
     isAnalysis:  typeof itemData.isAnalysis === "boolean" ? itemData.isAnalysis : undefined,
     isDesignDocument: itemData.isDesignDocument === true ? true : undefined,
+    designFor: itemData.isDesignDocument === true && typeof itemData.designFor === "number" ? String(itemData.designFor) : undefined,
     lockedBy:    f.lockedBy ?? null,
     lockedAt:    f.lockedAt?.toISOString() ?? null,
     createdAt:   f.createdAt?.toISOString() ?? new Date().toISOString(),

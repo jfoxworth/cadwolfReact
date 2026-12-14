@@ -50,7 +50,8 @@ const BuildState = new StateSchema({
   /** The current step is over. */
   stepDone: z.boolean().default(false),
 
-  classification: z.object({ scenario: z.string(), problemStatement: z.string() }).nullable().default(null),
+  classification: z.object({ scenario: z.string(), problemStatement: z.string(), requiredResults: z.array(z.string()) })
+    .nullable().default(null),
   solution: z.any().default(null),
   /** Anything the model said in words, with no tool call, while solving. */
   notes: z.string().default(""),
@@ -211,8 +212,8 @@ async function classify(state: State, config: Config) {
   return { work: [...state.work, reply], cost };
 }
 
-/** Takes the scenario and problem statement. If the model does not give both, the build carries
- *  on without them. */
+/** Takes the scenario, problem statement and required results. All three must be there; if they
+ *  are still missing after the last round, `understood` stops the build. */
 function checkClassify(state: State, config: Config) {
   const reply = lastReply(state);
   const again = (work: BaseMessage[], extra: object = {}) =>
@@ -229,12 +230,17 @@ function checkClassify(state: State, config: Config) {
 
   const scenario = typeof use.input.scenario === "string" ? use.input.scenario.trim() : "";
   const problemStatement = typeof use.input.problem_statement === "string" ? use.input.problem_statement.trim() : "";
-  if (scenario && problemStatement) {
+  // An empty list is allowed (nothing to calculate); a missing one is not.
+  const list = use.input.required_results;
+  const requiredResults = Array.isArray(list)
+    ? list.filter((r): r is string => typeof r === "string").map((r) => r.trim()).filter(Boolean)
+    : null;
+  if (scenario && problemStatement && requiredResults) {
     traced(config, { type: "reply", text: "Accepted." });
-    return { classification: { scenario, problemStatement }, stepDone: true };
+    return { classification: { scenario, problemStatement, requiredResults }, stepDone: true };
   }
 
-  const text = `${!scenario ? "The scenario is empty. " : ""}${!problemStatement ? "The problem statement is empty. " : ""}Call ${CLASSIFY_TOOL_NAME} again with both.`;
+  const text = `${!scenario ? "The scenario is empty. " : ""}${!problemStatement ? "The problem statement is empty. " : ""}${!requiredResults ? "The required results list is missing. " : ""}Call ${CLASSIFY_TOOL_NAME} again with all three.`;
   traced(config, { type: "reply", text });
   return again([...state.work, ...uses.map((u) => toolResult(u.id, u.name === CLASSIFY_TOOL_NAME ? text : "Unknown tool.", true))]);
 }
@@ -242,8 +248,10 @@ function checkClassify(state: State, config: Config) {
 /** Shows the user what the task was taken to be, and hands it to the next steps. */
 function understood(state: State, config: Config) {
   const c = state.classification;
-  if (c) emit(config, { type: "understood", scenario: c.scenario, problem: c.problemStatement });
-  const base = c ? appendToLast(state.base as BaseMessage[], formatClassification(c)) : (state.base as BaseMessage[]);
+  // Thrown so the chat shows it and LangSmith marks the run as failed.
+  if (!c) throw new Error("I couldn't set up the problem from your request, so the build was stopped. Please try again in Build mode.");
+  emit(config, { type: "understood", scenario: c.scenario, problem: c.problemStatement });
+  const base = appendToLast(state.base as BaseMessage[], formatClassification(c));
   return { base, ...newStep(base) };
 }
 

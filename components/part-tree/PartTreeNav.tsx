@@ -9,6 +9,7 @@ import {
   XCircle,
   Loader2,
   RefreshCw,
+  ClipboardList,
 } from "lucide-react";
 import ItemIcon from "@/components/workspace/ItemIcon";
 import type { Item } from "@/types/item";
@@ -53,6 +54,7 @@ interface Props {
 interface TreeNodeProps {
   item: Item;
   childrenMap: Map<string, Item[]>;
+  designDocs: Map<string, Item>; // keyed by the id of the system or part each one designs
   depth: number;
   selectedId: string | null;
   onSelect: (id: string) => void;
@@ -88,6 +90,7 @@ interface EllipsisMenuProps {
   onResolve?: () => void;
   onToggleAnalysis?: () => void;
   onEditDescription?: () => void;
+  designDoc?: Item;
 }
 
 function EllipsisMenu({
@@ -101,6 +104,7 @@ function EllipsisMenu({
   onResolve,
   onToggleAnalysis,
   onEditDescription,
+  designDoc,
 }: EllipsisMenuProps) {
   const [open, setOpen] = useState(false);
 
@@ -152,6 +156,16 @@ function EllipsisMenu({
               onClick={close}
             >
               Open as workspace
+            </a>
+          )}
+
+          {designDoc && (
+            <a
+              href={`/document/${designDoc.slug}`}
+              className="block px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-100 whitespace-nowrap"
+              onClick={close}
+            >
+              Open design document
             </a>
           )}
 
@@ -324,11 +338,34 @@ function formatEqValue(ev: EqValue | undefined): string {
 const VALUE_COL = "9rem";
 const CAD_COL = "8rem";
 
+// ── Design documents ──────────────────────────────────────────────────────────
+
+// A design document is reached from the row it designs, so it gets no row of its own. One whose
+// target is no longer in the tree has no such row, and stays listed.
+function visibleChildren(children: Item[], designDocs: Map<string, Item>): Item[] {
+  return children.filter((c) => !c.designFor || designDocs.get(c.designFor)?.id !== c.id);
+}
+
+function DesignDocLink({ doc }: { doc: Item }) {
+  return (
+    <a
+      href={`/document/${doc.slug}`}
+      onClick={(e) => e.stopPropagation()}
+      title="Open design document"
+      aria-label="Open design document"
+      className="flex items-center justify-center w-6 h-6 shrink-0 rounded text-teal-500 hover:bg-teal-50 hover:text-teal-700 transition-colors"
+    >
+      <ClipboardList size={16} />
+    </a>
+  );
+}
+
 // ── Tree node ─────────────────────────────────────────────────────────────────
 
 function TreeNode({
   item,
   childrenMap,
+  designDocs,
   depth,
   selectedId,
   onSelect,
@@ -350,7 +387,8 @@ function TreeNode({
   refreshingCadId,
   onRefreshCad,
 }: TreeNodeProps) {
-  const children = childrenMap.get(item.id) ?? [];
+  const children = visibleChildren(childrenMap.get(item.id) ?? [], designDocs);
+  const designDoc = designDocs.get(item.id);
   const hasChildren = children.length > 0;
   const isExpanded = expandedIds.has(item.id);
   const isSelected = selectedId === item.id;
@@ -437,7 +475,10 @@ function TreeNode({
             className="flex-1 text-base border border-blue-400 rounded px-1 py-0 focus:outline-none"
           />
         ) : (
-          <span className={`text-base truncate flex-1 ${item.isDesignDocument ? "text-gray-400" : ""}`}>{item.name}</span>
+          <div className="flex items-center gap-1 flex-1 min-w-0">
+            <span className={`text-base truncate ${item.isDesignDocument ? "text-gray-400" : ""}`}>{item.name}</span>
+            {designDoc && <DesignDocLink doc={designDoc} />}
+          </div>
         )}
 
         {/* CAD thumbnail — inline, just right of name */}
@@ -530,6 +571,7 @@ function TreeNode({
 
         <EllipsisMenu
           item={item}
+          designDoc={designDoc}
           onShowDescription={() => setShowDescription((v) => !v)}
           onAddSubsystem={isWorkspace ? handleAddSubsystem : undefined}
           onAddPart={isWorkspace ? handleAddPart : undefined}
@@ -562,6 +604,7 @@ function TreeNode({
               key={child.id}
               item={child}
               childrenMap={childrenMap}
+              designDocs={designDocs}
               depth={depth + 1}
               selectedId={selectedId}
               onSelect={onSelect}
@@ -658,7 +701,16 @@ export default function PartTreeNav({
     ensureExpanded(root.id);
   }
 
-  const rootChildren = childrenMap.get(root.id) ?? [];
+  // Looked up across the whole tree: a system's design document sits inside its folder, a
+  // part's sits beside the part.
+  const items = [...childrenMap.values()].flat();
+  const itemIds = new Set([root.id, ...items.map((i) => i.id)]);
+  const designDocs = new Map<string, Item>();
+  for (const doc of items) {
+    if (doc.designFor && itemIds.has(doc.designFor)) designDocs.set(doc.designFor, doc);
+  }
+  const rootDesignDoc = designDocs.get(root.id);
+  const rootChildren = visibleChildren(childrenMap.get(root.id) ?? [], designDocs);
 
   return (
     <div className="flex-1">
@@ -692,9 +744,10 @@ export default function PartTreeNav({
             className="flex-1 text-base font-semibold border border-blue-400 rounded px-1 py-0 focus:outline-none"
           />
         ) : (
-          <span className="text-base font-semibold truncate flex-1">
-            {root.name}
-          </span>
+          <div className="flex items-center gap-1 flex-1 min-w-0">
+            <span className="text-base font-semibold truncate">{root.name}</span>
+            {rootDesignDoc && <DesignDocLink doc={rootDesignDoc} />}
+          </div>
         )}
 
         {/* CAD thumbnail — inline, just right of name */}
@@ -750,6 +803,7 @@ export default function PartTreeNav({
 
         <EllipsisMenu
           item={root}
+          designDoc={rootDesignDoc}
           onShowDescription={() => setShowRootDescription((v) => !v)}
           onAddSubsystem={handleAddSubsystemToRoot}
           onAddPart={handleAddPartToRoot}
@@ -772,6 +826,7 @@ export default function PartTreeNav({
             key={child.id}
             item={child}
             childrenMap={childrenMap}
+            designDocs={designDocs}
             depth={0}
             selectedId={selectedId}
             onSelect={onSelect}

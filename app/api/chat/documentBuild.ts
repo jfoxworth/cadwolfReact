@@ -2,12 +2,14 @@
 //
 //   1. Classify (prompts/document-classify.md). The model reads the request and the document and
 //      submits classify_request: a scenario (what job the next steps are doing and what they are
-//      being given) and a problem statement (the problem, its inputs and the expected result).
-//      Both are added to the end of the user's message, which already holds the document, so the
-//      next two steps receive them. If this step fails, the build carries on without them.
+//      being given), a problem statement (the problem, its inputs and the expected result) and
+//      the required results (the minimum that must be found, not a limit on what is solved).
+//      All are added to the end of the user's message, which already holds the document, so the
+//      next two steps receive them. If this step fails, the build stops and asks the user to
+//      try again.
 //   2. Solve (prompts/document-solve.md + the platform reference). The model's only job is the
 //      mathematics: it submits the equations with solve_problem. They are solved here, on the
-//      server, and the results, errors and impossible values go back to it until they are clean or
+//      server, and the results and errors go back to it until they are clean or
 //      the rounds run out. Nothing reaches the user's document in this step.
 //   3. Write (prompts/document-write.md + the platform reference). A separate call is given the
 //      solved equations and writes the document around them with write_document: headers, text,
@@ -48,7 +50,7 @@ export const MAX_TOKENS = 16000;
 export const CLASSIFY_TOOL: Anthropic.Tool = {
   name: CLASSIFY_TOOL_NAME,
   description:
-    "Set the task up for the steps after you. Give the scenario and the problem statement. Do not solve anything and do not write any of the document.",
+    "Set the task up for the steps after you. Give the scenario, the problem statement and the required results. Do not solve anything and do not write any of the document.",
   input_schema: {
     type: "object",
     properties: {
@@ -62,8 +64,14 @@ export const CLASSIFY_TOOL: Anthropic.Tool = {
         description:
           "The task in plain prose: the problem, the inputs it gives (values and units as stated), and the expected result. Self-contained. No solution.",
       },
+      required_results: {
+        type: "array",
+        items: { type: "string" },
+        description:
+          "Every result the request or the document asks to have found, one short plain phrase each, such as \"maximum stress\". This is the minimum the next step must solve, not a limit. Names of results only: no values or equations. An empty list only if there is nothing to calculate.",
+      },
     },
-    required: ["scenario", "problem_statement"],
+    required: ["scenario", "problem_statement", "required_results"],
   },
 };
 
@@ -76,17 +84,12 @@ const STEP_ITEM_SCHEMA = {
       type: "string",
       enum: [...STEP_ROLES],
       description:
-        "given: a value stated in the problem or an assumption. choice: a decision such as a material or a size. calculation: worked out from earlier steps. check: a pass/fail test that must give 1 (met) or 0 (not met). output: a final result the user asked for.",
+        "given: a value stated in the problem or an assumption. choice: a decision such as a material or a size. calculation: worked out from earlier steps. output: a final result the user asked for.",
     },
     why: {
       type: "string",
       description:
-        "One or two plain sentences, the way an engineer would explain it to a colleague: where a given comes from, why a choice was made, what a calculation finds, what a check tests. The next step turns these into the explanation a person reads.",
-    },
-    positive: {
-      type: "boolean",
-      description:
-        "True if the result must be greater than zero (a size, area, length, mass, strength, count). False for quantities that can be zero or negative, such as a coordinate difference or a force direction.",
+        "One or two plain sentences, the way an engineer would explain it to a colleague: where a given comes from, why a choice was made, what a calculation finds. The next step turns these into the explanation a person reads.",
     },
   },
   required: ["raw", "why"],
@@ -95,7 +98,7 @@ const STEP_ITEM_SCHEMA = {
 export const SOLVE_PROBLEM_TOOL: Anthropic.Tool = {
   name: SOLVE_PROBLEM_TOOL_NAME,
   description:
-    "Submit the mathematics for the request: its equations in the order they must be solved, each with its reason. They are solved and the results, errors and impossible values come back. If anything is wrong, fix it and call this again with the WHOLE list. When nothing is wrong the list is accepted and you are done. If the request needs no calculation (a question, a note, a heading), call this with an empty list. Do not write headings or prose here.",
+    "Submit the mathematics for the request: its equations in the order they must be solved, each with its reason. They are solved and the results and errors come back. If anything is wrong, fix it and call this again with the WHOLE list. When nothing is wrong the list is accepted and you are done. If the request needs no calculation (a question, a note, a heading), call this with an empty list. Do not write headings or prose here.",
   input_schema: {
     type: "object",
     properties: {
@@ -113,7 +116,7 @@ export const SOLVE_PROBLEM_TOOL: Anthropic.Tool = {
 export const ADD_STEPS_TOOL: Anthropic.Tool = {
   name: ADD_STEPS_TOOL_NAME,
   description:
-    `Add the next equations of the mathematics for the request, each with its reason, in the order they must be solved. At most ${MAX_BATCH_STEPS} steps per call. A small problem fits in one call: send every equation and set done to true. They are solved after the equations already accepted, and the results, errors and impossible values come back before you write the next ones. If anything is wrong the batch is not added: fix it and send that batch again. If an accepted step turns out to be wrong without giving an error, set replace_from to its step number: that step and every step after it are discarded and this batch takes their place. Set done to true when everything the request needs is solved. If the request needs no calculation (a question, a note, a heading), call this with an empty list and done set to true. Do not write headings or prose here.`,
+    `Add the next equations of the mathematics for the request, each with its reason, in the order they must be solved. At most ${MAX_BATCH_STEPS} steps per call. A small problem fits in one call: send every equation and set done to true. They are solved after the equations already accepted, and the results and errors come back before you write the next ones. If anything is wrong the batch is not added: fix it and send that batch again. If an accepted step turns out to be wrong without giving an error, set replace_from to its step number: that step and every step after it are discarded and this batch takes their place. Set done to true when everything the request needs is solved. If the request needs no calculation (a question, a note, a heading), call this with an empty list and done set to true. Do not write headings or prose here.`,
   input_schema: {
     type: "object",
     properties: {
@@ -166,7 +169,6 @@ interface StepInput {
   raw?: unknown;
   role?: unknown;
   why?: unknown;
-  positive?: unknown;
 }
 
 interface WriteBlockInput {
@@ -185,23 +187,18 @@ export interface Step {
   raw: string;
   role: StepRole;
   why: string;
-  positive: boolean;
   solved: SolvedEquation;
 }
 
 export interface Solution {
   steps: Step[];
-  /** What is still wrong: solve errors, failed checks, impossible values. Empty when accepted. */
+  /** What is still wrong: solve errors and missing reasons. Empty when accepted. */
   problems: string[];
   /** What the model is told after a round. */
   text: string;
 }
 
 const nameOf = (raw: string) => raw.split("=")[0]?.trim() ?? raw;
-
-function scalarOf(solved: SolvedEquation): number | undefined {
-  return solved.solution?.size === "1x1" ? solved.solution.real["0-0"] : undefined;
-}
 
 /** Solves the model's list after the equations already in the document (so it can use those
  *  variables) and reports everything still wrong with it. */
@@ -217,7 +214,7 @@ export async function evaluateSolution(
   const limit = opts.limit ?? MAX_STEPS;
   const problems: string[] = [];
 
-  const proposed: { raw: string; role: StepRole; why: string; positive: boolean }[] = [];
+  const proposed: { raw: string; role: StepRole; why: string }[] = [];
   for (const s of (Array.isArray(input.steps) ? input.steps.slice(0, limit) : []) as StepInput[]) {
     const raw = typeof s?.raw === "string" ? s.raw.trim() : "";
     if (!raw.includes("=")) {
@@ -228,7 +225,6 @@ export async function evaluateSolution(
       raw,
       role: STEP_ROLES.includes(s.role as StepRole) ? (s.role as StepRole) : "calculation",
       why: typeof s.why === "string" ? s.why.trim() : "",
-      positive: s.positive === true,
     });
   }
 
@@ -248,18 +244,6 @@ export async function evaluateSolution(
     if (!step.why) problems.push(`Step ${step.number} (${name}) has no reason. Every step needs one.`);
     if (step.solved.error) {
       problems.push(`Step ${step.number}: ${step.raw} → ${step.solved.error}`);
-      continue;
-    }
-    const value = scalarOf(step.solved);
-    if (step.role === "check") {
-      if (value === undefined || (value !== 0 && value !== 1)) {
-        problems.push(`Step ${step.number}: "${name}" is a check, so it must give 1 (met) or 0 (not met). It gave ${step.solved.summary}.`);
-      } else if (value === 0) {
-        problems.push(`Step ${step.number}: the check "${name}" fails. Say so honestly in the 'why'; do not weaken the check. If the problem asks for a design, change the design until it passes.`);
-      }
-    }
-    if (step.positive && value !== undefined && !(value > 0)) {
-      problems.push(`Step ${step.number}: "${name}" is ${step.solved.summary}, but it must be greater than zero. Find out why and fix it.`);
     }
   }
 
@@ -384,12 +368,17 @@ export const CUT_OFF =
 export interface Classification {
   scenario: string;
   problemStatement: string;
+  /** The least that must be found. Empty when there is nothing to calculate. */
+  requiredResults: string[];
 }
 
 /** How the next two steps are shown what step 1 produced. The document is already in the last
  *  user message, which this is added to the end of. */
 export function formatClassification(c: Classification): string {
-  return `[Step 1 set the task up.\n\nScenario: ${c.scenario}\n\nProblem statement: ${c.problemStatement}]`;
+  const results = c.requiredResults.length
+    ? `\n\nResults that must be included, at a minimum:\n${c.requiredResults.map((r) => `- ${r}`).join("\n")}\nAlso calculate anything else the problem needs or that an engineer would want to see. This list does not limit what is solved.`
+    : "";
+  return `[Step 1 set the task up.\n\nScenario: ${c.scenario}\n\nProblem statement: ${c.problemStatement}${results}]`;
 }
 
 export const CUT_OFF_BATCH =

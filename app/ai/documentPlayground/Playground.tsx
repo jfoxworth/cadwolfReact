@@ -337,14 +337,16 @@ export function Playground(props: {
                   : <p className="text-sm text-gray-600">{waiting ? "Waiting for the model…" : "No thinking summary."}</p>}
                 {c.text && <><Sub title="Text" /><Pre>{c.text}</Pre></>}
                 {c.tools.map((t, j) => {
-                  // The classify step's two fields are prose, so show them as written, not as escaped JSON.
-                  const spec = t.name === "classify_request" ? (t.input as { scenario?: unknown; problem_statement?: unknown }) : null;
+                  // The classify step's fields are prose, so show them as written, not as escaped JSON.
+                  const spec = t.name === "classify_request" ? (t.input as { scenario?: unknown; problem_statement?: unknown; required_results?: unknown }) : null;
                   return spec ? (
                     <div key={j} className="space-y-1">
                       <Sub title="Scenario" />
                       <Pre>{typeof spec.scenario === "string" ? spec.scenario : ""}</Pre>
                       <Sub title="Problem statement" />
                       <Pre>{typeof spec.problem_statement === "string" ? spec.problem_statement : ""}</Pre>
+                      <Sub title="Required results" />
+                      <Pre>{Array.isArray(spec.required_results) ? spec.required_results.join("\n") : ""}</Pre>
                     </div>
                   ) : (
                     <div key={j} className="space-y-1">

@@ -13,7 +13,7 @@ type Reply = { call?: [string, Record<string, unknown>]; text?: string; stop?: s
 
 const step = (raw: string) => ({ raw, why: "because" });
 const GOOD = [step("F = 30 kN"), step("A = 3 m^2"), step("s = F / A")];
-const classified: Reply = { call: ["classify_request", { scenario: "You are checking.", problem_statement: "Find s." }] };
+const classified: Reply = { call: ["classify_request", { scenario: "You are checking.", problem_statement: "Find s.", required_results: ["stress"] }] };
 const solved: Reply = { call: ["solve_problem", { steps: GOOD }] };
 const batched: Reply = { call: ["add_steps", { steps: GOOD, done: true }] };
 const written: Reply = { call: ["write_document", { blocks: [{ type: "text", text: "t" }, ...[1, 2, 3].map((n) => ({ type: "equation", step: n }))] }] };
@@ -50,6 +50,11 @@ async function run(replies: Reply[], solveMode: "one_call" | "batches" | "auto" 
 }
 
 describe("document build graph", () => {
+  it("stops when step 1 never lists the required results", async () => {
+    const noList: Reply = { call: ["classify_request", { scenario: "You are checking.", problem_statement: "Find s." }] };
+    await expect(run([noList, noList])).rejects.toThrow("try again in Build mode");
+  });
+
   it("classifies, solves, writes", async () => {
     const { asked, added, usage } = await run([classified, solved, written]);
     expect(asked).toEqual(["classify_request", "solve_problem", "write_document"]);

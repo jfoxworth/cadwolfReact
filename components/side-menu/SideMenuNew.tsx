@@ -315,19 +315,24 @@ export default function SideMenuNew({ user }: SideMenuNewProps) {
 
   // ── Location breadcrumb ───────────────────────────────────────────────────
   const pathname = usePathname();
-  const [breadcrumb, setBreadcrumb] = useState<Array<{ name: string; href: string }>>([]);
-
-  // Extract slug from pathname (last non-empty segment)
-  const slug = pathname.split("/").filter(Boolean).pop() ?? null;
+  // null while loading; empty when the page has no location to show
+  const [breadcrumb, setBreadcrumb] = useState<Array<{ name: string; href: string }> | null>(null);
 
   useEffect(() => {
-    if (!slug) return;
-    setBreadcrumb([]);
-    fetch(`/api/breadcrumb?slug=${encodeURIComponent(slug)}`)
+    let stale = false;
+    setBreadcrumb(null);
+    fetch(`/api/breadcrumb?path=${encodeURIComponent(pathname)}`)
       .then((r) => r.json())
-      .then((data: Array<{ name: string; href: string }>) => setBreadcrumb(data))
-      .catch(() => {});
-  }, [slug]);
+      .then((data: Array<{ name: string; href: string }>) => {
+        if (!stale) setBreadcrumb(data);
+      })
+      .catch(() => {
+        if (!stale) setBreadcrumb([]);
+      });
+    return () => {
+      stale = true;
+    };
+  }, [pathname]);
 
   // Close sub-cluster whenever the add config changes (page navigation)
   useEffect(() => {
@@ -612,7 +617,7 @@ export default function SideMenuNew({ user }: SideMenuNewProps) {
       </div>
 
       {/* ── location pin — below logo ── */}
-      {slug && (
+      {breadcrumb?.length !== 0 && (
         <div
           style={{ position: "fixed", top: 122, left: 40, zIndex: 50 }}
         >
@@ -639,7 +644,7 @@ export default function SideMenuNew({ user }: SideMenuNewProps) {
               gap: 2,
             }}
           >
-            {breadcrumb.length === 0 ? (
+            {breadcrumb === null ? (
               <span style={{ fontSize: 12, color: "#9ca3af" }}>Loading…</span>
             ) : (
               breadcrumb.map((item, idx) => (

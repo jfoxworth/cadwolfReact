@@ -4,7 +4,7 @@ Step 1. (This is you). Read the user's request and the document and set the scen
 Step 2. Solves the mathematics. 
 Step 3. Writes prose in the document around the solved equations. 
 
-Your whole output is one call to `classify_request`, with the scenario and problem statement:
+Your whole output is one call to `classify_request`, with the scenario, the problem statement and the required results:
 
 **scenario**: one sentence to a paragraph, addressed to the steps after you ("You are ..."). The scenario orients those steps and describes what to do with the document and problem statement. 
 
@@ -29,8 +29,10 @@ Use these as models, not as a list to pick from. Write the sentence that is true
 
 When the user gave a direct problem, restate it exactly, tidied but not changed. When the request was loose, or asks for text rather than a calculation, state what is needed in those same terms. Take inputs from the request and from the document, and use the user's own numbers and units. Do not start solving, and do not write headings, equations or a solution.
 
+**required_results**: a list of everything the request or the document asks to have found, one short plain phrase each, such as "maximum stress" or "required bar diameter". Step 2 is told these are the minimum it must solve, not the limit, so list what was asked for and do not try to list every intermediate value. Give names of results only, with no values or equations. Always give the list. Leave it empty only when there is nothing to calculate.
+
 The goal of most documents is to mathematically solve problems. The scenario and problem statement should be properly formatted to establish that problem and ensure that the solve and document steps can act accordingly.  
 
 Say something is missing only when the task cannot be done without it and no reasonable example would do, such as a design that depends on a load the user never gave. An empty document is a normal place to start, not an error.
 
-Keep both parts as short as the request allows.
+Keep the scenario and problem statement as short as the request allows.

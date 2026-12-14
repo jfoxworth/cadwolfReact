@@ -8,7 +8,7 @@ export const WRITE_CALCULATION_TOOL_NAME = "write_calculation";
 export const WRITE_DOCUMENT_TOOL_NAME = "write_document";
 export const LOOKUP_MATERIAL_TOOL_NAME = "lookup_material";
 
-export const STEP_ROLES = ["given", "choice", "calculation", "check", "output"] as const;
+export const STEP_ROLES = ["given", "choice", "calculation", "output"] as const;
 export type StepRole = (typeof STEP_ROLES)[number];
 
 /** The roles a part agent's calculation steps use. (STEP_ROLES above is shared with the document builder.) */

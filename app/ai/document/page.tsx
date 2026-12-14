@@ -366,8 +366,8 @@ export default function DocumentAiPage() {
             </InfoButton>
             <InfoButton label="If classifying fails">
               <p>
-                The model gets 2 tries to give both the scenario and the problem statement. If it still does not, the build
-                carries on without them, as it did before this step existed.
+                The model gets 2 tries to give the scenario, the problem statement and the list of required results. If it
+                still does not, the build stops and asks you to try again in Build mode.
               </p>
             </InfoButton>
             <InfoButton label="If a problem can't be fixed">
@@ -384,9 +384,8 @@ export default function DocumentAiPage() {
             </InfoButton>
             <InfoButton label="Step 2: what each equation is sent with">
               <p>
-                Each equation the model submits has four fields: the equation itself (<b>raw</b>), a <b>role</b> (given,
-                choice, calculation, check or output), a short reason (<b>why</b>), and a yes/no <b>positive</b> flag for
-                results that must be above zero.
+                Each equation the model submits has three fields: the equation itself (<b>raw</b>), a <b>role</b> (given,
+                choice, calculation or output) and a short reason (<b>why</b>).
               </p>
               <p className="mt-3">
                 The role is shown to step 3 beside each equation. The reason is what step 3 turns into the explanation. The
@@ -403,14 +402,9 @@ export default function DocumentAiPage() {
                 <li>an entry has no &ldquo;=&rdquo; in it. It is skipped.</li>
                 <li>an equation has no reason.</li>
                 <li>the solver reports an error for an equation.</li>
-                <li>a step with the role <b>check</b> gives anything other than 1 or 0.</li>
-                <li>a check gives 0. The model is told not to weaken it, and the prompt tells it to change the design if the
-                  problem asks for a design. If the problem is an analysis it keeps the result and step 3 says the check fails.</li>
-                <li>a step marked <b>positive</b> gives a result that is zero or negative.</li>
               </ul>
               <p className="mt-3">
-                A failed check is handled by the same retry as an error. There is no separate loop. At most 120 equations are
-                read.
+                At most 120 equations are read.
               </p>
             </InfoButton>
             <InfoButton label="If an attempt is cut off">
