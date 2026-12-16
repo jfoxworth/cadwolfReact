@@ -200,6 +200,29 @@ export interface Solution {
 
 const nameOf = (raw: string) => raw.split("=")[0]?.trim() ?? raw;
 
+/** The solver reads top to bottom, so an equation can only use variables defined above it. Reports each
+ *  step that uses a variable which a LATER step defines, and says which step to move. */
+export function usedBeforeDefined(steps: Step[]): string[] {
+  const problems: string[] = [];
+  const definedAt = new Map<string, number>();
+  for (const s of steps) {
+    const name = nameOf(s.raw).replace(/\(.*$/, "").toLowerCase();
+    if (name && !definedAt.has(name)) definedAt.set(name, s.number);
+  }
+  for (const s of steps) {
+    const eq = s.raw.indexOf("=");
+    const own = nameOf(s.raw).replace(/\(.*$/, "").toLowerCase();
+    const used = new Set((s.raw.slice(eq + 1).match(/[A-Za-z_][A-Za-z0-9_]*/g) ?? []).map((w) => w.toLowerCase()));
+    for (const word of used) {
+      const at = definedAt.get(word);
+      if (word !== own && at !== undefined && at > s.number) {
+        problems.push(`Step ${s.number} uses ${word}, which step ${at} defines below it. The solver reads from the top, so move step ${at} above step ${s.number}. Put every input before the equations that use it.`);
+      }
+    }
+  }
+  return problems;
+}
+
 /** Solves the model's list after the equations already in the document (so it can use those
  *  variables) and reports everything still wrong with it. */
 export async function evaluateSolution(
@@ -246,6 +269,7 @@ export async function evaluateSolution(
       problems.push(`Step ${step.number}: ${step.raw} → ${step.solved.error}`);
     }
   }
+  problems.push(...usedBeforeDefined(steps));
 
   const sent = Array.isArray(input.steps) ? input.steps.length : 0;
   const trimmed = batch && sent > limit ? `Only the first ${limit} steps were used. Send the rest in the next call.` : "";
@@ -376,7 +400,7 @@ export interface Classification {
  *  user message, which this is added to the end of. */
 export function formatClassification(c: Classification): string {
   const results = c.requiredResults.length
-    ? `\n\nResults that must be included, at a minimum:\n${c.requiredResults.map((r) => `- ${r}`).join("\n")}\nAlso calculate anything else the problem needs or that an engineer would want to see. This list does not limit what is solved.`
+    ? `\n\nResults that must be included:\n${c.requiredResults.map((r) => `- ${r}`).join("\n")}\nSolve every one of these, and anything needed on the way to them. Do not add checks, alternative methods or extra results unless the request asks for them.`
     : "";
   return `[Step 1 set the task up.\n\nScenario: ${c.scenario}\n\nProblem statement: ${c.problemStatement}${results}]`;
 }

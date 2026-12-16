@@ -8,6 +8,7 @@ vi.mock("@/utils/db", () => ({ db: {} }));
 
 import { documentBuildGraph } from "../documentBuild";
 import { newUsageTally } from "@/lib/ai/usage";
+import { evaluateSolution } from "@/app/api/chat/documentBuild";
 
 type Reply = { call?: [string, Record<string, unknown>]; text?: string; stop?: string };
 
@@ -85,5 +86,33 @@ describe("document build graph", () => {
     const one: Reply = { call: ["add_steps", { steps: [step("x = 1 m")] }] };
     const { asked } = await run([classified, ...Array(20).fill(one), batched, written], "batches");
     expect(asked.filter((a) => a === "add_steps")).toHaveLength(21);
+  });
+});
+
+describe("step 2: inputs must come before the equations that use them", () => {
+  const step = (raw: string) => ({ raw, role: "calculation", why: "A reason." });
+
+  it("reports an equation placed above its input, and names the step to move", async () => {
+    const out = await evaluateSolution(
+      { steps: [step("a = 1"), step("disc = power(2, b) - 4 * a * c"), step("b = -5"), step("c = 6")] },
+      [],
+    );
+    expect(out.problems.some((p) => p.includes("Step 2 uses b, which step 3 defines below it"))).toBe(true);
+    expect(out.problems.some((p) => p.includes("Step 2 uses c, which step 4 defines below it"))).toBe(true);
+    // The solver's own error for the step is reported too.
+    expect(out.problems.some((p) => p.startsWith("Step 2:"))).toBe(true);
+  });
+
+  it("accepts the same equations with the inputs first", async () => {
+    const out = await evaluateSolution(
+      { steps: [step("a = 1"), step("b = -5"), step("c = 6"), step("disc = power(2, b) - 4 * a * c")] },
+      [],
+    );
+    expect(out.problems).toEqual([]);
+  });
+
+  it("does not flag an equation that reuses its own name", async () => {
+    const out = await evaluateSolution({ steps: [step("n = 1"), step("n = n + 1")] }, []);
+    expect(out.problems).toEqual([]);
   });
 });

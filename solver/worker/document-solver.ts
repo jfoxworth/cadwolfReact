@@ -401,31 +401,15 @@ export async function solveDocument(
     return { resolvedMap: map, results };
   }
 
-  // Helper: check if a raw equation string references a variable name on its RHS
-  function referencesVar(raw: string, varName: string): boolean {
-    const eqIdx = raw.indexOf("=");
-    const rhs = eqIdx >= 0 ? raw.slice(eqIdx + 1) : raw;
-    return new RegExp(`\\b${escapeRegex(varName)}\\b`, "i").test(rhs);
-  }
-
-  // The variable name produced by the changed block (used to exclude dependents
-  // from priorUnresolved — those belong to Phase 2, not bootstrapping).
-  const changedVarName =
-    (changedBlock.definition.variableName as string | undefined) ??
-    (changedBlock.definition.raw as string | undefined)?.split("=")[0].trim() ??
-    "";
-
   // Ensure any blocks with lower order that aren't yet in the resolvedMap
   // are solved first, so the changedBlock can reference their variables.
-  // Exclude blocks that reference the changed variable — they are Phase 2 dependents.
   const resolvedIds = new Set(map.map((r) => r.blockId));
   const priorUnresolved = sorted.filter(
     (b) =>
       b.order < changedBlock.order &&
       ["EQUATION", "SLIDER", "DROPDOWN", "SELECT_BLOCK"].includes(b.type) &&
       b.definition.raw &&
-      !resolvedIds.has(b.id) &&
-      (!changedVarName || !referencesVar(b.definition.raw as string, changedVarName)),
+      !resolvedIds.has(b.id),
   );
   for (const prior of priorUnresolved) {
     const originalRaw = prior.definition.raw ?? "";
@@ -458,13 +442,12 @@ export async function solveDocument(
     map.push(resolved);
   }
 
-  // Helper: solve one block, push result to results array and update map
-  // contextOrder: when provided, overrides block.order for pipeline variable-lookup
-  // (so Phase 2 dependents placed above their deps can still see all resolved vars).
-  // The result and map entry always store the original block.order.
-  async function solveBlock(block: OrderedBlock, contextOrder?: number): Promise<void> {
+  // Helper: solve one block, push result to results array and update map.
+  // A block only sees variables from blocks above it (lower order). An equation placed above
+  // the block that defines one of its inputs gets an error; it is not re-solved later.
+  async function solveBlock(block: OrderedBlock): Promise<void> {
     const originalRaw = block.definition.raw ?? "";
-    const effectiveOrder = contextOrder ?? block.order;
+    const effectiveOrder = block.order;
     const { processedRaw, syntheticResolved } = await preProcessFunctionCalls(originalRaw, map, effectiveOrder, importedFunctions);
     const subEqProcessed = await preProcessSubEquationCalls(processedRaw, map, sorted, effectiveOrder, cadParts, importedFunctions, energyUnit);
     const rawChanged = subEqProcessed !== originalRaw;
@@ -517,7 +500,7 @@ export async function solveDocument(
     }
   }
 
-  // Phase 1: solve the changed block and all downstream blocks (by document order).
+  // Solve the changed block and all downstream blocks (by document order).
   // This ensures every block that could see the changed variable gets a fresh result.
   const toSolve = sorted.filter(
     (b) =>
@@ -526,47 +509,8 @@ export async function solveDocument(
       b.definition.raw,
   );
 
-  const solvedIds = new Set<string>();
   for (const block of toSolve) {
     await solveBlock(block);
-    solvedIds.add(block.id);
-  }
-
-  // Phase 2: dependency propagation — find any blocks that were NOT in the
-  // downstream set but reference a variable that was just (re-)solved.
-  // Re-solve them and repeat until no new dependents are found.
-  // This handles cases where an equation appears earlier in the document than
-  // a variable it references (e.g. y = f(amplitude) placed before amplitude = 5).
-  let propagating = true;
-  while (propagating) {
-    propagating = false;
-
-    // Collect variable names from all results produced so far
-    const solvedVarNames = new Set(
-      results.map((r) => r.variableName.toLowerCase()).filter(Boolean),
-    );
-
-    // Find unsolved blocks that reference any of those variable names
-    const dependents = sorted.filter(
-      (b) =>
-        !solvedIds.has(b.id) &&
-        ["EQUATION", "SLIDER", "DROPDOWN", "SELECT_BLOCK"].includes(b.type) &&
-        b.definition.raw &&
-        Array.from(solvedVarNames).some((v) =>
-          referencesVar(b.definition.raw as string, v),
-        ),
-    );
-
-    // Use max order in map + 1 so Phase 2 equations above their dependencies
-    // can see all currently resolved variables (pipeline filters by order).
-    const maxMapOrder = map.reduce((mx, r) => Math.max(mx, r.order), 0);
-    const phase2ContextOrder = maxMapOrder + 1;
-
-    for (const block of dependents) {
-      await solveBlock(block, phase2ContextOrder);
-      solvedIds.add(block.id);
-      propagating = true;
-    }
   }
 
   return { resolvedMap: map, results };

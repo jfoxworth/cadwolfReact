@@ -410,7 +410,7 @@ The root, bracket or y values carry the unit; for `bisect`, `falsepos` and `seca
 - `solver/functions/trig/` — sin, cos, tan, asin, acos, atan, atan2, sinh, cosh, tanh, asinh, acosh, atanh, sec, csc, cot, asec, acsc, acot, asech, acsch, acoth
 - `solver/functions/log/` — ln, log10, log, root, power
 - `solver/functions/stats/` — mean, sum, median, mode, range, stdev, variance, cv
-- `solver/functions/matrix/` — transpose (unit passes through), size, createMatrix, identity, norm, csNorm, rsNorm, trace, conj, dotMult, dotDiv, dot, cross, threshold, isColumn, isRow, isMatrix, numEl, length, fliplr, flipud, diag
+- `solver/functions/matrix/` — transpose (unit passes through), size, createMatrix, identity, norm (unit of its input vector passes through, so v/norm(v) is unitless), csNorm, rsNorm, trace, conj, dotMult, dotDiv, dot, cross, threshold, isColumn, isRow, isMatrix, numEl, length, fliplr, flipud, diag
 - `solver/functions/linear-algebra/` — cholesky, luDecomp, inverseLu, gaussE, squash, det, matPow
 - `solver/functions/fitting/` — polyfit, powerfit, logfit, expfit, histogram
 - `solver/functions/calculus/` — integrate, derivative, derivativeUn

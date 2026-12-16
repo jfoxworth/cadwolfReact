@@ -3,8 +3,9 @@
  *
  * Verifies that solveDocument() correctly re-solves all dependent equations
  * when a slider, dropdown, or select block changes — including:
- *   Phase 1: downstream blocks (order >= changed block)
- *   Phase 2: upstream blocks that reference newly-solved variables
+ *   Downstream blocks (order >= changed block) are re-solved
+ *   An equation above the block that defines one of its inputs is an error and is never
+ *   given a value, whichever block changed
  *   Loops/if-else: solver-level correctness and integration with synthetic final-value blocks
  */
 
@@ -98,9 +99,10 @@ describe("Group 1 — Slider: Phase 1 upstream changes", () => {
   });
 });
 
-// ─── Group 2: Slider Phase 2 (equation ABOVE the changed slider) ─────────────
+// ─── Group 2: Equation ABOVE the sliders it uses ──────────────────────────────
+// A block only sees variables from blocks above it, so these always error.
 
-describe("Group 2 — Slider: Phase 2 equation above changed slider", () => {
+describe("Group 2 — Slider: equation above the sliders it uses is an error", () => {
   const blocks = [
     eq("result", 1, "result = a + b + c"),
     slider("a", 2, "a", 2),
@@ -108,37 +110,64 @@ describe("Group 2 — Slider: Phase 2 equation above changed slider", () => {
     slider("c", 4, "c", 4),
   ];
 
-  it("2a: changing a — Phase 2 catches result", async () => {
-    const newBlocks = blocks.map((b) => b.id === "a" ? slider("a", 2, "a", 10) : b);
-    const preResolved = [resolved("b", 3, "b", 3), resolved("c", 4, "c", 4)];
-    const { results } = await solveDocument(newBlocks, "a", preResolved);
+  it("2a: solving from the equation itself — error, not a value", async () => {
+    const { results } = await solveDocument(blocks, "result", []);
     const r = results.find((r) => r.blockId === "result");
-    expect(r).toBeDefined();
-    expect(r?.errors).toHaveLength(0);
-    expect(r?.solution?.real["0-0"]).toBeCloseTo(10 + 3 + 4); // 17
+    expect(r?.errors.length).toBeGreaterThan(0);
+    expect(r?.solution).toBeNull();
   });
 
-  it("2b: changing c (lowest, order 4) — Phase 2 catches result", async () => {
+  it("2b: changing a slider below it does not give the equation a value", async () => {
     const newBlocks = blocks.map((b) => b.id === "c" ? slider("c", 4, "c", 20) : b);
     const preResolved = [resolved("a", 2, "a", 2), resolved("b", 3, "b", 3)];
     const { results } = await solveDocument(newBlocks, "c", preResolved);
-    const r = results.find((r) => r.blockId === "result");
-    expect(r).toBeDefined();
-    expect(r?.errors).toHaveLength(0);
-    expect(r?.solution?.real["0-0"]).toBeCloseTo(2 + 3 + 20); // 25
+    expect(results.find((r) => r.blockId === "result")).toBeUndefined();
   });
 
-  it("2c: second change of c (resolvedMap populated) — still re-solves correctly", async () => {
-    // First change populates resolvedMap
-    const blocks1 = blocks.map((b) => b.id === "c" ? slider("c", 4, "c", 7) : b);
-    const r1 = await solveDocument(blocks1, "c", []);
+  it("2c: the equation stays an error after a second change (resolvedMap populated)", async () => {
+    const first = await solveDocument(blocks, "result", []);
+    const blocks2 = blocks.map((b) => b.id === "c" ? slider("c", 4, "c", 9) : b);
+    const second = await solveDocument(blocks2, "c", first.resolvedMap);
+    expect(second.results.find((r) => r.blockId === "result")).toBeUndefined();
+    const stored = second.resolvedMap.find((r) => r.blockId === "result");
+    expect(stored?.solution).toBeNull();
+    expect(stored?.error).toBeTruthy();
+  });
+});
 
-    // Second change
-    const blocks2 = blocks1.map((b) => b.id === "c" ? slider("c", 4, "c", 9) : b);
-    const { results } = await solveDocument(blocks2, "c", r1.resolvedMap);
-    const r = results.find((r) => r.blockId === "result");
-    expect(r).toBeDefined();
-    expect(r?.solution?.real["0-0"]).toBeCloseTo(2 + 3 + 9); // 14
+// ─── Group 2b: input defined after the equation that uses it, chained ─────────
+
+describe("Group 2b — equation above its input, and an equation that uses it", () => {
+  // d1 uses b1, which is defined below it; x1 uses d1.
+  const blocks = [
+    eq("a", 1, "a1 = 1"),
+    eq("d", 2, "d1 = b1 + a1"),
+    eq("b", 3, "b1 = 5"),
+    eq("x", 4, "x1 = sqrt(d1)"),
+  ];
+  const errorOf = (results: { blockId: string; errors: string[] }[], id: string) =>
+    results.find((r) => r.blockId === id)?.errors ?? [];
+
+  it("full solve from the top: d1 and x1 both error", async () => {
+    const { results } = await solveDocument(blocks, "a", []);
+    expect(errorOf(results, "d").length).toBeGreaterThan(0);
+    expect(errorOf(results, "x").length).toBeGreaterThan(0);
+  });
+
+  it("solving from the input b1 does not turn d1 into a value", async () => {
+    const full = await solveDocument(blocks, "a", []);
+    const { results, resolvedMap } = await solveDocument(blocks, "b", full.resolvedMap);
+    expect(results.find((r) => r.blockId === "d")).toBeUndefined();
+    expect(resolvedMap.find((r) => r.blockId === "d")?.solution).toBeNull();
+    expect(errorOf(results, "x").length).toBeGreaterThan(0);
+  });
+
+  it("with the input moved above, everything solves", async () => {
+    const fixed = [eq("a", 1, "a1 = 1"), eq("b", 2, "b1 = 5"), eq("d", 3, "d1 = b1 + a1"), eq("x", 4, "x1 = sqrt(d1)")];
+    const { results } = await solveDocument(fixed, "a", []);
+    expect(results.every((r) => r.errors.length === 0)).toBe(true);
+    expect(results.find((r) => r.blockId === "d")?.solution?.real["0-0"]).toBeCloseTo(6);
+    expect(results.find((r) => r.blockId === "x")?.solution?.real["0-0"]).toBeCloseTo(Math.sqrt(6));
   });
 });
 
@@ -156,15 +185,15 @@ describe("Group 3 — Dropdown inputs", () => {
     expect(r?.solution?.real["0-0"]).toBeCloseTo(20);
   });
 
-  it("3b: dropdown ABOVE equation (Phase 2) — result re-solved", async () => {
+  it("3b: dropdown BELOW the equation — the equation is not given a value", async () => {
     const blocks = [
       eq("result", 1, "result = dropVal * 10"),
       dropdown("dropInput", 2, "dropVal", "3"),
     ];
     const { results } = await solveDocument(blocks, "dropInput", []);
-    const r = results.find((r) => r.blockId === "result");
-    expect(r?.errors).toHaveLength(0);
-    expect(r?.solution?.real["0-0"]).toBeCloseTo(30);
+    expect(results.find((r) => r.blockId === "result")).toBeUndefined();
+    const own = await solveDocument(blocks, "result", []);
+    expect(own.results.find((r) => r.blockId === "result")?.errors.length).toBeGreaterThan(0);
   });
 });
 

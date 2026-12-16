@@ -15,12 +15,8 @@ export async function POST(req: NextRequest) {
   const canEdit = await checkPermission(Number(fileId), userId, "edit");
   if (!canEdit) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
-  // Shift siblings at or after the insertion order up by 1
-  await db.component.updateMany({
-    where: { fileId, inEdit: 1, deletedAt: null, order: { gte: order } },
-    data: { order: { increment: 1 } },
-  });
-
+  // The page has already set the position of every block and saves each one with its own order, so
+  // the order is stored exactly as sent. Nothing is shifted here.
   const component = await db.component.create({
     data: {
       fileId,

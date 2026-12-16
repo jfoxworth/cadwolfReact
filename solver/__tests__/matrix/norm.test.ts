@@ -123,3 +123,51 @@ describe("norm — unit tests: SI values used", () => {
     expect(r.solution?.real["0-0"]).toBeCloseTo(3 * FT_M, 4);
   });
 });
+
+// ── Unit propagation ───────────────────────────────────────────────────────────
+
+describe("norm — unit propagation", () => {
+  const M    = [0, 0, 0, 1, 0, 0, 0, 0];
+  const NONE = [0, 0, 0, 0, 0, 0, 0, 0];
+
+  async function solveAll(defs: [string, string][]) {
+    const blocks: OrderedBlock[] = defs.map(([name, raw], i) => ({
+      id: `b${i}`, order: i + 1, type: "EQUATION",
+      definition: { raw: `${name} = ${raw}`, variableName: name, unit: "" },
+    }));
+    let map: Awaited<ReturnType<typeof solveDocument>>["resolvedMap"] = [];
+    for (const b of blocks) {
+      const r = await solveDocument(blocks, b.id, map);
+      map = r.resolvedMap;
+    }
+    return Object.fromEntries(map.map((m) => [m.variableName, m]));
+  }
+
+  it("norm of a vector in metres is in metres", async () => {
+    const r = await solveAll([["v", "[3, 4]*1m"], ["L", "norm(v, 2)"]]);
+    expect(r.L?.error).toBeNull();
+    expect(Array.from(r.L!.solution!.baseUnits)).toEqual(M);
+    expect(r.L?.solution?.real["0-0"]).toBeCloseTo(5, 6);
+  });
+
+  it("norm of a unitless vector is unitless", async () => {
+    const r = await solveAll([["v", "[3, 4]"], ["L", "norm(v, 2)"]]);
+    expect(Array.from(r.L!.solution!.baseUnits)).toEqual(NONE);
+  });
+
+  it("v/norm(v) is a unitless direction", async () => {
+    const r = await solveAll([["v", "[3, 4]*1m"], ["dir", "v/norm(v, 2)"]]);
+    expect(Array.from(r.dir!.solution!.baseUnits)).toEqual(NONE);
+    expect(r.dir?.solution?.real["0-0"]).toBeCloseTo(0.6, 6);
+    expect(r.dir?.solution?.real["0-1"]).toBeCloseTo(0.8, 6);
+  });
+
+  it("gaussE with unit vectors and a force in N gives a force in N", async () => {
+    const r = await solveAll([
+      ["dirs", "[1, 0; 0, 1]*1m/1m"],
+      ["F", "[100; 200]*1N"],
+      ["T", "gaussE(dirs, F)"],
+    ]);
+    expect(Array.from(r.T!.solution!.baseUnits)).toEqual([0, 0, -2, 1, 1, 0, 0, 0]);
+  });
+});

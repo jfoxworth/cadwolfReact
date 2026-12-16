@@ -45,3 +45,6 @@ next-env.d.ts
 
 # LangGraph API
 .langgraph_api
+
+# document build comparison runs
+/evals/document-build/results

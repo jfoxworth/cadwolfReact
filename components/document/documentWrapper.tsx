@@ -1622,7 +1622,10 @@ export default function DocumentWrapper({
 
       // Fresh sequential order values for the whole sequence, rather than shift-by-one
       // arithmetic per insert — simpler and unambiguous once building a final list at once.
-      const reordered = sequence.map((b, i) => ({ ...b, order: i }));
+      // A block whose order changed is marked modified so the new order is saved with it.
+      const reordered = sequence.map((b, i) => (
+        b.order === i ? b : { ...b, order: i, _status: b._status === "new" ? "new" as const : "modified" as const }
+      ));
       const updatedBlocks = [...deletedBlocks, ...reordered];
       setVirtualBlocks(updatedBlocks);
       setAiAppliedBlocks((prev) => ({ ...prev, ...appliedEntries }));
@@ -1667,7 +1670,22 @@ export default function DocumentWrapper({
           solve(buildSolverBlocks([...datasetSolverBlocks, ...importSolverBlocks, ...updatedBlocks]), entry.blockId);
         }
       } else {
-        setVirtualBlocks((prev) => prev.filter((b) => b.id !== entry.blockId));
+        // Undoing an add removes the block, so every block after it moves up. Each remaining block's
+        // order is set to its position in the document and marked modified if that changed it.
+        setVirtualBlocks((prev) => {
+          const kept = prev.filter((b) => b.id !== entry.blockId);
+          const position = new Map(
+            kept
+              .filter((b) => b._status !== "deleted")
+              .sort((a, b) => a.order - b.order)
+              .map((b, i) => [b.id, i] as const),
+          );
+          return kept.map((b) => {
+            const order = position.get(b.id);
+            if (order === undefined || order === b.order) return b;
+            return { ...b, order, _status: b._status === "new" ? "new" as const : "modified" as const };
+          });
+        });
       }
       setAiAppliedBlocks((prev) => {
         const next = { ...prev };
@@ -1986,14 +2004,14 @@ export default function DocumentWrapper({
       const insertAfterOrder = sorted[selIdx]?.order ?? -1;
       const newOrder = insertAfterOrder + 1;
 
-      // Shift all blocks at or after the new order up by 1 in local state only.
-      // The server handles the DB shift atomically in POST /api/component — do NOT
-      // mark these as "modified" or they'll be double-incremented on save.
+      // Every block at or after the new order moves down by 1. Each is marked modified so its
+      // new order is saved with it; the server does not shift anything.
       const shifted = virtualBlocks.map((b) => {
         if (b._status === "deleted" || b.order < newOrder) return b;
         return {
           ...b,
           order: b.order + 1,
+          _status: b._status === "new" ? "new" as const : "modified" as const,
         };
       });
 

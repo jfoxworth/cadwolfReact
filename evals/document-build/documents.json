@@ -1,0 +1,13 @@
+[
+  {
+    "link":"",
+    "prompt":"Write a document that solves for the roots of the quadratic equation. Start with explaining the equation and then solve for the two roots. Use headers, text, equations, and symbolic equations as necessary to fully solve and document the problem.",
+    "name":"Quadratic Equation",
+    "expected":""
+  },
+  {
+    "link":"https://www.engentic.tech/document/4ABniQFR7Y",
+    "prompt":"Solve the problem in the document as outlined in the text and the images.",
+    "name":"Weight on three ropes"
+  }
+]

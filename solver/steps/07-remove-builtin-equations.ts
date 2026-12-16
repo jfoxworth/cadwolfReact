@@ -403,6 +403,19 @@ export const removeBuiltinEquations: StepFn = async (ctx: SolveContext): Promise
         continue;
       }
 
+      // ── Special case: norm(a, p) → the length of a vector has the unit of its elements ──
+      // Without this norm(r) with r in metres came back unitless, so r/norm(r) kept metres
+      // instead of being a unitless direction, and gaussE with it gave kg/s² instead of N.
+      if (parsed.name === "norm") {
+        const aArg = complexArgs[0] ?? { real: {}, imag: {} };
+        const pArg = complexArgs[1]?.real ?? { "0-0": 2 };
+        const realResult = await fn([aArg.real, pArg], ctx);
+        const aBase = aArg.baseUnits;
+        tokens[i] = encodeMatrix(realResult, "1x1", undefined, aBase && aBase.some((v) => v !== 0) ? [...aBase] : undefined);
+        keyArray[i] = 0;
+        continue;
+      }
+
       // ── Special case: transpose(a) → only rearranges elements, so units pass through ──
       // Without this transpose(xn) with xn in metres came back unitless, which then made
       // Inc*transpose(xn), and every length derived from it, unitless.
