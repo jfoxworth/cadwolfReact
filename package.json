@@ -60,7 +60,7 @@
   "engines": {
     "node": "22.x"
   },
-  "packageManager": "pnpm@9.x.x",
+  "packageManager": "pnpm@10.33.0",
   "devDependencies": {
     "@langchain/langgraph-cli": "^1.10.0",
     "@tailwindcss/postcss": "^4",
