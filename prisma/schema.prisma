@@ -192,7 +192,7 @@ model User {
   aiProvider           String    @default("anthropic") @map("ai_provider")
   aiModel              String    @default("sonnet") @map("ai_model")
   // AI chat reasoning effort: "low" | "medium" | "high" | "xhigh" | "max" (see lib/ai/catalog.ts)
-  aiEffort             String    @default("medium") @map("ai_effort")
+  aiEffort             String    @default("high") @map("ai_effort")
   // Which pool AI use is charged to: null = this user's own credits, otherwise a team the user belongs to
   aiAccountTeamId      Int?      @map("ai_account_team_id")
   storageUsed          BigInt    @default(0) @map("storage_used")

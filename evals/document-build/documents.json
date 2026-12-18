@@ -1,13 +1,7 @@
 [
   {
-    "link":"",
-    "prompt":"Write a document that solves for the roots of the quadratic equation. Start with explaining the equation and then solve for the two roots. Use headers, text, equations, and symbolic equations as necessary to fully solve and document the problem.",
-    "name":"Quadratic Equation",
-    "expected":""
-  },
-  {
-    "link":"https://www.engentic.tech/document/4ABniQFR7Y",
-    "prompt":"Solve the problem in the document as outlined in the text and the images.",
-    "name":"Weight on three ropes"
+    "link":"https://www.engentic.tech/document/RX2lMMP-mw",
+    "prompt":"The document describes a problem with a compound wheel pulley. On one end, there is a weight hanging free and on the other there is a weight on a ramp. Declare the needed inputs as equations, solve the equations of motion, and then mathematically solve the problem. Use text, equations, headers, and symbolic equations as necessary.",
+    "name":"Compund Pulley with Weight"
   }
 ]

@@ -18,7 +18,7 @@ describe("the catalog", () => {
   });
 
   it("falls back when the company and model do not go together, or there is no key", () => {
-    expect(resolveChoice([{ provider: "openai", model: "haiku" }])).toEqual({ provider: "anthropic", model: "haiku", effort: "medium" });
+    expect(resolveChoice([{ provider: "openai", model: "haiku" }])).toEqual({ provider: "anthropic", model: "haiku", effort: "high" });
     expect(resolveChoice([{ provider: "openai", model: "sol" }], ["anthropic"]).provider).toBe("anthropic");
     expect(resolveChoice([{ provider: "openai", model: "gone" }, { provider: "google", model: "flash", effort: "xhigh" }]))
       .toEqual({ provider: "google", model: "flash", effort: "high" });

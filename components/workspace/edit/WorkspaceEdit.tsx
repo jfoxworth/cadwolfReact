@@ -596,7 +596,9 @@ export default function WorkspaceEdit({ items: initialItems, canAdmin, workspace
           onClick={() => setModal(null)}
         >
           <div
-            className="bg-white rounded-xl shadow-xl w-full max-w-md p-6 flex flex-col gap-4"
+            className={`bg-white rounded-xl shadow-xl w-full p-6 flex flex-col gap-4 ${
+              modal.mode === "description" ? "max-w-3xl max-h-[90vh] overflow-y-auto" : "max-w-md"
+            }`}
             onClick={(e) => e.stopPropagation()}
           >
             {modal.mode === "delete" ? (

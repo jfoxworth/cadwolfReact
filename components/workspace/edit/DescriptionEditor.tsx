@@ -132,7 +132,7 @@ export default function DescriptionEditor({ content, onChange }: Props) {
       </div>
 
       {/* Editor content */}
-      <EditorContent editor={editor} className="prose prose-sm max-w-none min-h-[80px]" />
+      <EditorContent editor={editor} className="prose prose-sm max-w-none min-h-[80px] [&_.ProseMirror]:min-h-[300px]" />
     </div>
   );
 }

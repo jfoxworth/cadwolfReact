@@ -77,7 +77,7 @@ export interface ModelChoice {
 
 export const DEFAULT_PROVIDER: Provider = "anthropic";
 export const DEFAULT_MODEL = "haiku";
-export const DEFAULT_EFFORT: EffortKey = "medium";
+export const DEFAULT_EFFORT: EffortKey = "high";
 
 export function isProvider(value: unknown): value is Provider {
   return PROVIDERS.includes(value as Provider);
