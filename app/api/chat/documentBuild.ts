@@ -396,7 +396,8 @@ export type ProposedBlock =
   | { name: "header_block"; input: { text: string; level: number } }
   | { name: "text_block"; input: { text: string } }
   | { name: "symbolic_equation_block"; input: { expression: string } }
-  | { name: "equation_block"; input: { raw: string } };
+  /** `step` is the solved step this block shows. It is for placing the other blocks, and is not sent. */
+  | { name: "equation_block"; input: { raw: string }; step?: number };
 
 /** Builds the blocks from the model's list and reports what is wrong with it: every solved step
  *  must appear once, in order, so no equation can be changed or lost. */
@@ -427,7 +428,7 @@ export function evaluateDocument(
       else if (used.length && n < used[used.length - 1]) problems.push(`Step ${n} is placed after step ${used[used.length - 1]}. Keep the steps in their numbered order.`);
       else {
         used.push(n);
-        blocks.push({ name: "equation_block", input: { raw: step.raw } });
+        blocks.push({ name: "equation_block", input: { raw: step.raw }, step: n });
       }
     } else {
       problems.push(`A ${String(b?.type ?? "unknown")} block was skipped because it was empty or malformed.`);
@@ -446,9 +447,36 @@ export function plainDocument(steps: Step[]): ProposedBlock[] {
   const blocks: ProposedBlock[] = [];
   for (const s of steps) {
     blocks.push({ name: "text_block", input: { text: textToHtml(s.why || nameOf(s.raw)) } });
-    blocks.push({ name: "equation_block", input: { raw: s.raw } });
+    blocks.push({ name: "equation_block", input: { raw: s.raw }, step: s.number });
   }
   return blocks;
+}
+
+/** A block to add to the document. The anchor is the id of an equation block already sent. */
+export type PlacedBlock = { name: string; input: Record<string, unknown> };
+
+/** The equations are sent first, as soon as the steps are solved and checked. This turns the written
+ *  document into the rest: the headers, text and symbolic equations, each saying which equation it
+ *  sits before. Blocks after the last equation go after it. `placed` maps each step number to the id
+ *  its equation was sent with. Without equations to anchor to (nothing was solved), every block is
+ *  sent, in order, with no anchor. */
+export function blocksAroundEquations(blocks: ProposedBlock[], placed: { number: number; id: string }[]): PlacedBlock[] {
+  const idOf = (n: number | undefined) => placed.find((p) => p.number === n)?.id;
+  if (placed.length === 0) return blocks.map((b) => ({ name: b.name, input: { ...b.input } }));
+  const out: PlacedBlock[] = [];
+  let waiting: ProposedBlock[] = [];
+  let lastEquation: string | undefined;
+  const anchor = (b: ProposedBlock, id: string | undefined, position: "before" | "after"): PlacedBlock =>
+    ({ name: b.name, input: id ? { ...b.input, anchorBlockId: id, position } : { ...b.input } });
+  for (const b of blocks) {
+    if (b.name !== "equation_block") { waiting.push(b); continue; }
+    const id = idOf(b.step);
+    out.push(...waiting.map((w) => anchor(w, id, "before")));
+    waiting = [];
+    lastEquation = id ?? lastEquation;
+  }
+  out.push(...waiting.map((w) => anchor(w, lastEquation, "after")));
+  return out;
 }
 
 // ─── shared ────────────────────────────────────────────────────────────────

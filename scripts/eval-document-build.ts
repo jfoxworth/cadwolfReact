@@ -170,10 +170,11 @@ async function build(input: Input, choice: Model, effort: EffortKey, dir: string
           ...choice,
           effort: used,
           usage,
-          // `trace` reports each call. The model is still built as the app builds it, with no
-          // thinking summaries asked for.
+          // `trace` reports each call. `showThinking` builds the model as the chat does, asking
+          // for the thinking, so the cost and answers are the app's.
           trace: true,
-          makeModel: (c: ModelChoice, o: { maxTokens: number }) => createModel(c, { maxTokens: o.maxTokens }),
+          showThinking: true,
+          makeModel: (c: ModelChoice, o: { maxTokens: number; showThinking?: boolean }) => createModel(c, { maxTokens: o.maxTokens, showThinking: o.showThinking }),
         },
         signal: AbortSignal.timeout(BUILD_TIMEOUT_MS),
         runName: "document build eval",
@@ -186,6 +187,8 @@ async function build(input: Input, choice: Model, effort: EffortKey, dir: string
         for (const [node, update] of Object.entries(data) as [string, Record<string, unknown> | null][]) {
           if (update?.classification) classification = update.classification;
           if (update?.solution) solution = update.solution as Solved;
+          // The equations are sent before the text, so the document's order is the state's.
+          if (Array.isArray(update?.blocks) && update.blocks.length > 0) blocks.splice(0, blocks.length, ...(update.blocks as ProposedBlock[]));
           if (node === "plainDocument") plainFallback = true;
         }
         continue;
@@ -197,7 +200,6 @@ async function build(input: Input, choice: Model, effort: EffortKey, dir: string
       else if (type === "thinking" && call) call.thinking += String(event.text);
       else if (type === "reply" && call) call.replies.push(String(event.text));
       else if (type === "text") messages.push(String(event.text));
-      else if (type === "tool_use") blocks.push({ name: event.name, input: event.input } as ProposedBlock);
     }
   } catch (err) {
     failure = err instanceof Error ? err.message : String(err);

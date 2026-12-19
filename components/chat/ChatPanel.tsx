@@ -6,7 +6,7 @@ import { Bot, X, Send, Trash2, MessageCircle, Eye, Hammer, Lock } from "lucide-r
 import type { LucideIcon } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { BRANDS, EFFORTS, MODELS, effortLabel, findModel, modelName, type EffortKey, type Provider } from "@/lib/ai/catalog";
-import { useChat, type BlockProposal, type ChatMode, type LastUsage } from "@/context/ChatContext";
+import { useChat, type BlockProposal, type BuildProgress, type BuildStage, type ChatMode, type LastUsage } from "@/context/ChatContext";
 import PartTreeBuildPanel from "./PartTreeBuildPanel";
 import { formatCreditsAsDollars } from "@/utils/formatMoney";
 
@@ -187,6 +187,69 @@ function proposalPreview(p: BlockProposal): string {
   }
   const input = p.input as { raw?: string; expression?: string; text?: string };
   return input.raw ?? input.expression ?? input.text ?? "";
+}
+
+const BUILD_STAGES: { key: BuildStage; label: string }[] = [
+  { key: "understand", label: "Understand" },
+  { key: "solve", label: "Equations" },
+  { key: "check", label: "Check" },
+  { key: "write", label: "Write" },
+];
+
+/** The stages of a Document build as lights, in the header. The current one pulses; a stage that was
+ *  skipped (the check, in batches mode) is struck through; a failed build shows red where it stopped. */
+function BuildProgressBar({ progress }: { progress: BuildProgress }) {
+  const current = progress.stage === "done" ? BUILD_STAGES.length : BUILD_STAGES.findIndex((s) => s.key === progress.stage);
+  return (
+    <div className="flex items-center gap-3 text-xs" role="status" aria-label="Build progress">
+      {BUILD_STAGES.map((s, i) => {
+        const state = i === current ? (progress.failed ? "failed" : "current")
+          : i < current ? (progress.visited.includes(s.key) ? "done" : "skipped")
+          : "waiting";
+        const dot = state === "failed" ? "bg-red-500"
+          : state === "current" ? "bg-emerald-500 animate-pulse ring-2 ring-emerald-200"
+          : state === "done" ? "bg-emerald-500"
+          : state === "skipped" ? "bg-gray-200"
+          : "bg-gray-300";
+        const text = state === "failed" ? "font-semibold text-red-600"
+          : state === "current" ? "font-semibold text-gray-800"
+          : state === "done" ? "text-gray-600"
+          : state === "skipped" ? "text-gray-300 line-through"
+          : "text-gray-400";
+        const label = state === "current" && s.key === "solve" && progress.again ? "Solving again" : s.label;
+        return (
+          <span key={s.key} className="flex items-center gap-1.5 whitespace-nowrap">
+            <span className={`inline-block h-2 w-2 rounded-full ${dot}`} />
+            <span className={text}>{label}</span>
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+/** The model's thinking during a build: open by default, following the newest words while the
+ *  build runs. The user can fold it away. Plain text; companies send a summary, not every thought. */
+function ThinkingBlock({ entries, streaming }: { entries: { step: string; text: string }[]; streaming: boolean }) {
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const total = entries.reduce((n, e) => n + e.text.length, 0);
+  useEffect(() => {
+    const el = bodyRef.current;
+    if (streaming && el) el.scrollTop = el.scrollHeight;
+  }, [total, streaming]);
+  return (
+    <details open className="not-prose mb-3 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-700">
+      <summary className="cursor-pointer font-semibold text-gray-800">{streaming ? "Thinking…" : "Thinking"}</summary>
+      <div ref={bodyRef} className="mt-2 max-h-48 overflow-y-auto whitespace-pre-wrap text-gray-600">
+        {entries.map((e, n) => (
+          <div key={n} className={n > 0 ? "mt-3" : ""}>
+            {e.step && <div className="font-semibold text-gray-800">{e.step}</div>}
+            {e.text}
+          </div>
+        ))}
+      </div>
+    </details>
+  );
 }
 
 /** Small hex badge used for the header and per-message assistant avatar — always "lit" green. */
@@ -432,7 +495,7 @@ function ModelPicker({ lastUsage, conversationCost, balance, accounts, account, 
 
 export default function ChatPanel() {
   const {
-    isOpen, messages, isLoading, selectedBlock, mode, canBuild, lastUsage, conversationCost, balance, accounts, account, switchAccount,
+    isOpen, messages, isLoading, buildProgress, selectedBlock, mode, canBuild, lastUsage, conversationCost, balance, accounts, account, switchAccount,
     toggleChat, openChat, setMode, sendMessage, clearMessages, clearSelectedBlock,
     approveProposal, rejectProposal, undoProposal,
   } = useChat();
@@ -503,6 +566,9 @@ export default function ChatPanel() {
                     <div className="mt-2 font-semibold text-gray-800">Problem statement</div>
                     <p className="mt-1 whitespace-pre-wrap">{msg.understood}</p>
                   </details>
+                )}
+                {msg.thinking && msg.thinking.length > 0 && (
+                  <ThinkingBlock entries={msg.thinking} streaming={isLoading && i === messages.length - 1} />
                 )}
                 {msg.content === "" && isLoading ? (
                   <span className="inline-block w-2 h-4 bg-gray-400 animate-pulse" />
@@ -825,6 +891,7 @@ export default function ChatPanel() {
                 <option key={m} value={m}>{MODE_LABELS[m]}</option>
               ))}
             </select>
+            {mode === "build" && buildProgress ? <BuildProgressBar progress={buildProgress} /> : null}
             <div className="flex items-center gap-1">
               <button
                 onClick={clearMessages}

@@ -10,7 +10,7 @@ import { documentBuildGraph } from "../documentBuild";
 import { newUsageTally } from "@/lib/ai/usage";
 import { evaluateSolution } from "@/app/api/chat/documentBuild";
 
-type Reply = { call?: [string, Record<string, unknown>]; text?: string; stop?: string };
+type Reply = { call?: [string, Record<string, unknown>]; text?: string; stop?: string; thinking?: string };
 
 const step = (raw: string) => ({ raw, why: "because" });
 const GOOD = [step("F = 30 kN"), step("A = 3 m^2"), step("s = F / A")];
@@ -22,7 +22,7 @@ const cut: Reply = { text: "so", stop: "max_tokens" };
 const passed: Reply = { call: ["report_verdict", { numbers: "pass", intended: "pass", problems: [] }] };
 const failed: Reply = { call: ["report_verdict", { numbers: "fail", intended: "pass", problems: ["Step 3: the check s*A - F is not zero."] }] };
 
-async function run(replies: Reply[], solveMode: "one_call" | "batches" | "auto" = "one_call") {
+async function run(replies: Reply[], solveMode: "one_call" | "batches" | "auto" = "one_call", options: { showThinking?: boolean } = {}) {
   const asked: string[] = [];
   const efforts: string[] = [];
   const sent: string[] = [];
@@ -38,6 +38,8 @@ async function run(replies: Reply[], solveMode: "one_call" | "batches" | "auto" 
           yield new AIMessageChunk({
             content: reply.text ?? "",
             tool_call_chunks: reply.call ? [{ id: `call-${n}`, name: reply.call[0], args: JSON.stringify(reply.call[1]), index: 0 }] : [],
+            // The way xAI and DeepSeek send thinking, beside the content.
+            additional_kwargs: reply.thinking ? { reasoning_content: reply.thinking } : {},
             usage_metadata: { input_tokens: 10, output_tokens: 5, total_tokens: 15 },
             response_metadata: { stop_reason: reply.stop ?? "tool_use" },
           });
@@ -46,10 +48,10 @@ async function run(replies: Reply[], solveMode: "one_call" | "batches" | "auto" 
     }),
   }) as never;
   const usage = newUsageTally();
-  const events: { type: string; name?: string; text?: string }[] = [];
+  const events: { type: string; id?: string; name?: string; text?: string; step?: string; stage?: string; again?: boolean; input?: Record<string, unknown> }[] = [];
   const stream = await documentBuildGraph.stream(
     { messages: [{ role: "user", content: "check a rod" }], pagePath: "/document/x", existingEquations: [], solveMode },
-    { streamMode: "custom", context: { userId: 1, provider: "anthropic", model: "haiku", effort: "low", trace: false, usage, makeModel } },
+    { streamMode: "custom", context: { userId: 1, provider: "anthropic", model: "haiku", effort: "low", trace: false, showThinking: options.showThinking, usage, makeModel } },
   );
   for await (const event of stream) events.push(event as unknown as (typeof events)[number]);
   const added = events.filter((e) => e.type === "tool_use").map((e) => e.name);
@@ -65,8 +67,67 @@ describe("document build graph", () => {
   it("classifies, solves, writes", async () => {
     const { asked, added, usage } = await run([classified, solved, passed, written]);
     expect(asked).toEqual(["classify_request", "solve_problem", "run_checks", "write_document"]);
-    expect(added).toEqual(["text_block", "equation_block", "equation_block", "equation_block"]);
+    expect(added).toEqual(["equation_block", "equation_block", "equation_block", "text_block"]);
     expect(usage.input).toBe(40);
+  });
+
+  it("streams each step's thinking to the chat when asked, labelled by step", async () => {
+    const { events } = await run(
+      [{ ...classified, thinking: "Reading the problem." }, { ...solved, thinking: "Setting up F and A." }, passed, written],
+      "one_call",
+      { showThinking: true },
+    );
+    const thoughts = events.filter((e) => e.type === "thinking").map((e) => [e.step, e.text]);
+    expect(thoughts).toEqual([["Step 1: Classify", "Reading the problem."], ["Step 2: Solve", "Setting up F and A."]]);
+  });
+
+  it("sends no thinking when it was not asked for", async () => {
+    const { events } = await run([{ ...classified, thinking: "x" }, { ...solved, thinking: "y" }, passed, written]);
+    expect(events.some((e) => e.type === "thinking")).toBe(false);
+  });
+
+  it("puts the equations in first, then the text and headers beside them", async () => {
+    const longer: Reply = { call: ["write_document", { blocks: [
+      { type: "header", text: "Stress", level: 2 },
+      { type: "text", text: "intro" },
+      { type: "equation", step: 1 },
+      { type: "text", text: "area" },
+      { type: "equation", step: 2 },
+      { type: "equation", step: 3 },
+      { type: "symbolic", latex: "s = F / A" },
+      { type: "text", text: "done" },
+    ] }] };
+    const { events } = await run([classified, solved, passed, longer]);
+    const sent = events.filter((e) => e.type === "tool_use" || e.type === "apply");
+    // The three equations, then the signal to put them in the document, then the rest.
+    expect(sent.map((e) => e.type === "apply" ? "apply" : e.name)).toEqual([
+      "equation_block", "equation_block", "equation_block", "apply",
+      "header_block", "text_block", "text_block", "symbolic_equation_block", "text_block",
+    ]);
+    const [e1, e2, e3] = sent.slice(0, 3).map((e) => e.id);
+    expect(new Set([e1, e2, e3]).size).toBe(3);
+    const anchors = sent.slice(4).map((e) => [e.input?.anchorBlockId, e.input?.position]);
+    expect(anchors).toEqual([[e1, "before"], [e1, "before"], [e2, "before"], [e3, "after"], [e3, "after"]]);
+    // The equations carry only the equation, nothing to anchor to.
+    expect(sent[0].input).toEqual({ raw: "F = 30 kN" });
+  });
+
+  const stages = (events: { type: string; stage?: string; again?: boolean }[]) =>
+    events.filter((e) => e.type === "progress").map((e) => (e.again ? `${e.stage} again` : e.stage));
+
+  it("reports each stage as it starts, for the bar in the chat", async () => {
+    const { events } = await run([classified, solved, passed, written]);
+    expect(stages(events)).toEqual(["understand", "solve", "check", "write"]);
+  });
+
+  it("goes back to the solve when a failed check sends it back", async () => {
+    const { events } = await run([classified, solved, failed, solved, passed, written]);
+    expect(stages(events)).toEqual(["understand", "solve", "check", "solve again", "check", "write"]);
+  });
+
+  it("has no check stage in batches mode", async () => {
+    const { events } = await run([classified, batched, written], "batches");
+    expect(stages(events)).toEqual(["understand", "solve", "write"]);
   });
 
   it("solves in batches when asked", async () => {
@@ -84,7 +145,7 @@ describe("document build graph", () => {
     const bad: Reply = { call: ["write_document", { blocks: [] }] };
     const { asked, added, events } = await run([classified, solved, passed, bad]);
     expect(asked.filter((a) => a === "write_document")).toHaveLength(2);
-    expect(added).toEqual(["text_block", "equation_block", "text_block", "equation_block", "text_block", "equation_block"]);
+    expect(added).toEqual(["equation_block", "equation_block", "equation_block", "text_block", "text_block", "text_block"]);
     expect(events.some((e) => e.text?.includes("couldn't write the full explanation"))).toBe(true);
   });
 
@@ -110,7 +171,7 @@ describe("document build graph", () => {
     expect(asked).toEqual(["classify_request", "solve_problem", "run_checks", "run_checks", "write_document"]);
     expect(sent[3]).toContain("residual_check = s * A - F");
     expect(sent[3]).toMatch(/residual_check = s \* A - F → 0/);
-    expect(added).toEqual(["text_block", "equation_block", "equation_block", "equation_block"]);
+    expect(added).toEqual(["equation_block", "equation_block", "equation_block", "text_block"]);
     expect(sent[4]).not.toContain("residual_check");
   });
 

@@ -58,6 +58,19 @@ export interface BlockProposal {
  *  being told which mode is active; tool-gating by mode beyond Build is still future work. */
 export type ChatMode = "overview" | "inspect" | "build";
 
+/** The stages of a Document build, in order. */
+export type BuildStage = "understand" | "solve" | "check" | "write";
+
+/** Where a build is, for the bar at the top of the chat. `visited` is every stage it has reached, so a
+ *  stage it skipped (no check in batches mode) can be told apart from one still to come. */
+export interface BuildProgress {
+  stage: BuildStage | "done";
+  /** The solve is running again because the check found a problem. */
+  again: boolean;
+  visited: BuildStage[];
+  failed: boolean;
+}
+
 export interface ChatMessage {
   role: "user" | "assistant";
   content: string;
@@ -65,6 +78,8 @@ export interface ChatMessage {
   understood?: string;
   /** Step 1's scenario, shown beside the problem statement (`understood`). */
   scenario?: string;
+  /** Build mode only: the model's thinking while it works, one entry per step ("Step 2: Solve"). */
+  thinking?: { step: string; text: string }[];
   /** Any block proposals this assistant message made — approved/rejected in place via their status. */
   proposals?: BlockProposal[];
 }
@@ -133,6 +148,8 @@ interface ChatContextType {
   isOpen: boolean;
   messages: ChatMessage[];
   isLoading: boolean;
+  /** Build mode only: the stage of the build in progress, kept briefly after it ends. */
+  buildProgress: BuildProgress | null;
   selectedBlock: SelectedBlockInfo | null;
   mode: ChatMode;
   setMode: (mode: ChatMode) => void;
@@ -201,6 +218,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [buildProgress, setBuildProgress] = useState<BuildProgress | null>(null);
+  const progressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [selectedBlock, setSelectedBlockState] = useState<SelectedBlockInfo | null>(null);
   const [mode, setMode] = useState<ChatMode>("overview");
   const [{ provider, modelKey }, setChoice] = useState<{ provider: Provider; modelKey: string }>({ provider: DEFAULT_PROVIDER, modelKey: DEFAULT_MODEL });
@@ -398,6 +417,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     const nextMessages = [...messages, userMessage];
     setMessages(nextMessages);
     setIsLoading(true);
+    if (progressTimer.current) clearTimeout(progressTimer.current);
+    setBuildProgress(null);
 
     // Append empty assistant message to stream into
     setMessages((prev) => [...prev, { role: "assistant", content: "" }]);
@@ -446,6 +467,69 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       // message together in one pass once the stream ends, rather than one at a time.
       const batchProposals: BlockProposal[] = [];
 
+      // Applies the proposals collected so far. A Document build calls this twice: once when the
+      // equations are ready (the "apply" event) and once for what is left when the stream ends.
+      const applyBatch = async (proposals: BlockProposal[]) => {
+        // Document only (see onAutoApplyBatch's doc comment) — Workspace/Dataset don't set
+        // this, so their proposals stay "pending" for the existing per-card Approve/Reject flow.
+        // Overview is read-only by design — the model shouldn't have mutating tools available in
+        // that mode at all (see getDocumentTools in app/api/chat/tools.ts), but this is a second,
+        // independent check at the actual point of mutation: a batch never auto-applies while the
+        // page is in Overview, regardless of how a proposal ended up here.
+        if (proposals.length > 0 && mode === "overview") {
+          const message = "Blocked — Overview mode is read-only and should never have proposed this.";
+          setMessages((prev) => {
+            const updated = [...prev];
+            const last = updated[updated.length - 1];
+            if (last.role === "assistant" && last.proposals) {
+              updated[updated.length - 1] = {
+                ...last,
+                proposals: last.proposals.map((p) =>
+                  proposals.some((bp) => bp.id === p.id) ? { ...p, status: "failed" as const, error: message } : p,
+                ),
+              };
+            }
+            return updated;
+          });
+        } else if (proposals.length > 0 && proposalHandlersRef.current?.onAutoApplyBatch) {
+          try {
+            const result = await proposalHandlersRef.current.onAutoApplyBatch(proposals);
+            setMessages((prev) => {
+              const updated = [...prev];
+              const last = updated[updated.length - 1];
+              if (last.role === "assistant" && last.proposals) {
+                updated[updated.length - 1] = {
+                  ...last,
+                  proposals: last.proposals.map((p) => {
+                    if (result.appliedIds.includes(p.id)) return { ...p, status: "applied" as const };
+                    const failure = result.failed.find((f) => f.id === p.id);
+                    return failure ? { ...p, status: "failed" as const, error: failure.error } : p;
+                  }),
+                };
+              }
+              return updated;
+            });
+          } catch (err) {
+            // The batch call itself threw (not a per-item failure) — none of them are known
+            // to have applied, so mark every proposal from this batch failed.
+            const message = err instanceof Error ? err.message : "Failed to apply.";
+            setMessages((prev) => {
+              const updated = [...prev];
+              const last = updated[updated.length - 1];
+              if (last.role === "assistant" && last.proposals) {
+                updated[updated.length - 1] = {
+                  ...last,
+                  proposals: last.proposals.map((p) =>
+                    proposals.some((bp) => bp.id === p.id) ? { ...p, status: "failed" as const, error: message } : p,
+                  ),
+                };
+              }
+              return updated;
+            });
+          }
+        }
+      };
+
       // NDJSON: one typed event per line. Buffer partial lines across chunk boundaries.
       while (true) {
         const { done, value } = await reader.read();
@@ -471,6 +555,34 @@ export function ChatProvider({ children }: { children: ReactNode }) {
               if (last.role === "assistant") {
                 updated[updated.length - 1] = { ...last, content: last.content + textDelta };
               }
+              return updated;
+            });
+          } else if (event.type === "progress") {
+            const stage = event.stage as BuildStage;
+            setBuildProgress((p) => ({
+              stage,
+              again: event.again === true,
+              visited: p?.visited.includes(stage) ? p.visited : [...(p?.visited ?? []), stage],
+              failed: false,
+            }));
+          } else if (event.type === "apply") {
+            // The equations of a build are ready: put them in the document now, before the text.
+            await applyBatch(batchProposals.splice(0));
+          } else if (event.type === "thinking") {
+            const step = typeof event.step === "string" ? event.step : "";
+            const delta = typeof event.text === "string" ? event.text : "";
+            setMessages((prev) => {
+              const updated = [...prev];
+              const last = updated[updated.length - 1];
+              if (last.role !== "assistant" || !delta) return prev;
+              const entries = last.thinking ?? [];
+              const tail = entries[entries.length - 1];
+              updated[updated.length - 1] = {
+                ...last,
+                thinking: tail && tail.step === step
+                  ? [...entries.slice(0, -1), { step, text: tail.text + delta }]
+                  : [...entries, { step, text: delta }],
+              };
               return updated;
             });
           } else if (event.type === "understood") {
@@ -548,6 +660,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
             }
           } else if (event.type === "error") {
             const message = event.message as string;
+            setBuildProgress((p) => (p ? { ...p, failed: true } : p));
             setMessages((prev) => {
               const updated = [...prev];
               const last = updated[updated.length - 1];
@@ -560,65 +673,9 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         }
       }
 
-      // Document only (see onAutoApplyBatch's doc comment) — Workspace/Dataset don't set
-      // this, so their proposals stay "pending" for the existing per-card Approve/Reject flow.
-      // Overview is read-only by design — the model shouldn't have mutating tools available in
-      // that mode at all (see getDocumentTools in app/api/chat/tools.ts), but this is a second,
-      // independent check at the actual point of mutation: a batch never auto-applies while the
-      // page is in Overview, regardless of how a proposal ended up here.
-      if (batchProposals.length > 0 && mode === "overview") {
-        const message = "Blocked — Overview mode is read-only and should never have proposed this.";
-        setMessages((prev) => {
-          const updated = [...prev];
-          const last = updated[updated.length - 1];
-          if (last.role === "assistant" && last.proposals) {
-            updated[updated.length - 1] = {
-              ...last,
-              proposals: last.proposals.map((p) =>
-                batchProposals.some((bp) => bp.id === p.id) ? { ...p, status: "failed" as const, error: message } : p,
-              ),
-            };
-          }
-          return updated;
-        });
-      } else if (batchProposals.length > 0 && proposalHandlersRef.current?.onAutoApplyBatch) {
-        try {
-          const result = await proposalHandlersRef.current.onAutoApplyBatch(batchProposals);
-          setMessages((prev) => {
-            const updated = [...prev];
-            const last = updated[updated.length - 1];
-            if (last.role === "assistant" && last.proposals) {
-              updated[updated.length - 1] = {
-                ...last,
-                proposals: last.proposals.map((p) => {
-                  if (result.appliedIds.includes(p.id)) return { ...p, status: "applied" as const };
-                  const failure = result.failed.find((f) => f.id === p.id);
-                  return failure ? { ...p, status: "failed" as const, error: failure.error } : p;
-                }),
-              };
-            }
-            return updated;
-          });
-        } catch (err) {
-          // The batch call itself threw (not a per-item failure) — none of them are known
-          // to have applied, so mark every proposal from this batch failed.
-          const message = err instanceof Error ? err.message : "Failed to apply.";
-          setMessages((prev) => {
-            const updated = [...prev];
-            const last = updated[updated.length - 1];
-            if (last.role === "assistant" && last.proposals) {
-              updated[updated.length - 1] = {
-                ...last,
-                proposals: last.proposals.map((p) =>
-                  batchProposals.some((bp) => bp.id === p.id) ? { ...p, status: "failed" as const, error: message } : p,
-                ),
-              };
-            }
-            return updated;
-          });
-        }
-      }
+      await applyBatch(batchProposals.splice(0));
     } catch (err) {
+      setBuildProgress((p) => (p ? { ...p, failed: true } : p));
       const outOfCredits = err instanceof Error && err.message === "OUT_OF_CREDITS";
       setMessages((prev) => {
         const updated = [...prev];
@@ -635,6 +692,10 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       });
     } finally {
       setIsLoading(false);
+      // A finished build shows every stage done for a moment, then the bar goes. A failed one stays
+      // until the next message.
+      setBuildProgress((p) => (p && !p.failed ? { ...p, stage: "done" } : p));
+      progressTimer.current = setTimeout(() => setBuildProgress((p) => (p?.stage === "done" ? null : p)), 2500);
     }
   }, [messages, selectedBlock, mode, canBuild, provider, modelKey, effortKey, setBalance]);
 
@@ -644,6 +705,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         isOpen,
         messages,
         isLoading,
+        buildProgress,
         selectedBlock,
         mode,
         setMode,

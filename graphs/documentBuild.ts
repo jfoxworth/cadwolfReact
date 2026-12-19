@@ -20,7 +20,7 @@ import {
   MAX_STEPS, MAX_TOKENS, MAX_VERIFY_RETRIES, MAX_VERIFY_ROUNDS, MAX_WRITE_ROUNDS, REPORT_VERDICT_TOOL,
   REPORT_VERDICT_TOOL_NAME, RUN_CHECKS_TOOL, RUN_CHECKS_TOOL_NAME, SOLVE_PROBLEM_TOOL, SOLVE_PROBLEM_TOOL_NAME,
   WRITE_DOCUMENT_TOOL, WRITE_DOCUMENT_TOOL_NAME, WRITE_LEAD,
-  classifySystemPrompt, evaluateChecks, evaluateDocument, evaluateSolution, formatClassification, formatSteps,
+  blocksAroundEquations, classifySystemPrompt, evaluateChecks, evaluateDocument, evaluateSolution, formatClassification, formatSteps,
   formatStepsForCheck, formatVerdictForSolve, plainDocument, readVerdict, solveSystemPrompt, verifySystemPrompt, writeSystemPrompt,
   type ProposedBlock, type SolveMode, type Solution, type Step, type Verdict,
 } from "@/app/api/chat/documentBuild";
@@ -70,8 +70,11 @@ const BuildState = new StateSchema({
   accepted: z.array(z.any()).default(() => []),
   open: z.array(z.string()).default(() => []),
   rejected: z.number().default(0),
-  /** The blocks proposed to the user. */
+  /** The blocks proposed to the user, in document order. */
   blocks: z.array(z.any()).default(() => []),
+  /** The equations already sent to the document when the write step starts: each step's number and
+   *  the id its block was sent with, so the text and headers can be placed beside them. */
+  placed: z.array(z.any()).default(() => []),
   /** Estimated dollars, shown in Studio and LangSmith. Charging uses the usage tally. */
   cost: new ReducedValue(z.number().default(0), { reducer: (a: number, b: number) => a + b }),
 });
@@ -84,6 +87,8 @@ const BuildRunContext = z.looseObject({
   effort: z.enum(["low", "medium", "high", "xhigh", "max"]).optional(),
   /** Playground only: also stream what each call sent, its thinking, tool calls and replies. */
   trace: z.boolean().optional(),
+  /** Stream each call's thinking to the chat. The playground gets it through `trace`. */
+  showThinking: z.boolean().optional(),
 });
 
 export interface BuildContextValues {
@@ -92,6 +97,7 @@ export interface BuildContextValues {
   model?: string;
   effort?: EffortKey;
   trace?: boolean;
+  showThinking?: boolean;
   usage?: UsageTally;
   makeModel?: (choice: ModelChoice, options: { maxTokens: number; showThinking?: boolean }) => ReturnType<typeof createModel>;
 }
@@ -103,6 +109,10 @@ const contextOf = (config: Config) => (config.context ?? {}) as BuildContextValu
 const emit = (config: Config, event: Record<string, unknown>) => config.writer?.(event);
 /** An event only the playground wants. */
 const traced = (config: Config, event: Record<string, unknown>) => { if (contextOf(config).trace) emit(config, event); };
+/** Tells the chat which stage the build is in, for the bar at the top of the panel. `again` marks a
+ *  solve that a failed check sent back. */
+const progress = (config: Config, stage: "understand" | "solve" | "check" | "write", again = false) =>
+  emit(config, { type: "progress", stage, again });
 
 // ─── one model call ────────────────────────────────────────────────────────
 
@@ -140,8 +150,9 @@ async function ask(
   const started = Date.now();
   traced(config, { type: "step", label, system, user: describeLast(state.work) });
 
-  // Only the playground asks for the thinking.
-  const model = (ctx.makeModel ?? createModel)(choice, { maxTokens: MAX_TOKENS, showThinking: ctx.trace });
+  // The playground and the chat ask for the thinking.
+  const showThinking = Boolean(ctx.trace || ctx.showThinking);
+  const model = (ctx.makeModel ?? createModel)(choice, { maxTokens: MAX_TOKENS, showThinking });
   // Prompt caching: the retry rounds and the write step read the tools and system prompt at a
   // fraction of the price.
   const call = prepareCall(choice.provider, system, state.work as BaseMessage[]);
@@ -150,8 +161,9 @@ async function ask(
   for await (const chunk of stream) {
     reply = reply ? reply.concat(chunk) : chunk;
     if (options.streamText && chunk.text) emit(config, { type: "text", text: chunk.text });
-    const thinking = ctx.trace ? thinkingText(chunk) : "";
-    if (thinking) emit(config, { type: "thinking", text: thinking });
+    const thinking = showThinking ? thinkingText(chunk) : "";
+    // The step name is the label up to the call number, e.g. "Step 2: Solve".
+    if (thinking) emit(config, { type: "thinking", step: label.split(",")[0], text: thinking });
   }
   if (!reply) throw new Error("The model sent no reply.");
 
@@ -209,13 +221,14 @@ const newStep = (work: BaseMessage[]) => ({ work, round: 0, nudged: false, stepD
 
 // ─── step 1: classify ──────────────────────────────────────────────────────
 
-function prepare(state: State) {
+function prepare(state: State, config: Config) {
+  progress(config, "understand");
   const last = state.messages[state.messages.length - 1];
   const base = last?.getType() === "human"
     ? [...state.messages.slice(0, -1), new HumanMessage({ content: withImages(withPageContext(last.text, { ...state, mode: "build" }), state.pageImages) })]
     : [...state.messages];
   // Everything from an earlier turn of the same Studio conversation is cleared.
-  return { base, ...newStep(base), classification: null, solution: null, solveWork: [], verdict: null, verifyRetries: 0, notes: "", cutOff: false, accepted: [], open: [], rejected: 0, blocks: [] };
+  return { base, ...newStep(base), classification: null, solution: null, solveWork: [], verdict: null, verifyRetries: 0, notes: "", cutOff: false, accepted: [], open: [], rejected: 0, blocks: [], placed: [] };
 }
 
 async function classify(state: State, config: Config) {
@@ -284,6 +297,7 @@ async function search(use: { input: Record<string, unknown> }, config: Config): 
 }
 
 async function solve(state: State, config: Config) {
+  progress(config, "solve", state.verifyRetries > 0);
   const { reply, cost } = await ask(state, config, `Step 2: Solve, call ${state.round + 1}`, solveSystemPrompt(), [SOLVE_PROBLEM_TOOL, SEARCH_TOOL], { higherEffort: state.verifyRetries > 0 });
   return { work: [...state.work, reply], cost };
 }
@@ -331,6 +345,7 @@ function switchToBatches(state: State, config: Config) {
 }
 
 async function solveBatch(state: State, config: Config) {
+  progress(config, "solve");
   const { reply, cost } = await ask(state, config, `Step 2: Solve, batch ${state.round + 1}`, solveSystemPrompt("batches"), [ADD_STEPS_TOOL, SEARCH_TOOL]);
   return { work: [...state.work, reply], cost };
 }
@@ -407,6 +422,7 @@ async function checkBatch(state: State, config: Config) {
  *  formula that still gives a clean number is found before anything is written around it. It is
  *  given the problem and the solved steps, not the solving conversation. */
 function startVerify(state: State, config: Config) {
+  progress(config, "check");
   emit(config, { type: "text", text: "*Checking the solution…*\n\n" });
   const steps = (state.solution as Solution).steps;
   const base = appendToLast(
@@ -483,6 +499,7 @@ function retrySolve(state: State, config: Config) {
 // ─── step 3: write ─────────────────────────────────────────────────────────
 
 function startWrite(state: State, config: Config) {
+  progress(config, "write");
   const solution = state.solution as Solution | null;
   const steps = solution?.steps ?? [];
 
@@ -501,6 +518,13 @@ function startWrite(state: State, config: Config) {
     });
   }
 
+  // The equations go into the document now, solved and checked. The write step then adds the text and
+  // headers around them, so the user is not waiting for the whole document before seeing results.
+  const stamp = Date.now();
+  const placed = steps.map((s, i) => ({ number: s.number, id: `build-${stamp}-eq${i}` }));
+  steps.forEach((s, i) => emit(config, { type: "tool_use", id: placed[i].id, name: "equation_block", input: { raw: s.raw } }));
+  if (placed.length > 0) emit(config, { type: "apply" });
+
   const parts: string[] = [];
   if (steps.length > 0) {
     parts.push(WRITE_LEAD, formatSteps(steps));
@@ -518,7 +542,7 @@ function startWrite(state: State, config: Config) {
   }
   if (state.notes.trim()) parts.push(`[Notes from step 2: ${state.notes.trim()}]`);
 
-  return newStep(appendToLast(state.base as BaseMessage[], parts.join("\n\n")));
+  return { ...newStep(appendToLast(state.base as BaseMessage[], parts.join("\n\n"))), placed };
 }
 
 async function write(state: State, config: Config) {
@@ -526,9 +550,13 @@ async function write(state: State, config: Config) {
   return { work: [...state.work, reply], cost };
 }
 
-function emitBlocks(config: Config, blocks: ProposedBlock[]) {
+/** Sends the finished document. The equations are already in it, so only the other blocks are sent,
+ *  each beside its equation. The playground and the eval read the whole list from the "document" event. */
+function emitBlocks(config: Config, blocks: ProposedBlock[], placed: { number: number; id: string }[]) {
   const stamp = Date.now();
-  blocks.forEach((b, i) => emit(config, { type: "tool_use", id: `build-${stamp}-${i}`, name: b.name, input: b.input }));
+  blocksAroundEquations(blocks, placed).forEach((b, i) =>
+    emit(config, { type: "tool_use", id: `build-${stamp}-${i}`, name: b.name, input: b.input }));
+  traced(config, { type: "document", blocks: blocks.map((b) => ({ name: b.name, input: b.input })) });
 }
 
 function checkWrite(state: State, config: Config) {
@@ -562,7 +590,7 @@ function checkWrite(state: State, config: Config) {
     results.push(toolResult(use.id, text));
   }
   if (accepted) {
-    emitBlocks(config, accepted);
+    emitBlocks(config, accepted, state.placed as { number: number; id: string }[]);
     return { blocks: accepted, stepDone: true };
   }
   return again([...state.work, ...results]);
@@ -573,8 +601,8 @@ function checkWrite(state: State, config: Config) {
 function writePlainDocument(state: State, config: Config) {
   const steps = (state.solution as Solution | null)?.steps ?? [];
   const blocks = plainDocument(steps);
-  emit(config, { type: "text", text: "\n\n*I couldn't write the full explanation, so I added the solved equations with a short reason for each.*" });
-  emitBlocks(config, blocks);
+  emit(config, { type: "text", text: "\n\n*I couldn't write the full explanation, so I added a short reason for each solved equation.*" });
+  emitBlocks(config, blocks, state.placed as { number: number; id: string }[]);
   return { blocks };
 }
 

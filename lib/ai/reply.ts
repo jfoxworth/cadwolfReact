@@ -38,11 +38,14 @@ export function modelIdOf(message: { additional_kwargs?: Record<string, unknown>
   return typeof id === "string" && id ? id : asked;
 }
 
-/** Any readable thinking in a streamed piece of a reply. */
-export function thinkingText(chunk: { content: unknown; contentBlocks?: unknown }): string {
+/** Any readable thinking in a streamed piece of a reply. Claude, OpenAI and Google send it as
+ *  reasoning blocks. xAI and DeepSeek send it beside the content, as `reasoning_content`. */
+export function thinkingText(chunk: { content: unknown; contentBlocks?: unknown; additional_kwargs?: Record<string, unknown> }): string {
   const blocks = (chunk.contentBlocks ?? chunk.content) as { type: string; reasoning?: string; thinking?: string }[] | string;
-  if (!Array.isArray(blocks)) return "";
-  return blocks
-    .map((b) => (b.type === "reasoning" ? (b.reasoning ?? "") : b.type === "thinking" ? (b.thinking ?? "") : ""))
-    .join("");
+  const fromBlocks = Array.isArray(blocks)
+    ? blocks.map((b) => (b.type === "reasoning" ? (b.reasoning ?? "") : b.type === "thinking" ? (b.thinking ?? "") : "")).join("")
+    : "";
+  if (fromBlocks) return fromBlocks;
+  const beside = chunk.additional_kwargs?.reasoning_content;
+  return typeof beside === "string" ? beside : "";
 }

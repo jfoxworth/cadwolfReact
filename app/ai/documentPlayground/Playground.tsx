@@ -206,7 +206,8 @@ export function Playground(props: {
               case "reply":
                 return { ...r, calls: lastCall(r.calls, (c) => ({ ...c, replies: [...c.replies, e.text as string] })) };
               case "text": return { ...r, text: r.text + (e.text as string) };
-              case "tool_use": return { ...r, blocks: [...r.blocks, { name: e.name as string, input: e.input }] };
+              // The equations are sent before the text, so the finished document comes in one piece.
+              case "document": return { ...r, blocks: e.blocks as Result["blocks"] };
               case "usage": return { ...r, usage: { input: e.input as number, output: e.output as number } };
               case "error": return { ...r, error: e.message as string };
               default: return r;

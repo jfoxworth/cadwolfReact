@@ -93,7 +93,7 @@ export async function POST(req: NextRequest) {
               },
               // `trace` is set only by the playground (/ai/documentPlayground), to also stream
               // what each call sent and thought.
-              { ...run, context: { ...context, trace: trace === true } },
+              { ...run, context: { ...context, trace: trace === true, showThinking: true } },
             )
           : await chatGraph.stream({ messages, ...page }, { ...run, context });
         for await (const event of events) emit(event as unknown as Record<string, unknown>);

@@ -651,6 +651,11 @@ export default function DocumentWrapper({
   const [virtualBlocks, setVirtualBlocks] = useState<VirtualBlock[]>(
     () => data.blocks.map((b) => ({ ...b, _status: "clean" as const })),
   );
+  // The newest block list, kept current between renders. An AI build adds its equations and then its
+  // text in two separate applies; the second must start from the list the first produced, not from
+  // the render it was created in, or it would drop the equations.
+  const virtualBlocksRef = useRef(virtualBlocks);
+  virtualBlocksRef.current = virtualBlocks;
 
   // ── File Imports (declared early so solver can include them) ──────────────
   const [fileImports, setFileImports] = useState<FileImportEntry[]>(data.fileImports as FileImportEntry[]);
@@ -1502,8 +1507,9 @@ export default function DocumentWrapper({
       const failed: { id: string; error: string }[] = [];
       const appliedEntries: Record<string, AiAppliedEntry> = {};
 
-      const deletedBlocks = virtualBlocks.filter((b) => b._status === "deleted");
-      let sequence = virtualBlocks.filter((b) => b._status !== "deleted").sort((a, b) => a.order - b.order);
+      const current = virtualBlocksRef.current;
+      const deletedBlocks = current.filter((b) => b._status === "deleted");
+      let sequence = current.filter((b) => b._status !== "deleted").sort((a, b) => a.order - b.order);
       let lastBatchAddedId: string | null = null;
       // Anchor+position of the proposal that produced lastBatchAddedId — lets a run of adds
       // sharing the same anchor (the documented pattern for a multi-block add, since a brand-new
@@ -1576,7 +1582,8 @@ export default function DocumentWrapper({
               definition = { text: proposal.input.text ?? "", width: "full" };
             }
             const newBlock: VirtualBlock = {
-              id: `new-${crypto.randomUUID()}`,
+              // Made from the proposal's id, so a later proposal can anchor to this block by that id.
+              id: `new-${proposal.id}`,
               refId: "",
               type: blockType,
               order: 0, // placeholder — every block's order is reassigned below
@@ -1586,7 +1593,10 @@ export default function DocumentWrapper({
 
             const rawAnchorId = proposal.input.anchorBlockId as string | undefined;
             const position = (proposal.input.position as "before" | "after" | undefined) ?? "after";
-            const resolvedAnchorId = rawAnchorId && sequence.some((b) => b.id === rawAnchorId) ? rawAnchorId : undefined;
+            // An anchor is a block's id, or the id of an earlier proposal that became a block.
+            const resolvedAnchorId = rawAnchorId
+              ? [rawAnchorId, `new-${rawAnchorId}`].find((id) => sequence.some((b) => b.id === id))
+              : undefined;
 
             let insertIdx: number;
             if (resolvedAnchorId && resolvedAnchorId === lastAnchorId && position === lastPosition && lastBatchAddedId) {
@@ -1627,6 +1637,7 @@ export default function DocumentWrapper({
         b.order === i ? b : { ...b, order: i, _status: b._status === "new" ? "new" as const : "modified" as const }
       ));
       const updatedBlocks = [...deletedBlocks, ...reordered];
+      virtualBlocksRef.current = updatedBlocks;
       setVirtualBlocks(updatedBlocks);
       setAiAppliedBlocks((prev) => ({ ...prev, ...appliedEntries }));
 
@@ -1644,7 +1655,7 @@ export default function DocumentWrapper({
 
       return { appliedIds, failed };
     },
-    [effectiveCanEdit, virtualBlocks, datasetSolverBlocks, importSolverBlocks, solve],
+    [effectiveCanEdit, datasetSolverBlocks, importSolverBlocks, solve],
   );
 
   // Reverses one already-applied proposal. Restores/removes the block directly (not via
