@@ -6,8 +6,8 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { getDocumentTools, SEARCH_TOOL } from "../../api/chat/tools";
 import { getSystemPrompt } from "../../api/chat/systemPrompt";
 import {
-  CLASSIFY_TOOL, SOLVE_PROBLEM_TOOL, WRITE_DOCUMENT_TOOL,
-  classifySystemPrompt, solveSystemPrompt, writeSystemPrompt,
+  CLASSIFY_TOOL, REPORT_VERDICT_TOOL, RUN_CHECKS_TOOL, SOLVE_PROBLEM_TOOL, WRITE_DOCUMENT_TOOL,
+  classifySystemPrompt, solveSystemPrompt, verifySystemPrompt, writeSystemPrompt,
 } from "../../api/chat/documentBuild";
 
 export const metadata: Metadata = {
@@ -80,6 +80,16 @@ const SOLVE_VIEW: PromptView = {
   prompt: solveSystemPrompt(),
 };
 
+const VERIFY_VIEW: PromptView = {
+  agent: "April, Build mode, step 2: the check after solving",
+  call: "System prompt for the checking call",
+  tool: toolNames([RUN_CHECKS_TOOL, REPORT_VERDICT_TOOL]),
+  toolDefinitions: toolJson([RUN_CHECKS_TOOL, REPORT_VERDICT_TOOL]),
+  alsoSent:
+    "Your message, the document, the scenario and the problem statement from step 1, and the solved steps with their equations and results (not their reasons).",
+  prompt: verifySystemPrompt(),
+};
+
 const WRITE_VIEW: PromptView = {
   agent: "April, Build mode, step 3: writing the document",
   call: "System prompt for the writing call",
@@ -90,11 +100,11 @@ const WRITE_VIEW: PromptView = {
   prompt: writeSystemPrompt(),
 };
 
-return { OVERVIEW_VIEW, INSPECT_VIEW, CLASSIFY_VIEW, SOLVE_VIEW, WRITE_VIEW };
+return { OVERVIEW_VIEW, INSPECT_VIEW, CLASSIFY_VIEW, SOLVE_VIEW, VERIFY_VIEW, WRITE_VIEW };
 }
 
 export default function DocumentAiPage() {
-  const { OVERVIEW_VIEW, INSPECT_VIEW, CLASSIFY_VIEW, SOLVE_VIEW, WRITE_VIEW } = buildViews();
+  const { OVERVIEW_VIEW, INSPECT_VIEW, CLASSIFY_VIEW, SOLVE_VIEW, VERIFY_VIEW, WRITE_VIEW } = buildViews();
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900">
       <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
@@ -327,7 +337,8 @@ export default function DocumentAiPage() {
             >
               The model is asked only for the equations, each with a short reason. The server solves them with the real
               solver, after the equations already in your document, and sends back every result and error. The model fixes
-              what is wrong and tries again, up to 2 calls in all. Nothing reaches your document yet.
+              what is wrong and tries again, up to 2 calls in all. A separate call then checks the numbers (see below).
+              Nothing reaches your document yet.
             </Card>
             <Arrow label="solved equations" />
             <Card
@@ -406,6 +417,22 @@ export default function DocumentAiPage() {
               <p className="mt-3">
                 At most 120 equations are read.
               </p>
+            </InfoButton>
+            <InfoButton label="Step 2: the check after solving">
+              <p>
+                When the equations solve without errors, a separate call checks them before anything is written. It is
+                given the problem and the solved steps with their values, not the solving conversation. It tests the
+                results with check equations that the same solver runs, such as putting the answer back into a balance of
+                forces or moments, and then reports two things: whether the numbers are right, and whether every required
+                result was found in the units the problem asks for. The check equations are not added to your document.
+              </p>
+              <p className="mt-3">
+                If the check fails, its findings go back into the solving conversation and the model solves again, once,
+                one effort level higher. If the check still fails, the document is written and says plainly that those
+                results could not be confirmed. If the check never reaches a verdict, the build goes on without it. It
+                uses the same model and effort as the rest of the build.
+              </p>
+              <div className="mt-3"><PromptButton view={VERIFY_VIEW} /></div>
             </InfoButton>
             <InfoButton label="If an attempt is cut off">
               <p>

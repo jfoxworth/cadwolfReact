@@ -11,6 +11,11 @@
 //      mathematics: it submits the equations with solve_problem. They are solved here, on the
 //      server, and the results and errors go back to it until they are clean or
 //      the rounds run out. Nothing reaches the user's document in this step.
+//      The equations are then checked by a separate call (prompts/document-verify.md), still part
+//      of step 2: it tests the results with check equations that the same solver runs, and reports
+//      whether the numbers are right and the required results were found. If not, the findings go
+//      back to the solving conversation once, at a higher effort. The check equations are never
+//      added to the document.
 //   3. Write (prompts/document-write.md + the platform reference). A separate call is given the
 //      solved equations and writes the document around them with write_document: headers, text,
 //      symbolic equations, and each solved equation placed by step number, so this step cannot
@@ -33,6 +38,8 @@ export const CLASSIFY_TOOL_NAME = "classify_request";
 export const SOLVE_PROBLEM_TOOL_NAME = "solve_problem";
 export const ADD_STEPS_TOOL_NAME = "add_steps";
 export const WRITE_DOCUMENT_TOOL_NAME = "write_document";
+export const RUN_CHECKS_TOOL_NAME = "run_checks";
+export const REPORT_VERDICT_TOOL_NAME = "report_verdict";
 
 export const MAX_CLASSIFY_ROUNDS = 2;
 export const MAX_SOLVE_ROUNDS = 2;
@@ -41,6 +48,11 @@ export const MAX_BATCH_ROUNDS = 30;
 export const MAX_BATCH_STEPS = 25;
 export const MAX_BATCH_REJECTIONS = 3;
 export const MAX_WRITE_ROUNDS = 2;
+// The check: calls to run check equations, then the verdict. A failed check sends the findings back to
+// the solving step this many times.
+export const MAX_VERIFY_ROUNDS = 4;
+export const MAX_VERIFY_RETRIES = 1;
+const MAX_CHECKS = 30;
 export const MAX_STEPS = 120;
 const MAX_BLOCKS = 300;
 export const MAX_TOKENS = 16000;
@@ -162,6 +174,49 @@ export const WRITE_DOCUMENT_TOOL: Anthropic.Tool = {
       },
     },
     required: ["blocks"],
+  },
+};
+
+export const RUN_CHECKS_TOOL: Anthropic.Tool = {
+  name: RUN_CHECKS_TOOL_NAME,
+  description:
+    "Run check equations. They are solved after every solved step, so they can use any variable the steps define, and their values come back. Nothing here is added to the document. Call it as many times as you need, then call report_verdict.",
+  input_schema: {
+    type: "object",
+    properties: {
+      checks: {
+        type: "array",
+        description: "Check equations, one per item.",
+        items: {
+          type: "object",
+          properties: {
+            raw: { type: "string", description: "`name = expression` in the platform's syntax. Use new names, not names the steps define." },
+            why: { type: "string", description: "What this check should come out as if the solution is right." },
+          },
+          required: ["raw"],
+        },
+      },
+    },
+    required: ["checks"],
+  },
+};
+
+export const REPORT_VERDICT_TOOL: Anthropic.Tool = {
+  name: REPORT_VERDICT_TOOL_NAME,
+  description:
+    "Report the result of the check. Call it once, when the checks are done.",
+  input_schema: {
+    type: "object",
+    properties: {
+      numbers: { type: "string", enum: ["pass", "fail"], description: "Are the calculations correct?" },
+      intended: { type: "string", enum: ["pass", "fail"], description: "Are all the required results found, as the quantity and in the units the problem asks for?" },
+      problems: {
+        type: "array",
+        items: { type: "string" },
+        description: "When either is fail: each problem, with the step number, what the check showed and what it should be. Empty when both pass.",
+      },
+    },
+    required: ["numbers", "intended", "problems"],
   },
 };
 
@@ -289,6 +344,52 @@ export async function evaluateSolution(
   return { steps, problems, text };
 }
 
+// ─── the check after solving (part of step 2) ──────────────────────────────
+
+export interface Verdict {
+  passed: boolean;
+  numbers: "pass" | "fail";
+  intended: "pass" | "fail";
+  problems: string[];
+}
+
+/** The solved steps as the checker sees them: equation and value, without the solver's reasons. */
+export function formatStepsForCheck(steps: Step[]): string {
+  return steps.map((s) => `[step ${s.number}] ${s.raw}\n  result: ${s.solved.summary}`).join("\n");
+}
+
+/** Solves the checker's equations after the document's equations and the solved steps, and returns
+ *  what it is told. They are not kept: nothing here reaches the document. */
+export async function evaluateChecks(input: { checks?: unknown }, steps: Step[], existing: string[]): Promise<string> {
+  const proposed = (Array.isArray(input.checks) ? input.checks.slice(0, MAX_CHECKS) : [])
+    .map((c) => (typeof (c as { raw?: unknown })?.raw === "string" ? (c as { raw: string }).raw.trim() : ""))
+    .filter((raw) => raw.includes("="));
+  if (proposed.length === 0) return "No check equations were given. Each one is `name = expression`.";
+
+  const before = [...existing, ...steps.map((s) => s.raw)].filter((r) => r.includes("=")).map((raw, i) => ({ index: -(i + 1), raw }));
+  const all = await solvePartEquations([...before, ...proposed.map((raw, i) => ({ index: i, raw }))], []);
+  return all.slice(before.length).map((c) => `${c.raw} → ${c.summary}`).join("\n");
+}
+
+/** Reads the verdict the checker submitted, or says what is missing from it. */
+export function readVerdict(input: Record<string, unknown>): Verdict | { error: string } {
+  const numbers = input.numbers;
+  const intended = input.intended;
+  if ((numbers !== "pass" && numbers !== "fail") || (intended !== "pass" && intended !== "fail")) {
+    return { error: `Set numbers and intended to "pass" or "fail", then call ${REPORT_VERDICT_TOOL_NAME} again.` };
+  }
+  const problems = (Array.isArray(input.problems) ? input.problems : [])
+    .filter((p): p is string => typeof p === "string").map((p) => p.trim()).filter(Boolean);
+  const passed = numbers === "pass" && intended === "pass";
+  if (!passed && problems.length === 0) return { error: `You failed it but listed no problems. List each one, with its step number, and call ${REPORT_VERDICT_TOOL_NAME} again.` };
+  return { passed, numbers, intended, problems: passed ? [] : problems };
+}
+
+/** What the solving step is told when the check fails: the problems, then what to do. */
+export function formatVerdictForSolve(v: Verdict): string {
+  return `[A separate check of your solution found problems:\n${v.problems.map((p) => `- ${p}`).join("\n")}\n\nFix them and call ${SOLVE_PROBLEM_TOOL_NAME} again with the WHOLE list. Work out what is correct from the problem itself, not from the formulas you first chose.]`;
+}
+
 // ─── step 2: write ─────────────────────────────────────────────────────────
 
 export type ProposedBlock =
@@ -374,6 +475,10 @@ export type SolveMode = "one_call" | "batches" | "auto";
 export function solveSystemPrompt(mode: SolveMode = "one_call"): string {
   const file = mode === "batches" ? "document-solve-batches.md" : "document-solve.md";
   return `${readPrompt("_shared.md")}\n\n${readPrompt(file)}\n\n# Platform reference\n\n${platformReference()}`;
+}
+
+export function verifySystemPrompt(): string {
+  return `${readPrompt("_shared.md")}\n\n${readPrompt("document-verify.md")}\n\n# Platform reference\n\n${platformReference()}`;
 }
 
 export function writeSystemPrompt(): string {

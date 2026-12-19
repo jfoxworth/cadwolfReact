@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { HumanMessage, ToolMessage } from "@langchain/core/messages";
-import { MODELS, PROVIDERS, findModel, fitEffort, modelName, resolveChoice } from "../catalog";
+import { MODELS, PROVIDERS, findModel, fitEffort, modelName, nextEffort, resolveChoice } from "../catalog";
 import { prepareCall, providerTools } from "../models";
 import { callCost, hasRates } from "../rates";
 
@@ -15,6 +15,13 @@ describe("the catalog", () => {
     expect(fitEffort(findModel("google", "flash")!, "max")).toBe("high");
     expect(fitEffort(findModel("xai", "grok")!, "max")).toBe("xhigh");
     expect(fitEffort(findModel("anthropic", "opus")!, "max")).toBe("max");
+  });
+
+  it("goes one effort up, or stays at the top the model has", () => {
+    expect(nextEffort(findModel("anthropic", "haiku")!, "medium")).toBe("high");
+    expect(nextEffort(findModel("google", "flash")!, "medium")).toBe("high");
+    expect(nextEffort(findModel("google", "flash")!, "high")).toBe("high");
+    expect(nextEffort(findModel("anthropic", "opus")!, "max")).toBe("max");
   });
 
   it("falls back when the company and model do not go together, or there is no key", () => {

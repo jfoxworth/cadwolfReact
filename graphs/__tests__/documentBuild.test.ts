@@ -19,14 +19,20 @@ const solved: Reply = { call: ["solve_problem", { steps: GOOD }] };
 const batched: Reply = { call: ["add_steps", { steps: GOOD, done: true }] };
 const written: Reply = { call: ["write_document", { blocks: [{ type: "text", text: "t" }, ...[1, 2, 3].map((n) => ({ type: "equation", step: n }))] }] };
 const cut: Reply = { text: "so", stop: "max_tokens" };
+const passed: Reply = { call: ["report_verdict", { numbers: "pass", intended: "pass", problems: [] }] };
+const failed: Reply = { call: ["report_verdict", { numbers: "fail", intended: "pass", problems: ["Step 3: the check s*A - F is not zero."] }] };
 
 async function run(replies: Reply[], solveMode: "one_call" | "batches" | "auto" = "one_call") {
   const asked: string[] = [];
+  const efforts: string[] = [];
+  const sent: string[] = [];
   let n = 0;
-  const makeModel = () => ({
+  const makeModel = (choice: { effort: string }) => ({
     bindTools: (tools: { name: string }[]) => ({
-      stream: async () => {
+      stream: async (messages: { content: unknown }[]) => {
         asked.push(tools[0].name);
+        efforts.push(choice.effort);
+        sent.push(JSON.stringify(messages.map((m) => m.content)));
         const reply = replies[Math.min(n++, replies.length - 1)];
         return (async function* () {
           yield new AIMessageChunk({
@@ -47,7 +53,7 @@ async function run(replies: Reply[], solveMode: "one_call" | "batches" | "auto" 
   );
   for await (const event of stream) events.push(event as unknown as (typeof events)[number]);
   const added = events.filter((e) => e.type === "tool_use").map((e) => e.name);
-  return { asked, events, added, usage };
+  return { asked, efforts, sent, events, added, usage };
 }
 
 describe("document build graph", () => {
@@ -57,10 +63,10 @@ describe("document build graph", () => {
   });
 
   it("classifies, solves, writes", async () => {
-    const { asked, added, usage } = await run([classified, solved, written]);
-    expect(asked).toEqual(["classify_request", "solve_problem", "write_document"]);
+    const { asked, added, usage } = await run([classified, solved, passed, written]);
+    expect(asked).toEqual(["classify_request", "solve_problem", "run_checks", "write_document"]);
     expect(added).toEqual(["text_block", "equation_block", "equation_block", "equation_block"]);
-    expect(usage.input).toBe(30);
+    expect(usage.input).toBe(40);
   });
 
   it("solves in batches when asked", async () => {
@@ -76,10 +82,48 @@ describe("document build graph", () => {
 
   it("falls back to a plain document when the write step never gets it right", async () => {
     const bad: Reply = { call: ["write_document", { blocks: [] }] };
-    const { asked, added, events } = await run([classified, solved, bad]);
+    const { asked, added, events } = await run([classified, solved, passed, bad]);
     expect(asked.filter((a) => a === "write_document")).toHaveLength(2);
     expect(added).toEqual(["text_block", "equation_block", "text_block", "equation_block", "text_block", "equation_block"]);
     expect(events.some((e) => e.text?.includes("couldn't write the full explanation"))).toBe(true);
+  });
+
+  it("a failed check sends the findings back to the solve once, one effort level up", async () => {
+    const { asked, efforts, sent } = await run([classified, solved, failed, solved, passed, written]);
+    expect(asked).toEqual(["classify_request", "solve_problem", "run_checks", "solve_problem", "run_checks", "write_document"]);
+    // The context asks for "low"; only the solve that follows a failed check is raised.
+    expect(efforts).toEqual(["low", "low", "low", "medium", "low", "low"]);
+    expect(sent[3]).toContain("A separate check of your solution found problems");
+    expect(sent[3]).toContain("the check s*A - F is not zero");
+  });
+
+  it("a check that fails again does not loop: the document is told the results are unconfirmed", async () => {
+    const { asked, sent, events } = await run([classified, solved, failed, solved, failed, written]);
+    expect(asked).toEqual(["classify_request", "solve_problem", "run_checks", "solve_problem", "run_checks", "write_document"]);
+    expect(sent[5]).toContain("could not be confirmed");
+    expect(events.some((e) => e.text?.includes("still found problems"))).toBe(true);
+  });
+
+  it("runs the check equations through the solver and keeps them out of the document", async () => {
+    const checks: Reply = { call: ["run_checks", { checks: [{ raw: "residual_check = s * A - F", why: "zero" }] }] };
+    const { asked, sent, added } = await run([classified, solved, checks, passed, written]);
+    expect(asked).toEqual(["classify_request", "solve_problem", "run_checks", "run_checks", "write_document"]);
+    expect(sent[3]).toContain("residual_check = s * A - F");
+    expect(sent[3]).toMatch(/residual_check = s \* A - F → 0/);
+    expect(added).toEqual(["text_block", "equation_block", "equation_block", "equation_block"]);
+    expect(sent[4]).not.toContain("residual_check");
+  });
+
+  it("goes on to the write step when the check never gives a verdict", async () => {
+    const { asked, added } = await run([classified, solved, { text: "hm" }, { text: "hm" }, written]);
+    expect(asked).toEqual(["classify_request", "solve_problem", "run_checks", "run_checks", "write_document"]);
+    expect(added).toHaveLength(4);
+  });
+
+  it("does not run the check when the solver still reports errors", async () => {
+    const broken: Reply = { call: ["solve_problem", { steps: [step("x = y + 1")] }] };
+    const { asked } = await run([classified, broken, broken, written]);
+    expect(asked).not.toContain("run_checks");
   });
 
   it("goes past LangGraph's default step limit in a long batched solve", async () => {

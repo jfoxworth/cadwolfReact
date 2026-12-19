@@ -95,6 +95,12 @@ export function fitEffort(info: ModelInfo, effort: EffortKey): EffortKey {
   return below[below.length - 1] ?? info.efforts[0];
 }
 
+/** The next effort up that the model has, or the same one if it has none higher. */
+export function nextEffort(info: ModelInfo, effort: EffortKey): EffortKey {
+  const rank = (key: EffortKey) => EFFORTS.findIndex((e) => e.key === key);
+  return info.efforts.find((e) => rank(e) > rank(effort)) ?? effort;
+}
+
 /** A company and model that exist, from the first of these that names one, with an effort the
  *  model has. `available` limits it to companies the server has a key for. */
 export function resolveChoice(

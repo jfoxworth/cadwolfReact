@@ -5,6 +5,8 @@
 //   understood -> solve <-> checkSolve              (one call, the default)
 //              -> solveBatch <-> checkBatch         (batches)
 //   checkSolve -> switchToBatches -> solveBatch     (auto: the one call was cut off)
+//   checkSolve -> startVerify -> verify <-> checkVerify    (one call only: a separate check of the maths)
+//   checkVerify -> retrySolve -> solve              (the check failed: once, at a higher effort)
 //   -> startWrite -> write <-> checkWrite -> end, or plainDocument
 //
 // Each "check" node runs what the model sent and decides whether to ask again. While it runs it
@@ -15,17 +17,18 @@ import { z } from "zod";
 import {
   ADD_STEPS_TOOL, ADD_STEPS_TOOL_NAME, CLASSIFY_TOOL, CLASSIFY_TOOL_NAME, CUT_OFF, CUT_OFF_BATCH,
   MAX_BATCH_REJECTIONS, MAX_BATCH_ROUNDS, MAX_BATCH_STEPS, MAX_CLASSIFY_ROUNDS, MAX_SOLVE_ROUNDS,
-  MAX_STEPS, MAX_TOKENS, MAX_WRITE_ROUNDS, SOLVE_PROBLEM_TOOL, SOLVE_PROBLEM_TOOL_NAME,
+  MAX_STEPS, MAX_TOKENS, MAX_VERIFY_RETRIES, MAX_VERIFY_ROUNDS, MAX_WRITE_ROUNDS, REPORT_VERDICT_TOOL,
+  REPORT_VERDICT_TOOL_NAME, RUN_CHECKS_TOOL, RUN_CHECKS_TOOL_NAME, SOLVE_PROBLEM_TOOL, SOLVE_PROBLEM_TOOL_NAME,
   WRITE_DOCUMENT_TOOL, WRITE_DOCUMENT_TOOL_NAME, WRITE_LEAD,
-  classifySystemPrompt, evaluateDocument, evaluateSolution, formatClassification, formatSteps,
-  plainDocument, solveSystemPrompt, writeSystemPrompt,
-  type ProposedBlock, type SolveMode, type Solution, type Step,
+  classifySystemPrompt, evaluateChecks, evaluateDocument, evaluateSolution, formatClassification, formatSteps,
+  formatStepsForCheck, formatVerdictForSolve, plainDocument, readVerdict, solveSystemPrompt, verifySystemPrompt, writeSystemPrompt,
+  type ProposedBlock, type SolveMode, type Solution, type Step, type Verdict,
 } from "@/app/api/chat/documentBuild";
 import { SEARCH_TOOL, SEARCH_TOOL_NAME } from "@/app/api/chat/tools";
 import { createModel, prepareCall, providerTools, type ModelChoice } from "@/lib/ai/models";
 import { modelIdOf, replyEnd, stopReason, thinkingText } from "@/lib/ai/reply";
 import { addCall, fromLangChain, newUsageTally, type UsageTally } from "@/lib/ai/usage";
-import { PROVIDERS, findModel, runChoice, type EffortKey, type Provider } from "@/lib/ai/catalog";
+import { PROVIDERS, findModel, nextEffort, runChoice, type EffortKey, type Provider } from "@/lib/ai/catalog";
 import { searchDocuments } from "@/utils/searchEmbeddings";
 import { withImages, withPageContext } from "./chatContext";
 
@@ -53,6 +56,12 @@ const BuildState = new StateSchema({
   classification: z.object({ scenario: z.string(), problemStatement: z.string(), requiredResults: z.array(z.string()) })
     .nullable().default(null),
   solution: z.any().default(null),
+  /** The solving conversation, kept while the check runs so a failed check can go back to it. */
+  solveWork: z.array(z.any()).default(() => []),
+  /** What the check found, or null while it has not run or could not reach a verdict. */
+  verdict: z.any().default(null),
+  /** How many times a failed check has sent the solving step back. */
+  verifyRetries: z.number().default(0),
   /** Anything the model said in words, with no tool call, while solving. */
   notes: z.string().default(""),
   cutOff: z.boolean().default(false),
@@ -122,10 +131,12 @@ function describeLast(messages: BaseMessage[]): string {
 
 async function ask(
   state: State, config: Config, label: string, system: string, tools: Tool[],
-  options: { streamText?: boolean } = {},
+  options: { streamText?: boolean; higherEffort?: boolean } = {},
 ): Promise<{ reply: AIMessageChunk; cost: number }> {
   const ctx = contextOf(config);
-  const choice = runChoice(ctx);
+  const chosen = runChoice(ctx);
+  // A solve sent back by a failed check runs one effort level up (if the model has one).
+  const choice = options.higherEffort ? { ...chosen, effort: nextEffort(findModel(chosen.provider, chosen.model)!, chosen.effort) } : chosen;
   const started = Date.now();
   traced(config, { type: "step", label, system, user: describeLast(state.work) });
 
@@ -204,7 +215,7 @@ function prepare(state: State) {
     ? [...state.messages.slice(0, -1), new HumanMessage({ content: withImages(withPageContext(last.text, { ...state, mode: "build" }), state.pageImages) })]
     : [...state.messages];
   // Everything from an earlier turn of the same Studio conversation is cleared.
-  return { base, ...newStep(base), classification: null, solution: null, notes: "", cutOff: false, accepted: [], open: [], rejected: 0, blocks: [] };
+  return { base, ...newStep(base), classification: null, solution: null, solveWork: [], verdict: null, verifyRetries: 0, notes: "", cutOff: false, accepted: [], open: [], rejected: 0, blocks: [] };
 }
 
 async function classify(state: State, config: Config) {
@@ -273,7 +284,7 @@ async function search(use: { input: Record<string, unknown> }, config: Config): 
 }
 
 async function solve(state: State, config: Config) {
-  const { reply, cost } = await ask(state, config, `Step 2: Solve, call ${state.round + 1}`, solveSystemPrompt(), [SOLVE_PROBLEM_TOOL, SEARCH_TOOL]);
+  const { reply, cost } = await ask(state, config, `Step 2: Solve, call ${state.round + 1}`, solveSystemPrompt(), [SOLVE_PROBLEM_TOOL, SEARCH_TOOL], { higherEffort: state.verifyRetries > 0 });
   return { work: [...state.work, reply], cost };
 }
 
@@ -390,6 +401,85 @@ async function checkBatch(state: State, config: Config) {
   return done({ work: [...state.work, ...results] });
 }
 
+// ─── the check after solving (part of step 2) ──────────────────────────────
+
+/** A separate call that tests the solved steps with check equations the solver runs, so a wrong
+ *  formula that still gives a clean number is found before anything is written around it. It is
+ *  given the problem and the solved steps, not the solving conversation. */
+function startVerify(state: State, config: Config) {
+  emit(config, { type: "text", text: "*Checking the solution…*\n\n" });
+  const steps = (state.solution as Solution).steps;
+  const base = appendToLast(
+    state.base as BaseMessage[],
+    `[Step 2 solved the problem. These are the solved steps, in order, with the platform's results. Check them as your instructions say, then call ${REPORT_VERDICT_TOOL_NAME}.\n\n${formatStepsForCheck(steps)}]`,
+  );
+  return { solveWork: state.work, verdict: null, ...newStep(base) };
+}
+
+async function verify(state: State, config: Config) {
+  const { reply, cost } = await ask(state, config, `Step 2: Verify, call ${state.round + 1}`, verifySystemPrompt(), [RUN_CHECKS_TOOL, REPORT_VERDICT_TOOL]);
+  return { work: [...state.work, reply], cost };
+}
+
+/** Runs the check equations it asked for and takes the verdict. A check that never reaches a verdict
+ *  is left unconfirmed and the build goes on: it must not stop a build. */
+async function checkVerify(state: State, config: Config) {
+  const reply = lastReply(state);
+  const solution = state.solution as Solution;
+  const again = (work: BaseMessage[], extra: object = {}) =>
+    ({ work, round: state.round + 1, stepDone: state.round + 1 >= MAX_VERIFY_ROUNDS, ...extra });
+
+  if (replyEnd(reply) === "cut_off") return again(afterCutOff(state, config, CUT_OFF));
+
+  const uses = toolUses(reply);
+  if (uses.length === 0) {
+    if (state.nudged) return { stepDone: true };
+    return again([...state.work, new HumanMessage(`Call ${REPORT_VERDICT_TOOL_NAME} now. It is your only output.`)], { nudged: true });
+  }
+
+  const results: ToolMessage[] = [];
+  let verdict: Verdict | null = null;
+  for (const use of uses) {
+    if (use.name === RUN_CHECKS_TOOL_NAME) {
+      const text = await evaluateChecks(use.input, solution.steps, state.existingEquations ?? []);
+      traced(config, { type: "reply", text });
+      results.push(toolResult(use.id, text));
+    } else if (use.name === REPORT_VERDICT_TOOL_NAME) {
+      const read = readVerdict(use.input);
+      if ("error" in read) {
+        traced(config, { type: "reply", text: read.error });
+        results.push(toolResult(use.id, read.error, true));
+      } else {
+        verdict = read;
+        traced(config, { type: "reply", text: read.passed ? "The check passed." : `The check failed:\n${read.problems.join("\n")}` });
+        results.push(toolResult(use.id, "Recorded."));
+      }
+    } else {
+      results.push(toolResult(use.id, "Unknown tool.", true));
+    }
+  }
+  if (verdict) return { verdict, stepDone: true };
+  return again([...state.work, ...results]);
+}
+
+function afterVerify(state: State) {
+  if (!state.stepDone) return "verify";
+  const verdict = state.verdict as Verdict | null;
+  return verdict && !verdict.passed && state.verifyRetries < MAX_VERIFY_RETRIES ? "retrySolve" : "startWrite";
+}
+
+/** The check failed: the solving conversation goes on with what the check found. */
+function retrySolve(state: State, config: Config) {
+  const verdict = state.verdict as Verdict;
+  emit(config, { type: "text", text: "*A check found a problem with the solution. Solving it again…*\n\n" });
+  traced(config, { type: "reply", text: `Back to the solve, one effort level higher:\n${verdict.problems.join("\n")}` });
+  return {
+    ...newStep([...(state.solveWork as BaseMessage[]), new HumanMessage(formatVerdictForSolve(verdict))]),
+    verdict: null,
+    verifyRetries: state.verifyRetries + 1,
+  };
+}
+
 // ─── step 3: write ─────────────────────────────────────────────────────────
 
 function startWrite(state: State, config: Config) {
@@ -416,6 +506,11 @@ function startWrite(state: State, config: Config) {
     parts.push(WRITE_LEAD, formatSteps(steps));
     if (solution && solution.problems.length > 0) {
       parts.push(`Problems the solver still reports:\n${solution.problems.join("\n")}\nSay plainly in the document that these are unresolved. Do not present them as solved.`);
+    }
+    const verdict = state.verdict as Verdict | null;
+    if (verdict && !verdict.passed) {
+      parts.push(`A separate check of these steps found problems that were not fixed:\n${verdict.problems.join("\n")}\nSay plainly in the document that these results could not be confirmed. Do not present them as verified.`);
+      emit(config, { type: "text", text: "*A check of the results still found problems, so the document says they are unconfirmed.*\n\n" });
     }
     parts.push("]");
   } else {
@@ -488,7 +583,9 @@ function writePlainDocument(state: State, config: Config) {
 function afterSolve(state: State) {
   if (!state.stepDone) return "solve";
   const solution = state.solution as Solution | null;
-  return state.solveMode === "auto" && state.cutOff && (!solution || solution.problems.length > 0) ? "switchToBatches" : "startWrite";
+  if (state.solveMode === "auto" && state.cutOff && (!solution || solution.problems.length > 0)) return "switchToBatches";
+  // The check needs solved steps and no solver errors; otherwise the write step reports what is wrong.
+  return solution && solution.steps.length > 0 && solution.problems.length === 0 ? "startVerify" : "startWrite";
 }
 
 function afterWrite(state: State) {
@@ -507,6 +604,10 @@ export const documentBuildGraph = new StateGraph(BuildState, BuildRunContext)
   .addNode("switchToBatches", switchToBatches)
   .addNode("solveBatch", solveBatch)
   .addNode("checkBatch", checkBatch)
+  .addNode("startVerify", startVerify)
+  .addNode("verify", verify)
+  .addNode("checkVerify", checkVerify)
+  .addNode("retrySolve", retrySolve)
   .addNode("startWrite", startWrite)
   .addNode("write", write)
   .addNode("checkWrite", checkWrite)
@@ -517,7 +618,11 @@ export const documentBuildGraph = new StateGraph(BuildState, BuildRunContext)
   .addConditionalEdges("checkClassify", (s: State) => (s.stepDone ? "understood" : "classify"), ["classify", "understood"])
   .addConditionalEdges("understood", (s: State) => ((s.solveMode as SolveMode | undefined) === "batches" ? "solveBatch" : "solve"), ["solve", "solveBatch"])
   .addEdge("solve", "checkSolve")
-  .addConditionalEdges("checkSolve", afterSolve, ["solve", "switchToBatches", "startWrite"])
+  .addConditionalEdges("checkSolve", afterSolve, ["solve", "switchToBatches", "startVerify", "startWrite"])
+  .addEdge("startVerify", "verify")
+  .addEdge("verify", "checkVerify")
+  .addConditionalEdges("checkVerify", afterVerify, ["verify", "retrySolve", "startWrite"])
+  .addEdge("retrySolve", "solve")
   .addEdge("switchToBatches", "solveBatch")
   .addEdge("solveBatch", "checkBatch")
   .addConditionalEdges("checkBatch", (s: State) => (s.stepDone ? "startWrite" : "solveBatch"), ["solveBatch", "startWrite"])
