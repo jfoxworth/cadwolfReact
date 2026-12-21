@@ -171,6 +171,7 @@ import { incSearch } from "./numerical/inc-search";
 import { bisect }    from "./numerical/bisect";
 import { falsePos }  from "./numerical/false-pos";
 import { secant }    from "./numerical/secant";
+import { nsolve }    from "./numerical/nsolve";
 import { ode4 }      from "./numerical/ode4";
 
 // Signal
@@ -208,7 +209,6 @@ import { searchsorted } from "./data/searchsorted";
 import { real }        from "./utility/real";
 import { imag }        from "./utility/imag";
 import { rotate }      from "./utility/rotate";
-import { parseDate }   from "./utility/parse-date";
 import { isPosDef }    from "./utility/is-pos-def";
 import { interpolate } from "./utility/interpolate";
 import { ifElse }      from "./utility/if-else";
@@ -297,7 +297,7 @@ export const BUILTIN_FUNCTIONS: Map<string, BuiltinFn> = new Map([
   ["newtoncotes",  newtonCotes], ["newton-cotes", newtonCotes],
   // Numerical
   ["incsearch", incSearch], ["bisect", bisect], ["falsepos", falsePos],
-  ["secant",    secant],    ["ode4",   ode4],
+  ["secant",    secant],    ["nsolve",    nsolve],    ["ode4",   ode4],
   // Signal
   ["fft", fft], ["fourier", fourier], ["conv", conv],
   // Data
@@ -314,7 +314,7 @@ export const BUILTIN_FUNCTIONS: Map<string, BuiltinFn> = new Map([
   ["searchsorted",   searchsorted],
   // Utility
   ["real",        real],      ["imag",        imag],      ["rotate",      rotate],
-  ["parsedate",   parseDate], ["isposdef",    isPosDef],  ["interpolate", interpolate],
+  ["isposdef",    isPosDef],  ["interpolate", interpolate],
   ["ifelse",      ifElse],    ["firstpos",    firstPos],  ["first-pos",   firstPos],  ["erf", erf],
   ["erfc",        erfc],      ["gamma",       gamma],     ["lgamma",      lgamma],
   ["normcdf",     normcdf],   ["norminv",     norminv],   ["sinc",        sinc],

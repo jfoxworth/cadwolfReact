@@ -1,0 +1,3588 @@
+{
+  "pages": [
+    {
+      "file": {
+        "id": 166,
+        "slug": "h3UynxNWQl",
+        "name": "asec acsc acot"
+      },
+      "category": "Trigonometric",
+      "blocks": 136,
+      "textChars": 4799,
+      "flags": [
+        "NO_SYNTAX",
+        "NO_NOTES",
+        "EXAMPLE_ERROR(page has blocks the audit does not run)"
+      ],
+      "equations": [
+        {
+          "raw": "x1=[-2*pi:0.1:2*pi]",
+          "result": "[-6.28319, -6.18319, -6.08319, -5.98319, -5.88319, -5.78319, -5.68319, -5.58319, -5.48319, -5.38319, -5.28319, -5.18319, -5.08319, -4.98319, -4.88319, -4.78319, -4.68319, -4.58319, -4.48319, -4.38319, -4.28319, -4.18319, -4.08319, -3.98319] … (1x126)"
+        },
+        {
+          "raw": "x1=[-2*pi:0.1:2*pi]",
+          "result": "[-6.28319, -6.18319, -6.08319, -5.98319, -5.88319, -5.78319, -5.68319, -5.58319, -5.48319, -5.38319, -5.28319, -5.18319, -5.08319, -4.98319, -4.88319, -4.78319, -4.68319, -4.58319, -4.48319, -4.38319, -4.28319, -4.18319, -4.08319, -3.98319] … (1x126)"
+        },
+        {
+          "raw": "x=x1/pi",
+          "result": "[-2, -1.96817, -1.93634, -1.90451, -1.87268, -1.84085, -1.80901, -1.77718, -1.74535, -1.71352, -1.68169, -1.64986, -1.61803, -1.5862, -1.55437, -1.52254, -1.4907, -1.45887, -1.42704, -1.39521, -1.36338, -1.33155, -1.29972, -1.26789] … (1x126)"
+        },
+        {
+          "raw": "x=x1/pi",
+          "result": "[-2, -1.96817, -1.93634, -1.90451, -1.87268, -1.84085, -1.80901, -1.77718, -1.74535, -1.71352, -1.68169, -1.64986, -1.61803, -1.5862, -1.55437, -1.52254, -1.4907, -1.45887, -1.42704, -1.39521, -1.36338, -1.33155, -1.29972, -1.26789] … (1x126)"
+        },
+        {
+          "raw": "angle1=0",
+          "result": "0"
+        },
+        {
+          "raw": "angle1=0",
+          "result": "0"
+        },
+        {
+          "raw": "angle2=pi/2",
+          "result": "1.5707963"
+        },
+        {
+          "raw": "angle2=pi/2",
+          "result": "1.5707963"
+        },
+        {
+          "raw": "angle3=pi/3",
+          "result": "1.0471976"
+        },
+        {
+          "raw": "angle3=pi/3",
+          "result": "1.0471976"
+        },
+        {
+          "raw": "angle4=pi",
+          "result": "3.1415927"
+        },
+        {
+          "raw": "angle4=pi",
+          "result": "3.1415927"
+        },
+        {
+          "raw": "angle5=0deg",
+          "result": "0 rad"
+        },
+        {
+          "raw": "angle5=0deg",
+          "result": "0 rad"
+        },
+        {
+          "raw": "angle6=45 deg",
+          "result": "0.78539816 rad"
+        },
+        {
+          "raw": "angle6=45 deg",
+          "result": "0.78539816 rad"
+        },
+        {
+          "raw": "angle7=25 deg",
+          "result": "0.43633231 rad"
+        },
+        {
+          "raw": "angle7=25 deg",
+          "result": "0.43633231 rad"
+        },
+        {
+          "raw": "angle8=125deg",
+          "result": "2.1816616 rad"
+        },
+        {
+          "raw": "angle8=125deg",
+          "result": "2.1816616 rad"
+        },
+        {
+          "raw": "asec0=asec(0)",
+          "result": "ERROR: Solve3: Cannot parse token 'NaN' as a number.",
+          "error": "Solve3: Cannot parse token 'NaN' as a number."
+        },
+        {
+          "raw": "asec0=asec(0)",
+          "result": "ERROR: Solve3: Cannot parse token 'NaN' as a number.",
+          "error": "Solve3: Cannot parse token 'NaN' as a number."
+        },
+        {
+          "raw": "asec1=asec(pi/2)",
+          "result": "0.88068924"
+        },
+        {
+          "raw": "asec1=asec(pi/2)",
+          "result": "0.88068924"
+        },
+        {
+          "raw": "asec2=asec(pi/3)",
+          "result": "0.30137361"
+        },
+        {
+          "raw": "asec2=asec(pi/3)",
+          "result": "0.30137361"
+        },
+        {
+          "raw": "asec3=asec(pi)",
+          "result": "1.2468502"
+        },
+        {
+          "raw": "asec3=asec(pi)",
+          "result": "1.2468502"
+        },
+        {
+          "raw": "asec4=asec( angle1)",
+          "result": "ERROR: Solve3: Cannot parse token 'NaN' as a number.",
+          "error": "Solve3: Cannot parse token 'NaN' as a number."
+        },
+        {
+          "raw": "asec4=asec( angle1)",
+          "result": "ERROR: Solve3: Cannot parse token 'NaN' as a number.",
+          "error": "Solve3: Cannot parse token 'NaN' as a number."
+        },
+        {
+          "raw": "asec5=asec( angle2)",
+          "result": "0.88068924"
+        },
+        {
+          "raw": "asec5=asec( angle2)",
+          "result": "0.88068924"
+        },
+        {
+          "raw": "asec6=asec(angle3 )",
+          "result": "0.30137361"
+        },
+        {
+          "raw": "asec6=asec(angle3 )",
+          "result": "0.30137361"
+        },
+        {
+          "raw": "asec7=asec( angle4 )",
+          "result": "1.2468502"
+        },
+        {
+          "raw": "asec7=asec( angle4 )",
+          "result": "1.2468502"
+        },
+        {
+          "raw": "asec8=asec( angle7)",
+          "result": "ERROR: Solve3: Cannot parse token 'NaN' as a number.",
+          "error": "Solve3: Cannot parse token 'NaN' as a number."
+        },
+        {
+          "raw": "asec8=asec( angle7)",
+          "result": "ERROR: Solve3: Cannot parse token 'NaN' as a number.",
+          "error": "Solve3: Cannot parse token 'NaN' as a number."
+        },
+        {
+          "raw": "asec9=asec(25 deg)",
+          "result": "ERROR: Solve3: Cannot parse token 'NaN' as a number.",
+          "error": "Solve3: Cannot parse token 'NaN' as a number."
+        },
+        {
+          "raw": "asec9=asec(25 deg)",
+          "result": "ERROR: Solve3: Cannot parse token 'NaN' as a number.",
+          "error": "Solve3: Cannot parse token 'NaN' as a number."
+        },
+        {
+          "raw": "acsc0=acsc(0)",
+          "result": "ERROR: Solve3: Cannot parse token 'NaN' as a number.",
+          "error": "Solve3: Cannot parse token 'NaN' as a number."
+        },
+        {
+          "raw": "acsc0=acsc(0)",
+          "result": "ERROR: Solve3: Cannot parse token 'NaN' as a number.",
+          "error": "Solve3: Cannot parse token 'NaN' as a number."
+        },
+        {
+          "raw": "acsc1=acsc(pi/2)",
+          "result": "0.69010709"
+        },
+        {
+          "raw": "acsc1=acsc(pi/2)",
+          "result": "0.69010709"
+        },
+        {
+          "raw": "acsc2=acsc(pi/3)",
+          "result": "1.2694227"
+        },
+        {
+          "raw": "acsc2=acsc(pi/3)",
+          "result": "1.2694227"
+        },
+        {
+          "raw": "acsc3=acsc(pi)",
+          "result": "0.32394611"
+        },
+        {
+          "raw": "acsc3=acsc(pi)",
+          "result": "0.32394611"
+        },
+        {
+          "raw": "acsc4=acsc(angle1)",
+          "result": "ERROR: Solve3: Cannot parse token 'NaN' as a number.",
+          "error": "Solve3: Cannot parse token 'NaN' as a number."
+        },
+        {
+          "raw": "acsc4=acsc(angle1)",
+          "result": "ERROR: Solve3: Cannot parse token 'NaN' as a number.",
+          "error": "Solve3: Cannot parse token 'NaN' as a number."
+        },
+        {
+          "raw": "acsc5=acsc(angle2)",
+          "result": "0.69010709"
+        },
+        {
+          "raw": "acsc5=acsc(angle2)",
+          "result": "0.69010709"
+        },
+        {
+          "raw": "acsc6=acsc(angle3)",
+          "result": "1.2694227"
+        },
+        {
+          "raw": "acsc6=acsc(angle3)",
+          "result": "1.2694227"
+        },
+        {
+          "raw": "acsc7=acsc(angle4)",
+          "result": "0.32394611"
+        },
+        {
+          "raw": "acsc7=acsc(angle4)",
+          "result": "0.32394611"
+        },
+        {
+          "raw": "acsc8=acsc(angle7)",
+          "result": "ERROR: Solve3: Cannot parse token 'NaN' as a number.",
+          "error": "Solve3: Cannot parse token 'NaN' as a number."
+        },
+        {
+          "raw": "acsc8=acsc(angle7)",
+          "result": "ERROR: Solve3: Cannot parse token 'NaN' as a number.",
+          "error": "Solve3: Cannot parse token 'NaN' as a number."
+        },
+        {
+          "raw": "acsc9=acsc(25 deg)",
+          "result": "ERROR: Solve3: Cannot parse token 'NaN' as a number.",
+          "error": "Solve3: Cannot parse token 'NaN' as a number."
+        },
+        {
+          "raw": "acsc9=acsc(25 deg)",
+          "result": "ERROR: Solve3: Cannot parse token 'NaN' as a number.",
+          "error": "Solve3: Cannot parse token 'NaN' as a number."
+        },
+        {
+          "raw": "acot0=acot(0)",
+          "result": "1.5707963"
+        },
+        {
+          "raw": "acot0=acot(0)",
+          "result": "1.5707963"
+        },
+        {
+          "raw": "acot1=acot(pi/2)",
+          "result": "0.5669115"
+        },
+        {
+          "raw": "acot1=acot(pi/2)",
+          "result": "0.5669115"
+        },
+        {
+          "raw": "acot2=acot(pi/3)",
+          "result": "0.76234753"
+        },
+        {
+          "raw": "acot2=acot(pi/3)",
+          "result": "0.76234753"
+        },
+        {
+          "raw": "acot3=acot(pi)",
+          "result": "0.30816907"
+        },
+        {
+          "raw": "acot3=acot(pi)",
+          "result": "0.30816907"
+        },
+        {
+          "raw": "acot4=acot(angle1)",
+          "result": "1.5707963"
+        },
+        {
+          "raw": "acot4=acot(angle1)",
+          "result": "1.5707963"
+        },
+        {
+          "raw": "acot5=acot(angle2)",
+          "result": "0.5669115"
+        },
+        {
+          "raw": "acot5=acot(angle2)",
+          "result": "0.5669115"
+        },
+        {
+          "raw": "acot6=acot(angle3)",
+          "result": "0.76234753"
+        },
+        {
+          "raw": "acot6=acot(angle3)",
+          "result": "0.76234753"
+        },
+        {
+          "raw": "acot7=acot(angle4)",
+          "result": "0.30816907"
+        },
+        {
+          "raw": "acot7=acot(angle4)",
+          "result": "0.30816907"
+        },
+        {
+          "raw": "acot8=acot(angle7)",
+          "result": "1.1593664"
+        },
+        {
+          "raw": "acot8=acot(angle7)",
+          "result": "1.1593664"
+        },
+        {
+          "raw": "acot9=acot(25 deg)",
+          "result": "1.1593664"
+        },
+        {
+          "raw": "acot9=acot(25 deg)",
+          "result": "1.1593664"
+        },
+        {
+          "raw": "sinv=asec(x1)",
+          "result": "[1.73063, 1.73324, 1.73593, 1.73872, 1.7416, 1.74458, 1.74767, 1.75088, 1.7542, 1.75765, 1.76122, 1.76495, 1.76881, 1.77284, 1.77704, 1.78142, 1.78598, 1.79075, 1.79574, 1.80097, 1.80644, 1.81219, 1.81822, 1.82457] … (1x126)"
+        },
+        {
+          "raw": "sinv=asec(x1)",
+          "result": "[1.73063, 1.73324, 1.73593, 1.73872, 1.7416, 1.74458, 1.74767, 1.75088, 1.7542, 1.75765, 1.76122, 1.76495, 1.76881, 1.77284, 1.77704, 1.78142, 1.78598, 1.79075, 1.79574, 1.80097, 1.80644, 1.81219, 1.81822, 1.82457] … (1x126)"
+        },
+        {
+          "raw": "cosv=acsc( x1)",
+          "result": "[-0.159835, -0.162442, -0.165137, -0.167923, -0.170805, -0.173789, -0.176879, -0.180081, -0.183402, -0.186849, -0.190429, -0.194149, -0.198019, -0.202047, -0.206243, -0.210619, -0.215187, -0.219958, -0.224948, -0.230172, -0.235646, -0.24139, -0.247424, -0.25377] … (1x126)"
+        },
+        {
+          "raw": "cosv=acsc( x1)",
+          "result": "[-0.159835, -0.162442, -0.165137, -0.167923, -0.170805, -0.173789, -0.176879, -0.180081, -0.183402, -0.186849, -0.190429, -0.194149, -0.198019, -0.202047, -0.206243, -0.210619, -0.215187, -0.219958, -0.224948, -0.230172, -0.235646, -0.24139, -0.247424, -0.25377] … (1x126)"
+        },
+        {
+          "raw": "tanv=acot( x1)",
+          "result": "[-0.157831, -0.160341, -0.16293, -0.165604, -0.168367, -0.171222, -0.174175, -0.17723, -0.180393, -0.18367, -0.187067, -0.19059, -0.194247, -0.198044, -0.201992, -0.206097, -0.210371, -0.214822, -0.219463, -0.224305, -0.229363, -0.234649, -0.240179, -0.245972] … (1x126)"
+        },
+        {
+          "raw": "tanv=acot( x1)",
+          "result": "[-0.157831, -0.160341, -0.16293, -0.165604, -0.168367, -0.171222, -0.174175, -0.17723, -0.180393, -0.18367, -0.187067, -0.19059, -0.194247, -0.198044, -0.201992, -0.206097, -0.210371, -0.214822, -0.219463, -0.224305, -0.229363, -0.234649, -0.240179, -0.245972] … (1x126)"
+        }
+      ],
+      "notRun": [
+        "PLOT"
+      ],
+      "functions": [
+        "acot",
+        "asec",
+        "acsc"
+      ],
+      "text": "This worksheet validates the functionality of the basic trigonometric functions of asec, acsc, and acot which are built into the CADWOLF software. The page also provides descriptions of how to use those functions, and validation of the error messages generated when those items are improperly called.\nThis worksheet validates the functionality of the basic trigonometric functions of asec, acsc, and acot which are built into the CADWOLF software. The page also provides descriptions of how to use those functions, and validation of the error messages generated when those items are improperly called.\nAsec, acsc, and acot represent the inverse functions of sec, csc, and cot. This is not the same as 1 divided by those functions, but rather represents changing the result into the number it would represent before the action was performed on it.\nAsec, acsc, and acot represent the inverse functions of sec, csc, and cot. This is not the same as 1 divided by those functions, but rather represents changing the result into the number it would represent before the action was performed on it.\nTrig functions can handle complex numbers and the functions supplied by CADWolf will compute the proper values. If a complex number is defined as z , then the values of asec, acsc, and acot are calculated as follows:\nTrig functions can handle complex numbers and the functions supplied by CADWolf will compute the proper values. If a complex number is defined as z , then the values of asec, acsc, and acot are calculated as follows:\nThis section holds a number of examples showing the usage of the asec, acsc, and acot functions in CADWOLF.\nThis section holds a number of examples showing the usage of the asec, acsc, and acot functions in CADWOLF.\nFor the purposes of this document, trig functions will be plotted and analyzed over values ranging from -2 pi to 2 pi in increments of 0.1. The variables below will be used in some of those calculations on a repeated basis. They are declared here to make the document more readable.\nFor the purposes of this document, trig functions will be plotted and analyzed over values ranging from -2 pi to 2 pi in increments of 0.1. The variables below will be used in some of those calculations on a repeated basis. They are declared here to make the document more readable.\nMost of the time, when the trigonometric functions are invoked, the user intends to solve for a single angle or value. The functions are shown here to be capable of solving numerical values entered by as numbers, entered by variable, and entered in various units. This is done for numbers without units, numbers with units of radians, numbers with units of degrees, numbers with units of cycles, and variables with the same units.\nMost of the time, when the trigonometric functions are invoked, the user intends to solve for a single angle or value. The functions are shown here to be capable of solving numerical values entered by as numbers, entered by variable, and entered in various units. This is done for numbers without units, numbers with units of radians, numbers with units of degrees, numbers with units of cycles, and variables with the same units.\nThe three vectors below are created by running the asec, acsc, and acot commands on the vector &#34;x1&#34; created above which runs from -5 to 5. You can see in the plots what happens in the asec and acsc at -1 and 1. The user must be careful when using the functions on values in this range. The acot function goes to infinity at 0 and the user must show discretion when using values close to 0.\nThe three vectors below are created by running the asec, acsc, and acot commands on the vector &#34;x1&#34; created above which runs from -5 to 5. You can see in the plots what happens in the asec and acsc at -1 and 1. The user must be careful when using the functions on values in this range. The acot function goes to infinity at 0 and the user must show discretion when using values close to 0.\nThe asec, acsc, and acot functions will present an error if they receive units that are not degrees (deg) or radians. When the functions receive degrees or radians, they return a number with no units.\nThe asec, acsc, and acot functions will present an error if they receive units that are not degrees (deg) or radians. When the functions receive degrees or radians, they return a number with no units.\nThe trig functions expect to receive one input. This input can be a single vector or matrix. Failure to enter a number or variable will produce an error, and entering more than one number will also produce an error.\nThe trig functions expect to receive one input. This input can be a single vector or matrix. Failure to enter a number or variable will produce an error, and entering more than one number will also produce an error."
+    },
+    {
+      "file": {
+        "id": 156,
+        "slug": "wei6UWRrsj",
+        "name": "ASin ACos ATan"
+      },
+      "category": "Trigonometric",
+      "blocks": 134,
+      "textChars": 4707,
+      "flags": [
+        "NO_SYNTAX",
+        "NO_NOTES",
+        "EXAMPLE_ERROR(page has blocks the audit does not run)"
+      ],
+      "equations": [
+        {
+          "raw": "x1=[-2*pi:0.1:2*pi]",
+          "result": "[-6.28319, -6.18319, -6.08319, -5.98319, -5.88319, -5.78319, -5.68319, -5.58319, -5.48319, -5.38319, -5.28319, -5.18319, -5.08319, -4.98319, -4.88319, -4.78319, -4.68319, -4.58319, -4.48319, -4.38319, -4.28319, -4.18319, -4.08319, -3.98319] … (1x126)"
+        },
+        {
+          "raw": "x1=[-2*pi:0.1:2*pi]",
+          "result": "[-6.28319, -6.18319, -6.08319, -5.98319, -5.88319, -5.78319, -5.68319, -5.58319, -5.48319, -5.38319, -5.28319, -5.18319, -5.08319, -4.98319, -4.88319, -4.78319, -4.68319, -4.58319, -4.48319, -4.38319, -4.28319, -4.18319, -4.08319, -3.98319] … (1x126)"
+        },
+        {
+          "raw": "x=x1/pi",
+          "result": "[-2, -1.96817, -1.93634, -1.90451, -1.87268, -1.84085, -1.80901, -1.77718, -1.74535, -1.71352, -1.68169, -1.64986, -1.61803, -1.5862, -1.55437, -1.52254, -1.4907, -1.45887, -1.42704, -1.39521, -1.36338, -1.33155, -1.29972, -1.26789] … (1x126)"
+        },
+        {
+          "raw": "x=x1/pi",
+          "result": "[-2, -1.96817, -1.93634, -1.90451, -1.87268, -1.84085, -1.80901, -1.77718, -1.74535, -1.71352, -1.68169, -1.64986, -1.61803, -1.5862, -1.55437, -1.52254, -1.4907, -1.45887, -1.42704, -1.39521, -1.36338, -1.33155, -1.29972, -1.26789] … (1x126)"
+        },
+        {
+          "raw": "angle1=0",
+          "result": "0"
+        },
+        {
+          "raw": "angle1=0",
+          "result": "0"
+        },
+        {
+          "raw": "angle2=pi/2",
+          "result": "1.5707963"
+        },
+        {
+          "raw": "angle2=1/2",
+          "result": "0.5"
+        },
+        {
+          "raw": "angle3=pi/3",
+          "result": "1.0471976"
+        },
+        {
+          "raw": "angle3=1/3",
+          "result": "0.33333333"
+        },
+        {
+          "raw": "angle4=pi",
+          "result": "3.1415927"
+        },
+        {
+          "raw": "angle4=1",
+          "result": "1"
+        },
+        {
+          "raw": "angle5=0deg",
+          "result": "0 rad"
+        },
+        {
+          "raw": "angle5=0deg",
+          "result": "0 rad"
+        },
+        {
+          "raw": "angle6=45 deg",
+          "result": "0.78539816 rad"
+        },
+        {
+          "raw": "angle6=45 deg",
+          "result": "0.78539816 rad"
+        },
+        {
+          "raw": "angle7=25 deg",
+          "result": "0.43633231 rad"
+        },
+        {
+          "raw": "angle7=25 deg",
+          "result": "0.43633231 rad"
+        },
+        {
+          "raw": "angle8=125deg",
+          "result": "2.1816616 rad"
+        },
+        {
+          "raw": "angle8=125deg",
+          "result": "2.1816616 rad"
+        },
+        {
+          "raw": "asin0=asin(0)",
+          "result": "0"
+        },
+        {
+          "raw": "asin0=asin(0)",
+          "result": "0"
+        },
+        {
+          "raw": "asin1=asin(pi/2)",
+          "result": "ERROR: Solve3: Cannot parse token 'NaN' as a number.",
+          "error": "Solve3: Cannot parse token 'NaN' as a number."
+        },
+        {
+          "raw": "asin1= asin(1/2)",
+          "result": "0.52359878"
+        },
+        {
+          "raw": "asin2=asin(pi/3)",
+          "result": "ERROR: Solve3: Cannot parse token 'NaN' as a number.",
+          "error": "Solve3: Cannot parse token 'NaN' as a number."
+        },
+        {
+          "raw": "asin2=asin(1/3)",
+          "result": "0.33983691"
+        },
+        {
+          "raw": "asin3=asin(pi)",
+          "result": "ERROR: Solve3: Cannot parse token 'NaN' as a number.",
+          "error": "Solve3: Cannot parse token 'NaN' as a number."
+        },
+        {
+          "raw": "asin3= asin(0.75)",
+          "result": "0.84806208"
+        },
+        {
+          "raw": "asin4=asin( angle1)",
+          "result": "0"
+        },
+        {
+          "raw": "asin4=asin( angle1)",
+          "result": "0"
+        },
+        {
+          "raw": "asin5=asin( angle2)",
+          "result": "0.52359878"
+        },
+        {
+          "raw": "asin5=asin( angle2)",
+          "result": "0.52359878"
+        },
+        {
+          "raw": "asin6=asin(angle3 )",
+          "result": "0.33983691"
+        },
+        {
+          "raw": "asin6=asin(angle3 )",
+          "result": "0.33983691"
+        },
+        {
+          "raw": "asin7=asin( angle4 )",
+          "result": "1.5707963"
+        },
+        {
+          "raw": "asin7=asin( angle4 )",
+          "result": "1.5707963"
+        },
+        {
+          "raw": "asin8=asin( angle7)",
+          "result": "0.45151845"
+        },
+        {
+          "raw": "asin8=asin( angle7)",
+          "result": "0.45151845"
+        },
+        {
+          "raw": "asin9=asin(25 deg)",
+          "result": "0.45151845"
+        },
+        {
+          "raw": "asin9=asin(25 deg)",
+          "result": "0.45151845"
+        },
+        {
+          "raw": "acos0=acos(0)",
+          "result": "1.5707963"
+        },
+        {
+          "raw": "acos0=acos(0)",
+          "result": "1.5707963"
+        },
+        {
+          "raw": "acos1=acos(pi/2)",
+          "result": "ERROR: Solve3: Cannot parse token 'NaN' as a number.",
+          "error": "Solve3: Cannot parse token 'NaN' as a number."
+        },
+        {
+          "raw": "acos1= acos(1/2)",
+          "result": "1.0471976"
+        },
+        {
+          "raw": "acos2=acos(pi/3)",
+          "result": "ERROR: Solve3: Cannot parse token 'NaN' as a number.",
+          "error": "Solve3: Cannot parse token 'NaN' as a number."
+        },
+        {
+          "raw": "acos2= acos(1/3)",
+          "result": "1.2309594"
+        },
+        {
+          "raw": "acos3=acos(pi)",
+          "result": "ERROR: Solve3: Cannot parse token 'NaN' as a number.",
+          "error": "Solve3: Cannot parse token 'NaN' as a number."
+        },
+        {
+          "raw": "acos3=acos(2/3)",
+          "result": "0.84106867"
+        },
+        {
+          "raw": "acos4=acos(angle1)",
+          "result": "1.5707963"
+        },
+        {
+          "raw": "acos4= acos(angle1)",
+          "result": "1.5707963"
+        },
+        {
+          "raw": "acos5=acos(angle2)",
+          "result": "1.0471976"
+        },
+        {
+          "raw": "acos5= acos(angle2)",
+          "result": "1.0471976"
+        },
+        {
+          "raw": "acos6=acos(angle3)",
+          "result": "1.2309594"
+        },
+        {
+          "raw": "acos6=acos(angle3)",
+          "result": "1.2309594"
+        },
+        {
+          "raw": "acos7=acos(angle4)",
+          "result": "0"
+        },
+        {
+          "raw": "acos7=acos(angle4)",
+          "result": "0"
+        },
+        {
+          "raw": "acos8=acos(angle7)",
+          "result": "1.1192779"
+        },
+        {
+          "raw": "acos8=acos(angle7)",
+          "result": "1.1192779"
+        },
+        {
+          "raw": "acos9=acos(25 deg)",
+          "result": "1.1192779"
+        },
+        {
+          "raw": "acos9=acos(25 deg)",
+          "result": "1.1192779"
+        },
+        {
+          "raw": "atan0=atan(0)",
+          "result": "0"
+        },
+        {
+          "raw": "atan0=atan(0)",
+          "result": "0"
+        },
+        {
+          "raw": "atan1=atan(pi/2)",
+          "result": "1.0038848"
+        },
+        {
+          "raw": "atan1=atan(pi/2)",
+          "result": "1.0038848"
+        },
+        {
+          "raw": "atan2=atan(pi/3)",
+          "result": "ERROR: Format1: 'atan2' is a reserved function name.",
+          "error": "Format1: 'atan2' is a reserved function name."
+        },
+        {
+          "raw": "atan2a=atan(pi/3)",
+          "result": "0.80844879"
+        },
+        {
+          "raw": "atan3=atan(pi)",
+          "result": "1.2626273"
+        },
+        {
+          "raw": "atan3= atan(pi)",
+          "result": "1.2626273"
+        },
+        {
+          "raw": "atan4=atan(angle1)",
+          "result": "0"
+        },
+        {
+          "raw": "atan4=atan(angle1)",
+          "result": "0"
+        },
+        {
+          "raw": "atan5=atan(angle2)",
+          "result": "0.46364761"
+        },
+        {
+          "raw": "atan5=atan(angle2)",
+          "result": "0.46364761"
+        },
+        {
+          "raw": "atan6=atan(angle3)",
+          "result": "0.32175055"
+        },
+        {
+          "raw": "atan6=atan(angle3)",
+          "result": "0.32175055"
+        },
+        {
+          "raw": "atan7=atan(angle4)",
+          "result": "0.78539816"
+        },
+        {
+          "raw": "atan7=atan(angle4)",
+          "result": "0.78539816"
+        },
+        {
+          "raw": "atan8=atan(angle7)",
+          "result": "0.41142993"
+        },
+        {
+          "raw": "atan8=atan(angle7)",
+          "result": "0.41142993"
+        },
+        {
+          "raw": "atan9=atan(25 deg)",
+          "result": "0.41142993"
+        },
+        {
+          "raw": "atan9=atan(25 deg)",
+          "result": "0.41142993"
+        },
+        {
+          "raw": "asinv=asin(x1)",
+          "result": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] … (1x126)"
+        },
+        {
+          "raw": "asinv=asin(x1)",
+          "result": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] … (1x126)"
+        },
+        {
+          "raw": "acosv=acos( x1)",
+          "result": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] … (1x126)"
+        },
+        {
+          "raw": "acosv= acos( x1)",
+          "result": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] … (1x126)"
+        },
+        {
+          "raw": "atanv=atan( x1)",
+          "result": "[-1.41297, -1.41046, -1.40787, -1.40519, -1.40243, -1.39957, -1.39662, -1.39357, -1.3904, -1.38713, -1.38373, -1.38021, -1.37655, -1.37275, -1.3688, -1.3647, -1.36043, -1.35597, -1.35133, -1.34649, -1.34143, -1.33615, -1.33062, -1.32482] … (1x126)"
+        },
+        {
+          "raw": "atanv= atan( x1)",
+          "result": "[-1.41297, -1.41046, -1.40787, -1.40519, -1.40243, -1.39957, -1.39662, -1.39357, -1.3904, -1.38713, -1.38373, -1.38021, -1.37655, -1.37275, -1.3688, -1.3647, -1.36043, -1.35597, -1.35133, -1.34649, -1.34143, -1.33615, -1.33062, -1.32482] … (1x126)"
+        }
+      ],
+      "notRun": [
+        "PLOT"
+      ],
+      "functions": [
+        "asin",
+        "acos",
+        "atan"
+      ],
+      "text": "This worksheet validates the functionality of the trigonometric functions of arcsine, arccosine, and arctangent which are built into the CADWOLF software. The page also provides descriptions of how to use those functions, and validation of the error messages generated when those items are improperly called.\nThis worksheet validates the functionality of the trigonometric functions of arcsine, arccosine, and arctangent which are built into the CADWOLF software. The page also provides descriptions of how to use those functions, and validation of the error messages generated when those items are improperly called.\nThe basic trigonometric functions of arcsine, arccosine, and arctangent are mathematically described as the inverse of sine, cosine, and tangent, respectively.\nThe basic trigonometric functions of arcsine, arccosine, and arctangent are mathematically described as the inverse of sine, cosine, and tangent, respectively.\nTrig functions can handle complex numbers and the functions supplied by CADWolf will compute the proper values. If a complex number is defined as z then the values of asin, acos, and atan are calculated as follows:\nTrig functions can handle complex numbers and the functions supplied by CADWolf will compute the proper values. If a complex number is defined as z then the values of asin, acos, and atan are calculated as follows:\nMost of the time, when the trigonometric functions are invoked, the user intends to solve for a single angle or value. The functions are shown here to be capable of solving numerical values entered by as numbers, entered by variable, and entered in various units. This is done for numbers without units, numbers with units of radians, numbers with units of degrees, numbers with units of cycles, and variables with the same units.\nMost of the time, when the trigonometric functions are invoked, the user intends to solve for a single angle or value. The functions are shown here to be capable of solving numerical values entered by as numbers, entered by variable, and entered in various units. This is done for numbers without units, numbers with units of radians, numbers with units of degrees, numbers with units of cycles, and variables with the same units.\nFor the purposes of this document, trig functions will be plotted and analyzed over values ranging from -2 pi to 2 pi in increments of 0.1. The variables below will be used in some of those calculations on a repeated basis. They are declared here to make the document more readable.\nFor the purposes of this document, trig functions will be plotted and analyzed over values ranging from -2 pi to 2 pi in increments of 0.1. The variables below will be used in some of those calculations on a repeated basis. They are declared here to make the document more readable.\nIf the trig functions are given vectors or matrices, they will calculate the sin, cos, or tan values of each entry in that vector or matrix and return a vector or matrix of the same size. In the equations below, the functions are given the vector created above that goes from -2pi to 2pi and the results are plotted against the vector x. This means that in the plot below, the numbers 1 and 2 represent pi and 2pi. This shows that the vector functionality works and that the functions produce the appropriate values for the given entries.\nIf the trig functions are given vectors or matrices, they will calculate the sin, cos, or tan values of each entry in that vector or matrix and return a vector or matrix of the same size. In the equations below, the functions are given the vector created above that goes from -2pi to 2pi and the results are plotted against the vector x. This means that in the plot below, the numbers 1 and 2 represent pi and 2pi. This shows that the vector functionality works and that the functions produce the appropriate values for the given entries.\nThe asin, acos, and atan functions will present an error if they receive units that are not degrees (deg) or radians. When the functions receive degrees or radians, they return a number with no units.\nThe asin, acos, and atan functions will present an error if they receive units that are not degrees (deg) or radians. When the functions receive degrees or radians, they return a number with no units.\nThe trig functions expect to receive one input. This input can be a single vector or matrix. Failure to enter a number or variable will produce an error, and entering more than one number will also produce an error.\nThe trig functions expect to receive one input. This input can be a single vector or matrix. Failure to enter a number or variable will produce an error, and entering more than one number will also produce an error."
+    },
+    {
+      "file": {
+        "id": 36257,
+        "slug": "epNKmZXbi6",
+        "name": "asinh / acosh / atanh"
+      },
+      "category": "Trigonometric",
+      "blocks": 16,
+      "textChars": 753,
+      "flags": [],
+      "equations": [
+        {
+          "raw": "a = asinh(sinh(2))",
+          "result": "2"
+        },
+        {
+          "raw": "b = acosh(1)",
+          "result": "0"
+        },
+        {
+          "raw": "c = atanh(tanh(0.5))",
+          "result": "0.5"
+        },
+        {
+          "raw": "v = linspace(0, 0.9, 5)",
+          "result": "[0, 0.225, 0.45, 0.675, 0.9] (1x5)"
+        },
+        {
+          "raw": "w = atanh(v)",
+          "result": "[0, 0.228917, 0.4847, 0.819872, 1.47222] (1x5)"
+        }
+      ],
+      "notRun": [],
+      "functions": [
+        "asinh",
+        "acosh",
+        "atanh"
+      ],
+      "text": "The inverse hyperbolic functions are the functional inverses of sinh , cosh , and tanh . All results are in real numbers (natural units, not degrees). asinh(x) = ln(x + √(x²+1)) — defined for all real x acosh(x) = ln(x + √(x²−1)) — defined for x ≥ 1 atanh(x) = ½ ln((1+x)/(1−x)) — defined for |x| 1\nresult = asinh(x) result = acosh(x) result = atanh(x) Function Domain Range asinh(x) all real x (−∞, ∞) acosh(x) x ≥ 1 [0, ∞) atanh(x) |x| 1 (−∞, ∞)\nasinh(sinh(2)) should return 2:\nacosh(1) = 0 (the minimum value of acosh):\natanh(tanh(0.5)) should return 0.5:\nElement-wise over a vector:\nacosh(x) returns NaN for x 1 (out of domain). atanh(x) returns NaN for |x| ≥ 1; at exactly ±1 it would be ±Infinity. All three functions apply element-wise to arrays."
+    },
+    {
+      "file": {
+        "id": 36256,
+        "slug": "b8cybQnE6b",
+        "name": "atan2"
+      },
+      "category": "Trigonometric",
+      "blocks": 15,
+      "textChars": 953,
+      "flags": [],
+      "equations": [
+        {
+          "raw": "a = atan2(1, 1)",
+          "result": "0.78539816"
+        },
+        {
+          "raw": "b = atan2(1, 0)",
+          "result": "1.5707963"
+        },
+        {
+          "raw": "c = atan2(1, -1)",
+          "result": "2.3561945"
+        },
+        {
+          "raw": "cDeg = rad2deg(c)",
+          "result": "135"
+        }
+      ],
+      "notRun": [],
+      "functions": [
+        "atan2"
+      ],
+      "text": "atan2(y, x) returns the angle (in radians) between the positive x-axis and the point (x, y), correctly accounting for the quadrant. The result is in the range (−π, π]. Unlike atan(y/x) , atan2 handles the case where x = 0 and preserves quadrant information when x is negative.\nresult = atan2(y, x) Parameter Description y The y-coordinate (numerator) x The x-coordinate (denominator) Returns the angle in radians in the range (−π, π].\nPoint in the first quadrant (45°):\nPoint on the positive y-axis (90° = π/2):\nPoint in the second quadrant (135° = 3π/4) — atan(y/x) would give −π/4 here, but atan2 gives the correct angle:\nConvert to degrees:\nThe argument order is (y, x) — note y comes first, matching the mathematical convention and most languages. Result range is (−π, π], i.e. −π is excluded but π is included. atan2(0, 0) is implementation-defined (returns 0 in CadWolf). Currently operates on scalars only (does not apply element-wise to arrays)."
+    },
+    {
+      "file": {
+        "id": 36255,
+        "slug": "Tbe0NcTRAZ",
+        "name": "cot / sec / csc"
+      },
+      "category": "Trigonometric",
+      "blocks": 16,
+      "textChars": 844,
+      "flags": [],
+      "equations": [
+        {
+          "raw": "a = cot(pi/4)",
+          "result": "1"
+        },
+        {
+          "raw": "b = sec(0)",
+          "result": "1"
+        },
+        {
+          "raw": "c = csc(pi/2)",
+          "result": "1"
+        },
+        {
+          "raw": "angles = linspace(pi/6, pi/2, 4)",
+          "result": "[0.523599, 0.872665, 1.22173, 1.5708] (1x4)"
+        },
+        {
+          "raw": "cotVals = cot(angles)",
+          "result": "[1.73205, 0.8391, 0.36397, 6.12323e-17] (1x4)"
+        }
+      ],
+      "notRun": [],
+      "functions": [
+        "cot",
+        "sec",
+        "csc"
+      ],
+      "text": "The three reciprocal trigonometric functions extend the basic sin/cos/tan family. All arguments are in radians . cot(x) = cos(x) / sin(x) = 1 / tan(x) — cotangent sec(x) = 1 / cos(x) — secant csc(x) = 1 / sin(x) — cosecant Each function is undefined where its denominator equals zero.\nresult = cot(x) result = sec(x) result = csc(x) All three functions accept a scalar or array and apply element-wise. Arguments must be in radians.\nCotangent of π/4 (should equal 1):\nSecant of 0 (should equal 1):\nCosecant of π/2 (should equal 1):\nElement-wise over a vector:\ncot(x) is undefined when x is a multiple of π (where sin(x) = 0). sec(x) is undefined when x = π/2 + nπ (where cos(x) = 0). csc(x) is undefined when x is a multiple of π (where sin(x) = 0). Near singularities the result approaches ±Infinity. All functions apply element-wise to arrays."
+    },
+    {
+      "file": {
+        "id": 36259,
+        "slug": "cDQIjAHqYN",
+        "name": "deg2rad / rad2deg"
+      },
+      "category": "Trigonometric",
+      "blocks": 16,
+      "textChars": 821,
+      "flags": [],
+      "equations": [
+        {
+          "raw": "a = deg2rad(180)",
+          "result": "3.1415927"
+        },
+        {
+          "raw": "b = rad2deg(pi)",
+          "result": "180"
+        },
+        {
+          "raw": "s = sin(deg2rad(30))",
+          "result": "0.5"
+        },
+        {
+          "raw": "rads = linspace(0, 2*pi, 5)",
+          "result": "[0, 1.5708, 3.14159, 4.71239, 6.28319] (1x5)"
+        },
+        {
+          "raw": "degs = rad2deg(rads)",
+          "result": "[0, 90, 180, 270, 360] (1x5)"
+        }
+      ],
+      "notRun": [],
+      "functions": [
+        "deg2rad",
+        "rad2deg"
+      ],
+      "text": "Two convenience functions for converting between degrees and radians, the two common units for angles. deg2rad(x) — converts degrees to radians: result = x × π / 180 rad2deg(x) — converts radians to degrees: result = x × 180 / π All CadWolf trigonometric functions (sin, cos, tan, …) operate in radians , so use deg2rad when your angles are in degrees.\nresult = deg2rad(x) result = rad2deg(x) Both accept a scalar or array and apply element-wise.\nConvert 180° to radians (should equal π ≈ 3.14159):\nConvert π radians to degrees (should equal 180):\nCompute sin(30°) using deg2rad:\nConvert a vector of angles in radians to degrees:\nThe conversion factor is exact: 1 radian = 180/π degrees. Both functions apply element-wise to vectors and matrices. The constant pi is available as a built-in — you do not need to define it."
+    },
+    {
+      "file": {
+        "id": 170,
+        "slug": "CXePhOIjOm",
+        "name": "sech acsch acoth"
+      },
+      "category": "Trigonometric",
+      "blocks": 134,
+      "textChars": 5215,
+      "flags": [
+        "NO_SYNTAX",
+        "NO_NOTES",
+        "EXAMPLE_ERROR(page has blocks the audit does not run)"
+      ],
+      "equations": [
+        {
+          "raw": "x1=[-2*pi:0.1:2*pi]",
+          "result": "[-6.28319, -6.18319, -6.08319, -5.98319, -5.88319, -5.78319, -5.68319, -5.58319, -5.48319, -5.38319, -5.28319, -5.18319, -5.08319, -4.98319, -4.88319, -4.78319, -4.68319, -4.58319, -4.48319, -4.38319, -4.28319, -4.18319, -4.08319, -3.98319] … (1x126)"
+        },
+        {
+          "raw": "x1=[-2*pi:0.1:2*pi]",
+          "result": "[-6.28319, -6.18319, -6.08319, -5.98319, -5.88319, -5.78319, -5.68319, -5.58319, -5.48319, -5.38319, -5.28319, -5.18319, -5.08319, -4.98319, -4.88319, -4.78319, -4.68319, -4.58319, -4.48319, -4.38319, -4.28319, -4.18319, -4.08319, -3.98319] … (1x126)"
+        },
+        {
+          "raw": "x=x1/pi",
+          "result": "[-2, -1.96817, -1.93634, -1.90451, -1.87268, -1.84085, -1.80901, -1.77718, -1.74535, -1.71352, -1.68169, -1.64986, -1.61803, -1.5862, -1.55437, -1.52254, -1.4907, -1.45887, -1.42704, -1.39521, -1.36338, -1.33155, -1.29972, -1.26789] … (1x126)"
+        },
+        {
+          "raw": "x=x1/pi",
+          "result": "[-2, -1.96817, -1.93634, -1.90451, -1.87268, -1.84085, -1.80901, -1.77718, -1.74535, -1.71352, -1.68169, -1.64986, -1.61803, -1.5862, -1.55437, -1.52254, -1.4907, -1.45887, -1.42704, -1.39521, -1.36338, -1.33155, -1.29972, -1.26789] … (1x126)"
+        },
+        {
+          "raw": "angle1=0",
+          "result": "0"
+        },
+        {
+          "raw": "angle1=0",
+          "result": "0"
+        },
+        {
+          "raw": "angle2=pi/2",
+          "result": "1.5707963"
+        },
+        {
+          "raw": "angle2=pi/2",
+          "result": "1.5707963"
+        },
+        {
+          "raw": "angle3=pi/3",
+          "result": "1.0471976"
+        },
+        {
+          "raw": "angle3=pi/3",
+          "result": "1.0471976"
+        },
+        {
+          "raw": "angle4=pi",
+          "result": "3.1415927"
+        },
+        {
+          "raw": "angle4=pi",
+          "result": "3.1415927"
+        },
+        {
+          "raw": "angle5=0deg",
+          "result": "0 rad"
+        },
+        {
+          "raw": "angle5=0deg",
+          "result": "0 rad"
+        },
+        {
+          "raw": "angle6=45 deg",
+          "result": "0.78539816 rad"
+        },
+        {
+          "raw": "angle6=45 deg",
+          "result": "0.78539816 rad"
+        },
+        {
+          "raw": "angle7=25 deg",
+          "result": "0.43633231 rad"
+        },
+        {
+          "raw": "angle7=25 deg",
+          "result": "0.43633231 rad"
+        },
+        {
+          "raw": "angle8=125deg",
+          "result": "2.1816616 rad"
+        },
+        {
+          "raw": "angle8=125deg",
+          "result": "2.1816616 rad"
+        },
+        {
+          "raw": "asech0=asech(0)",
+          "result": "Infinity"
+        },
+        {
+          "raw": "asech0=asech(0)",
+          "result": "Infinity"
+        },
+        {
+          "raw": "asech1=asech(pi/2)",
+          "result": "ERROR: Solve3: Cannot parse token 'NaN' as a number.",
+          "error": "Solve3: Cannot parse token 'NaN' as a number."
+        },
+        {
+          "raw": "asech1=asech(pi/2)",
+          "result": "ERROR: Solve3: Cannot parse token 'NaN' as a number.",
+          "error": "Solve3: Cannot parse token 'NaN' as a number."
+        },
+        {
+          "raw": "sin2=asech(pi/3)",
+          "result": "ERROR: Solve3: Cannot parse token 'NaN' as a number.",
+          "error": "Solve3: Cannot parse token 'NaN' as a number."
+        },
+        {
+          "raw": "sin2=asech(pi/3)",
+          "result": "ERROR: Solve3: Cannot parse token 'NaN' as a number.",
+          "error": "Solve3: Cannot parse token 'NaN' as a number."
+        },
+        {
+          "raw": "asech3=asech(pi)",
+          "result": "ERROR: Solve3: Cannot parse token 'NaN' as a number.",
+          "error": "Solve3: Cannot parse token 'NaN' as a number."
+        },
+        {
+          "raw": "asech3=asech(pi)",
+          "result": "ERROR: Solve3: Cannot parse token 'NaN' as a number.",
+          "error": "Solve3: Cannot parse token 'NaN' as a number."
+        },
+        {
+          "raw": "asech4=asech( angle1)",
+          "result": "Infinity"
+        },
+        {
+          "raw": "asech4=asech( angle1)",
+          "result": "Infinity"
+        },
+        {
+          "raw": "asech5=asech( angle2)",
+          "result": "ERROR: Solve3: Cannot parse token 'NaN' as a number.",
+          "error": "Solve3: Cannot parse token 'NaN' as a number."
+        },
+        {
+          "raw": "asech5=asech( angle2)",
+          "result": "ERROR: Solve3: Cannot parse token 'NaN' as a number.",
+          "error": "Solve3: Cannot parse token 'NaN' as a number."
+        },
+        {
+          "raw": "asech6=asech(angle3 )",
+          "result": "ERROR: Solve3: Cannot parse token 'NaN' as a number.",
+          "error": "Solve3: Cannot parse token 'NaN' as a number."
+        },
+        {
+          "raw": "asech6=asech(angle3 )",
+          "result": "ERROR: Solve3: Cannot parse token 'NaN' as a number.",
+          "error": "Solve3: Cannot parse token 'NaN' as a number."
+        },
+        {
+          "raw": "asech7=asech( angle4 )",
+          "result": "ERROR: Solve3: Cannot parse token 'NaN' as a number.",
+          "error": "Solve3: Cannot parse token 'NaN' as a number."
+        },
+        {
+          "raw": "asech7=asech( angle4 )",
+          "result": "ERROR: Solve3: Cannot parse token 'NaN' as a number.",
+          "error": "Solve3: Cannot parse token 'NaN' as a number."
+        },
+        {
+          "raw": "asech8=asech( angle7)",
+          "result": "1.4710922"
+        },
+        {
+          "raw": "asech8=asech( angle7)",
+          "result": "1.4710922"
+        },
+        {
+          "raw": "asech9=asech(25 deg)",
+          "result": "1.4710922"
+        },
+        {
+          "raw": "asech9=asech(25 deg)",
+          "result": "1.4710922"
+        },
+        {
+          "raw": "acsch0=acsch(0)",
+          "result": "Infinity"
+        },
+        {
+          "raw": "acsch0=acsch(0)",
+          "result": "Infinity"
+        },
+        {
+          "raw": "acsch1=acsch(pi/2)",
+          "result": "0.59997148"
+        },
+        {
+          "raw": "acsch1=acsch(pi/2)",
+          "result": "0.59997148"
+        },
+        {
+          "raw": "acsch2=acsch(pi/3)",
+          "result": "0.8491423"
+        },
+        {
+          "raw": "acsch2=acsch(pi/3)",
+          "result": "0.8491423"
+        },
+        {
+          "raw": "acsch3=acsch(pi)",
+          "result": "0.31316588"
+        },
+        {
+          "raw": "acsch3=acsch(pi)",
+          "result": "0.31316588"
+        },
+        {
+          "raw": "acsch4=acsch(angle1)",
+          "result": "Infinity"
+        },
+        {
+          "raw": "acsch4=acsch(angle1)",
+          "result": "Infinity"
+        },
+        {
+          "raw": "acsch5=acsch(angle2)",
+          "result": "0.59997148"
+        },
+        {
+          "raw": "acsch5=acsch(angle2)",
+          "result": "0.59997148"
+        },
+        {
+          "raw": "acsch6=acsch(angle3)",
+          "result": "0.8491423"
+        },
+        {
+          "raw": "acsch6=acsch(angle3)",
+          "result": "0.8491423"
+        },
+        {
+          "raw": "acsch7=acsch(angle4)",
+          "result": "0.31316588"
+        },
+        {
+          "raw": "acsch7=acsch(angle4)",
+          "result": "0.31316588"
+        },
+        {
+          "raw": "acsch8=acsch(angle7)",
+          "result": "1.5670165"
+        },
+        {
+          "raw": "acsch8=acsch(angle7)",
+          "result": "1.5670165"
+        },
+        {
+          "raw": "acsch9=acsch(25 deg)",
+          "result": "1.5670165"
+        },
+        {
+          "raw": "acsch9=acsch(25 deg)",
+          "result": "1.5670165"
+        },
+        {
+          "raw": "acoth0=acoth(0)",
+          "result": "ERROR: Solve3: Cannot parse token 'NaN' as a number.",
+          "error": "Solve3: Cannot parse token 'NaN' as a number."
+        },
+        {
+          "raw": "acoth0=acoth(0)",
+          "result": "ERROR: Solve3: Cannot parse token 'NaN' as a number.",
+          "error": "Solve3: Cannot parse token 'NaN' as a number."
+        },
+        {
+          "raw": "acoth1=acoth(pi/2)",
+          "result": "0.75246927"
+        },
+        {
+          "raw": "acoth1=acoth(pi/2)",
+          "result": "0.75246927"
+        },
+        {
+          "raw": "acoth2=acoth(pi/3)",
+          "result": "1.8849425"
+        },
+        {
+          "raw": "acoth2=acoth(pi/3)",
+          "result": "1.8849425"
+        },
+        {
+          "raw": "acoth3=acoth(pi)",
+          "result": "0.32976531"
+        },
+        {
+          "raw": "acoth3=acoth(pi)",
+          "result": "0.32976531"
+        },
+        {
+          "raw": "acoth4=acoth(angle1)",
+          "result": "ERROR: Solve3: Cannot parse token 'NaN' as a number.",
+          "error": "Solve3: Cannot parse token 'NaN' as a number."
+        },
+        {
+          "raw": "acoth4=acoth(angle1)",
+          "result": "ERROR: Solve3: Cannot parse token 'NaN' as a number.",
+          "error": "Solve3: Cannot parse token 'NaN' as a number."
+        },
+        {
+          "raw": "acoth5=acoth(angle2)",
+          "result": "0.75246927"
+        },
+        {
+          "raw": "acoth5=acoth(angle2)",
+          "result": "0.75246927"
+        },
+        {
+          "raw": "acoth6=acoth(angle3)",
+          "result": "1.8849425"
+        },
+        {
+          "raw": "acoth6=acoth(angle3)",
+          "result": "1.8849425"
+        },
+        {
+          "raw": "acoth7=acoth(angle4)",
+          "result": "0.32976531"
+        },
+        {
+          "raw": "acoth7=acoth(angle4)",
+          "result": "0.32976531"
+        },
+        {
+          "raw": "acoth8=acoth(angle7)",
+          "result": "ERROR: Solve3: Cannot parse token 'NaN' as a number.",
+          "error": "Solve3: Cannot parse token 'NaN' as a number."
+        },
+        {
+          "raw": "acoth8=acoth(angle7)",
+          "result": "ERROR: Solve3: Cannot parse token 'NaN' as a number.",
+          "error": "Solve3: Cannot parse token 'NaN' as a number."
+        },
+        {
+          "raw": "acoth9=acoth(25 deg)",
+          "result": "ERROR: Solve3: Cannot parse token 'NaN' as a number.",
+          "error": "Solve3: Cannot parse token 'NaN' as a number."
+        },
+        {
+          "raw": "acoth9=acoth(25 deg)",
+          "result": "ERROR: Solve3: Cannot parse token 'NaN' as a number.",
+          "error": "Solve3: Cannot parse token 'NaN' as a number."
+        },
+        {
+          "raw": "asinv=asech(x1)",
+          "result": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] … (1x126)"
+        },
+        {
+          "raw": "asinv=asech(x1)",
+          "result": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] … (1x126)"
+        },
+        {
+          "raw": "acosv=acsch( x1)",
+          "result": "[-0.158491, -0.161032, -0.163656, -0.166367, -0.169168, -0.172065, -0.175062, -0.178165, -0.18138, -0.184711, -0.188167, -0.191754, -0.19548, -0.199352, -0.203379, -0.207572, -0.21194, -0.216494, -0.221246, -0.22621, -0.2314, -0.236832, -0.242522, -0.24849] … (1x126)"
+        },
+        {
+          "raw": "acosv=acsch( x1)",
+          "result": "[-0.158491, -0.161032, -0.163656, -0.166367, -0.169168, -0.172065, -0.175062, -0.178165, -0.18138, -0.184711, -0.188167, -0.191754, -0.19548, -0.199352, -0.203379, -0.207572, -0.21194, -0.216494, -0.221246, -0.22621, -0.2314, -0.236832, -0.242522, -0.24849] … (1x126)"
+        },
+        {
+          "raw": "acotv=acoth( x1)",
+          "result": "[-0.16052, -0.163162, -0.165893, -0.168718, -0.171642, -0.17467, -0.177808, -0.181062, -0.184439, -0.187946, -0.19159, -0.19538, -0.199326, -0.203436, -0.207721, -0.212194, -0.216867, -0.221754, -0.226869, -0.232231, -0.237858, -0.243769, -0.249987, -0.256539] … (1x126)"
+        },
+        {
+          "raw": "acotv=acoth( x1)",
+          "result": "[-0.16052, -0.163162, -0.165893, -0.168718, -0.171642, -0.17467, -0.177808, -0.181062, -0.184439, -0.187946, -0.19159, -0.19538, -0.199326, -0.203436, -0.207721, -0.212194, -0.216867, -0.221754, -0.226869, -0.232231, -0.237858, -0.243769, -0.249987, -0.256539] … (1x126)"
+        }
+      ],
+      "notRun": [
+        "PLOT"
+      ],
+      "functions": [
+        "acoth",
+        "asech",
+        "acsch"
+      ],
+      "text": "This worksheet validates the functionality of the basic trigonometric functions of asech, acsch, and acoth which are built into the CADWOLF software. The page also provides descriptions of how to use those functions, and validation of the error messages.\nThis worksheet validates the functionality of the basic trigonometric functions of asech, acsch, and acoth which are built into the CADWOLF software. The page also provides descriptions of how to use those functions, and validation of the error messages.\nTrig functions can handle complex numbers and the functions supplied by CADWOLF will compute the proper values. If a complex number is defined as z, the values of asech, acsch, and acoth are calculated as follows:\nTrig functions can handle complex numbers and the functions supplied by CADWOLF will compute the proper values. If a complex number is defined as z, the values of asech, acsch, and acoth are calculated as follows:\nThis section holds a number of examples showing the usage of the sin, cos, and tan functions in CADWOLF.\nThis section holds a number of examples showing the usage of the sin, cos, and tan functions in CADWOLF.\nFor the purposes of this document, trig functions will be plotted and analyzed over values ranging from -2 pi to 2 pi in increments of 0.1. The variables below will be used in some of those calculations on a repeated basis. They are declared here to make the document more readable.\nFor the purposes of this document, trig functions will be plotted and analyzed over values ranging from -2 pi to 2 pi in increments of 0.1. The variables below will be used in some of those calculations on a repeated basis. They are declared here to make the document more readable.\nMost of the time, when the trigonometric functions are invoked, the user intends to solve for a single angle or value. The functions are shown here to be capable of solving numerical values entered by as numbers, entered by variable, and entered in various units. This is done for numbers without units, numbers with units of radians, numbers with units of degrees, numbers with units of cycles, and variables with the same units.\nMost of the time, when the trigonometric functions are invoked, the user intends to solve for a single angle or value. The functions are shown here to be capable of solving numerical values entered by as numbers, entered by variable, and entered in various units. This is done for numbers without units, numbers with units of radians, numbers with units of degrees, numbers with units of cycles, and variables with the same units.\nIf the trig functions are given vectors or matrices, they will calculate the appropriate values of each entry in that vector or matrix and return a vector or matrix of the same size. In the equations below, the functions are given the vector created above that goes from -2pi to 2pi and the results are plotted against the vector x. This means that in the plot below, the numbers 1 and 2 represent pi and 2pi. This shows that the vector functionality works and that the functions produce the appropriate values for the given entries. Note that the plots of these functions shows two things about the asech and acoth functions. The asech function is not defined outside of -1 and 1, and will return a 0 outside of those values. The acoth function is defined outside of -1 and 1 and will produce unreliable results within those ranges. The user must take care when using those functions within those ranges.\nIf the trig functions are given vectors or matrices, they will calculate the appropriate values of each entry in that vector or matrix and return a vector or matrix of the same size. In the equations below, the functions are given the vector created above that goes from -2pi to 2pi and the results are plotted against the vector x. This means that in the plot below, the numbers 1 and 2 represent pi and 2pi. This shows that the vector functionality works and that the functions produce the appropriate values for the given entries. Note that the plots of these functions shows two things about the asech and acoth functions. The asech function is not defined outside of -1 and 1, and will return a 0 outside of those values. The acoth function is defined outside of -1 and 1 and will produce unreliable results within those ranges. The user must take care when using those functions within those ranges.\nThe sin, cos, and tan functions will present an error if they receive units that are not degrees (deg) or radians. When the functions receive degrees or radians, they return a number with no units.\nThe sin, cos, and tan functions will present an error if they receive units that are not degrees (deg) or radians. When the functions receive degrees or radians, they return a number with no units.\nThe trig functions expect to receive one input. This input can be a single vector or matrix. Failure to enter a number or variable will produce an error, and entering more than one number will also produce an error.\nThe trig functions expect to receive one input. This input can be a single vector or matrix. Failure to enter a number or variable will produce an error, and entering more than one number will also produce an error."
+    },
+    {
+      "file": {
+        "id": 36258,
+        "slug": "h6mEhwOckG",
+        "name": "sinc"
+      },
+      "category": "Trigonometric",
+      "blocks": 16,
+      "textChars": 775,
+      "flags": [],
+      "equations": [
+        {
+          "raw": "a = sinc(0)",
+          "result": "1"
+        },
+        {
+          "raw": "b = sinc(1)",
+          "result": "3.8981718e-17"
+        },
+        {
+          "raw": "c = sinc(0.5)",
+          "result": "0.63661977"
+        },
+        {
+          "raw": "x = linspace(-3, 3, 200)",
+          "result": "[-3, -2.96985, -2.9397, -2.90955, -2.8794, -2.84925, -2.8191, -2.78894, -2.75879, -2.72864, -2.69849, -2.66834, -2.63819, -2.60804, -2.57789, -2.54774, -2.51759, -2.48744, -2.45729, -2.42714, -2.39698, -2.36683, -2.33668, -2.30653] … (1x200)"
+        },
+        {
+          "raw": "y = sinc(x)",
+          "result": "[3.89817e-17, 0.0101371, 0.0203903, 0.0306714, 0.0408899, 0.0509541, 0.060772, 0.0702514, 0.0793012, 0.0878322, 0.0957577, 0.102994, 0.109462, 0.115086, 0.119799, 0.123536, 0.126242, 0.127867, 0.128373, 0.127725, 0.125902, 0.122889, 0.118683, 0.113288] … (1x200)"
+        }
+      ],
+      "notRun": [],
+      "functions": [
+        "sinc"
+      ],
+      "text": "sinc(x) computes the normalized sinc function: sin(πx) / (πx), with the special case sinc(0) = 1. The sinc function appears frequently in signal processing, interpolation, and Fourier analysis.\nresult = sinc(x) Accepts a scalar or array. The argument x is dimensionless (not in radians) — the π factor is built in.\nsinc(0) = 1 (the limit as x → 0):\nsinc(1) = sin(π)/π = 0 (first zero crossing):\nsinc(0.5) = sin(π/2)/(π/2) = 2/π ≈ 0.6366:\nPlot the sinc function from −3 to 3:\nCadWolf uses the normalized sinc: sinc(x) = sin(πx)/(πx). Some references define sinc(x) = sin(x)/x (unnormalized) — these differ by a factor of π in the argument. The zeros occur at all nonzero integers: x = ±1, ±2, ±3, … sinc(0) = 1 by convention (L'Hôpital's rule). Applies element-wise to arrays."
+    },
+    {
+      "file": {
+        "id": 140,
+        "slug": "WjbGRvnJZJ",
+        "name": "Sin Cos Tan"
+      },
+      "category": "Trigonometric",
+      "blocks": 136,
+      "textChars": 5999,
+      "flags": [
+        "NO_SYNTAX",
+        "NO_NOTES"
+      ],
+      "equations": [
+        {
+          "raw": "x1=[-2*pi:0.1:2*pi]",
+          "result": "[-6.28319, -6.18319, -6.08319, -5.98319, -5.88319, -5.78319, -5.68319, -5.58319, -5.48319, -5.38319, -5.28319, -5.18319, -5.08319, -4.98319, -4.88319, -4.78319, -4.68319, -4.58319, -4.48319, -4.38319, -4.28319, -4.18319, -4.08319, -3.98319] … (1x126)"
+        },
+        {
+          "raw": "x1=[-2*pi:0.1:2*pi]",
+          "result": "[-6.28319, -6.18319, -6.08319, -5.98319, -5.88319, -5.78319, -5.68319, -5.58319, -5.48319, -5.38319, -5.28319, -5.18319, -5.08319, -4.98319, -4.88319, -4.78319, -4.68319, -4.58319, -4.48319, -4.38319, -4.28319, -4.18319, -4.08319, -3.98319] … (1x126)"
+        },
+        {
+          "raw": "x=x1/pi",
+          "result": "[-2, -1.96817, -1.93634, -1.90451, -1.87268, -1.84085, -1.80901, -1.77718, -1.74535, -1.71352, -1.68169, -1.64986, -1.61803, -1.5862, -1.55437, -1.52254, -1.4907, -1.45887, -1.42704, -1.39521, -1.36338, -1.33155, -1.29972, -1.26789] … (1x126)"
+        },
+        {
+          "raw": "x=x1/pi",
+          "result": "[-2, -1.96817, -1.93634, -1.90451, -1.87268, -1.84085, -1.80901, -1.77718, -1.74535, -1.71352, -1.68169, -1.64986, -1.61803, -1.5862, -1.55437, -1.52254, -1.4907, -1.45887, -1.42704, -1.39521, -1.36338, -1.33155, -1.29972, -1.26789] … (1x126)"
+        },
+        {
+          "raw": "angle1=0",
+          "result": "0"
+        },
+        {
+          "raw": "angle1=0",
+          "result": "0"
+        },
+        {
+          "raw": "angle2=pi/2",
+          "result": "1.5707963"
+        },
+        {
+          "raw": "angle2=pi/2",
+          "result": "1.5707963"
+        },
+        {
+          "raw": "angle3=pi/3",
+          "result": "1.0471976"
+        },
+        {
+          "raw": "angle3=pi/3",
+          "result": "1.0471976"
+        },
+        {
+          "raw": "angle4=pi",
+          "result": "3.1415927"
+        },
+        {
+          "raw": "angle4=pi",
+          "result": "3.1415927"
+        },
+        {
+          "raw": "angle5=0deg",
+          "result": "0 rad"
+        },
+        {
+          "raw": "angle5=0deg",
+          "result": "0 rad"
+        },
+        {
+          "raw": "angle6=45 deg",
+          "result": "0.78539816 rad"
+        },
+        {
+          "raw": "angle6=45 deg",
+          "result": "0.78539816 rad"
+        },
+        {
+          "raw": "angle7=25 deg",
+          "result": "0.43633231 rad"
+        },
+        {
+          "raw": "angle7=25 deg",
+          "result": "0.43633231 rad"
+        },
+        {
+          "raw": "angle8=125deg",
+          "result": "2.1816616 rad"
+        },
+        {
+          "raw": "angle8=125deg",
+          "result": "2.1816616 rad"
+        },
+        {
+          "raw": "sin0= sin(0)",
+          "result": "0"
+        },
+        {
+          "raw": "sin0=sin(0)",
+          "result": "0"
+        },
+        {
+          "raw": "sin1= sin(pi/2)",
+          "result": "1"
+        },
+        {
+          "raw": "sin1=sin(pi/2)",
+          "result": "1"
+        },
+        {
+          "raw": "sin2= sin(pi/3)",
+          "result": "0.8660254"
+        },
+        {
+          "raw": "sin2=sin(pi/3)",
+          "result": "0.8660254"
+        },
+        {
+          "raw": "sin3=sin(pi)",
+          "result": "1.2246468e-16"
+        },
+        {
+          "raw": "sin3=sin(pi)",
+          "result": "1.2246468e-16"
+        },
+        {
+          "raw": "sin4=sin( 0.5+0.5i)",
+          "result": "0.47942554"
+        },
+        {
+          "raw": "sin4=sin( angle1)",
+          "result": "0"
+        },
+        {
+          "raw": "sin5=sin( angle2)",
+          "result": "1"
+        },
+        {
+          "raw": "sin5=sin( angle2)",
+          "result": "1"
+        },
+        {
+          "raw": "sin6=sin(angle3 )",
+          "result": "0.8660254"
+        },
+        {
+          "raw": "sin6=sin(angle3 )",
+          "result": "0.8660254"
+        },
+        {
+          "raw": "sin7=sin( angle4 )",
+          "result": "1.2246468e-16"
+        },
+        {
+          "raw": "sin7=sin( angle4 )",
+          "result": "1.2246468e-16"
+        },
+        {
+          "raw": "sin8=sin( angle7)",
+          "result": "0.42261826"
+        },
+        {
+          "raw": "sin8=sin( angle7)",
+          "result": "0.42261826"
+        },
+        {
+          "raw": "sin9=sin(25 deg)",
+          "result": "0.42261826"
+        },
+        {
+          "raw": "sin9=sin(25 deg)",
+          "result": "0.42261826"
+        },
+        {
+          "raw": "cos0= cos(0)",
+          "result": "1"
+        },
+        {
+          "raw": "cos0=cos(0)",
+          "result": "1"
+        },
+        {
+          "raw": "cos1= cos(pi/2)",
+          "result": "6.123234e-17"
+        },
+        {
+          "raw": "cos1=cos(pi/2)",
+          "result": "6.123234e-17"
+        },
+        {
+          "raw": "cos2= cos(pi/3)",
+          "result": "0.5"
+        },
+        {
+          "raw": "cos2=cos(pi/3)",
+          "result": "0.5"
+        },
+        {
+          "raw": "cos3=cos(pi)",
+          "result": "-1"
+        },
+        {
+          "raw": "cos3=cos(pi)",
+          "result": "-1"
+        },
+        {
+          "raw": "cos4=cos(angle1)",
+          "result": "1"
+        },
+        {
+          "raw": "cos4=cos(angle1)",
+          "result": "1"
+        },
+        {
+          "raw": "cos5=cos(angle2)",
+          "result": "6.123234e-17"
+        },
+        {
+          "raw": "cos5=cos(angle2)",
+          "result": "6.123234e-17"
+        },
+        {
+          "raw": "cos6=cos(angle3)",
+          "result": "0.5"
+        },
+        {
+          "raw": "cos6=cos(angle3)",
+          "result": "0.5"
+        },
+        {
+          "raw": "cos7=cos(angle4)",
+          "result": "-1"
+        },
+        {
+          "raw": "cos7=cos(angle4)",
+          "result": "-1"
+        },
+        {
+          "raw": "cos8=cos(angle7)",
+          "result": "0.90630779"
+        },
+        {
+          "raw": "cos8=cos(angle7)",
+          "result": "0.90630779"
+        },
+        {
+          "raw": "cos9=cos(25 deg)",
+          "result": "0.90630779"
+        },
+        {
+          "raw": "cos9=cos(25 deg)",
+          "result": "0.90630779"
+        },
+        {
+          "raw": "tan0= tan(0)",
+          "result": "0"
+        },
+        {
+          "raw": "tan0=tan(0)",
+          "result": "0"
+        },
+        {
+          "raw": "tan1= tan(pi/2)",
+          "result": "16331239000000000"
+        },
+        {
+          "raw": "tan1=tan(pi/2)",
+          "result": "16331239000000000"
+        },
+        {
+          "raw": "tan2= tan(pi/3)",
+          "result": "1.7320508"
+        },
+        {
+          "raw": "tan2=tan(pi/3)",
+          "result": "1.7320508"
+        },
+        {
+          "raw": "tan3=tan(pi)",
+          "result": "-1.2246468e-16"
+        },
+        {
+          "raw": "tan3=tan(pi)",
+          "result": "-1.2246468e-16"
+        },
+        {
+          "raw": "tan4=tan(angle1)",
+          "result": "0"
+        },
+        {
+          "raw": "tan4=tan(angle1)",
+          "result": "0"
+        },
+        {
+          "raw": "tan5=tan(angle2)",
+          "result": "16331239000000000"
+        },
+        {
+          "raw": "tan5=tan(angle2)",
+          "result": "16331239000000000"
+        },
+        {
+          "raw": "tan6=tan(angle3)",
+          "result": "1.7320508"
+        },
+        {
+          "raw": "tan6=tan(angle3)",
+          "result": "1.7320508"
+        },
+        {
+          "raw": "tan7=tan(angle4)",
+          "result": "-1.2246468e-16"
+        },
+        {
+          "raw": "tan7=tan(angle4)",
+          "result": "-1.2246468e-16"
+        },
+        {
+          "raw": "tan8=tan(angle7)",
+          "result": "0.46630766"
+        },
+        {
+          "raw": "tan8=tan(angle7)",
+          "result": "0.46630766"
+        },
+        {
+          "raw": "tan9=tan(25 deg)",
+          "result": "0.46630766"
+        },
+        {
+          "raw": "tan9=tan(25 deg)",
+          "result": "0.46630766"
+        },
+        {
+          "raw": "sinv= sin(x1)",
+          "result": "[2.44929e-16, 0.0998334, 0.198669, 0.29552, 0.389418, 0.479426, 0.564642, 0.644218, 0.717356, 0.783327, 0.841471, 0.891207, 0.932039, 0.963558, 0.98545, 0.997495, 0.999574, 0.991665, 0.973848, 0.9463, 0.909297, 0.863209, 0.808496, 0.745705] … (1x126)"
+        },
+        {
+          "raw": "sinv=sin(x1)",
+          "result": "[2.44929e-16, 0.0998334, 0.198669, 0.29552, 0.389418, 0.479426, 0.564642, 0.644218, 0.717356, 0.783327, 0.841471, 0.891207, 0.932039, 0.963558, 0.98545, 0.997495, 0.999574, 0.991665, 0.973848, 0.9463, 0.909297, 0.863209, 0.808496, 0.745705] … (1x126)"
+        },
+        {
+          "raw": "cosv= cos( x1)",
+          "result": "[1, 0.995004, 0.980067, 0.955336, 0.921061, 0.877583, 0.825336, 0.764842, 0.696707, 0.62161, 0.540302, 0.453596, 0.362358, 0.267499, 0.169967, 0.0707372, -0.0291995, -0.128844, -0.227202, -0.32329, -0.416147, -0.504846, -0.588501, -0.666276] … (1x126)"
+        },
+        {
+          "raw": "cosv=cos( x1)",
+          "result": "[1, 0.995004, 0.980067, 0.955336, 0.921061, 0.877583, 0.825336, 0.764842, 0.696707, 0.62161, 0.540302, 0.453596, 0.362358, 0.267499, 0.169967, 0.0707372, -0.0291995, -0.128844, -0.227202, -0.32329, -0.416147, -0.504846, -0.588501, -0.666276] … (1x126)"
+        },
+        {
+          "raw": "tanv= tan( x1)",
+          "result": "[2.44929e-16, 0.100335, 0.20271, 0.309336, 0.422793, 0.546302, 0.684137, 0.842288, 1.02964, 1.26016, 1.55741, 1.96476, 2.57215, 3.6021, 5.79788, 14.1014, -34.2325, -7.6966, -4.28626, -2.9271, -2.18504, -1.70985, -1.37382, -1.11921] … (1x126)"
+        },
+        {
+          "raw": "tanv=tan( x1)",
+          "result": "[2.44929e-16, 0.100335, 0.20271, 0.309336, 0.422793, 0.546302, 0.684137, 0.842288, 1.02964, 1.26016, 1.55741, 1.96476, 2.57215, 3.6021, 5.79788, 14.1014, -34.2325, -7.6966, -4.28626, -2.9271, -2.18504, -1.70985, -1.37382, -1.11921] … (1x126)"
+        }
+      ],
+      "notRun": [
+        "PLOT"
+      ],
+      "functions": [
+        "sin",
+        "cos",
+        "tan"
+      ],
+      "text": "This worksheet validates the functionality of the basic trigonometric functions of sine, cosine, and tangent which are built into the CADWOLF software. The page also provides descriptions of how to use those functions, and validation of the error messages generated when those items are improperly called.\nThis worksheet validates the functionality of the basic trigonometric functions of sine, cosine, and tangent which are built into the CADWOLF software. The page also provides descriptions of how to use those functions, and validation of the error messages generated when those items are improperly called.\nThe basic trigonometric functions of sine, cosine, and tangent are mathematically described in the context of a right triangle: for the specified angle. The sine is the length of the side that is opposite that angle divided by the length of the longest side of the triangle (the hypotenuse). The cosine is the length of the side that is adjacent to that angle divided by the length of the hypotenuse. The tangent is the length of the side that is opposite to the angle divided by the length of the side adjacent to the angle. The sine, cosine, and tangent are typically referred to using the phrases &#34;sin,&#34; &#34;cos,&#34; and &#34;tan.&#34;\nThe basic trigonometric functions of sine, cosine, and tangent are mathematically described in the context of a right triangle: for the specified angle. The sine is the length of the side that is opposite that angle divided by the length of the longest side of the triangle (the hypotenuse). The cosine is the length of the side that is adjacent to that angle divided by the length of the hypotenuse. The tangent is the length of the side that is opposite to the angle divided by the length of the side adjacent to the angle. The sine, cosine, and tangent are typically referred to using the phrases &#34;sin,&#34; &#34;cos,&#34; and &#34;tan.&#34;\nThe built in CADWOLF functions can handle complex numbers and will compute the proper values. If a complex number is defined as a + bi where a is the real portion of the number and b is the imaginary portion, then the values of sin, cos, and tan are calculated as follows:\nThe built in CADWOLF functions can handle complex numbers and will compute the proper values. If a complex number is defined as a + bi where a is the real portion of the number and b is the imaginary portion, then the values of sin, cos, and tan are calculated as follows:\nThis section holds a number of examples showing the usage of the sin, cos, and tan functions in CADWOLF.\nThis section holds a number of examples showing the usage of the sin, cos, and tan functions in CADWOLF.\nFor the purposes of this document, trig functions will be plotted and analyzed over values ranging from -2 pi to 2 pi in increments of 0.1. The variables below will be used in some of those calculations on a repeated basis. They are declared here to make the document more readable.\nFor the purposes of this document, trig functions will be plotted and analyzed over values ranging from -2 pi to 2 pi in increments of 0.1. The variables below will be used in some of those calculations on a repeated basis. They are declared here to make the document more readable.\nMost of the time, when the trigonometric functions are invoked, the user intends to solve for a single angle or value. The functions are shown here to be capable of solving numerical values entered by as numbers, entered by variable, and entered in various units. This is done for numbers without units, numbers with units of radians, numbers with units of degrees, numbers with units of cycles, and variables with the same units.\nMost of the time, when the trigonometric functions are invoked, the user intends to solve for a single angle or value. The functions are shown here to be capable of solving numerical values entered by as numbers, entered by variable, and entered in various units. This is done for numbers without units, numbers with units of radians, numbers with units of degrees, numbers with units of cycles, and variables with the same units.\nIf the trig functions are given vectors or matrices, they will calculate the sin, cos, or tan values of each entry in that vector or matrix and return a vector or matrix of the same size. In the equations below, the functions are given the vector created above that goes from -2pi to 2pi and the results are plotted against the vector x. This means that in the plot below, the numbers 1 and 2 represent pi and 2pi. This shows that the vector functionality works and that the functions produce the appropriate values for the given entries.\nIf the trig functions are given vectors or matrices, they will calculate the sin, cos, or tan values of each entry in that vector or matrix and return a vector or matrix of the same size. In the equations below, the functions are given the vector created above that goes from -2pi to 2pi and the results are plotted against the vector x. This means that in the plot below, the numbers 1 and 2 represent pi and 2pi. This shows that the vector functionality works and that the functions produce the appropriate values for the given entries.\nThe sin, cos, and tan functions will present an error if they receive units that are not degrees (deg) or radians. When the functions receive degrees or radians, they return a number with no units.\nThe sin, cos, and tan functions will present an error if they receive units that are not degrees (deg) or radians. When the functions receive degrees or radians, they return a number with no units.\nThe trig functions expect to receive one input. This input can be a single vector or matrix. Failure to enter a number or variable will produce an error, and entering more than one number will also produce an error.\nThe trig functions expect to receive one input. This input can be a single vector or matrix. Failure to enter a number or variable will produce an error, and entering more than one number will also produce an error."
+    },
+    {
+      "file": {
+        "id": 167,
+        "slug": "sZhCoMsf0k",
+        "name": "Sinh Cosh Tanh"
+      },
+      "category": "Trigonometric",
+      "blocks": 136,
+      "textChars": 5579,
+      "flags": [
+        "NO_SYNTAX",
+        "NO_NOTES"
+      ],
+      "equations": [
+        {
+          "raw": "x1=[-4:0.1:4]",
+          "result": "[-4, -3.9, -3.8, -3.7, -3.6, -3.5, -3.4, -3.3, -3.2, -3.1, -3, -2.9, -2.8, -2.7, -2.6, -2.5, -2.4, -2.3, -2.2, -2.1, -2, -1.9, -1.8, -1.7] … (1x81)"
+        },
+        {
+          "raw": "x1=[-4:0.1:4]",
+          "result": "[-4, -3.9, -3.8, -3.7, -3.6, -3.5, -3.4, -3.3, -3.2, -3.1, -3, -2.9, -2.8, -2.7, -2.6, -2.5, -2.4, -2.3, -2.2, -2.1, -2, -1.9, -1.8, -1.7] … (1x81)"
+        },
+        {
+          "raw": "x=x1/pi",
+          "result": "[-1.27324, -1.24141, -1.20958, -1.17775, -1.14592, -1.11408, -1.08225, -1.05042, -1.01859, -0.986761, -0.95493, -0.923099, -0.891268, -0.859437, -0.827606, -0.795775, -0.763944, -0.732113, -0.700282, -0.668451, -0.63662, -0.604789, -0.572958, -0.541127] … (1x81)"
+        },
+        {
+          "raw": "x=x1/pi",
+          "result": "[-1.27324, -1.24141, -1.20958, -1.17775, -1.14592, -1.11408, -1.08225, -1.05042, -1.01859, -0.986761, -0.95493, -0.923099, -0.891268, -0.859437, -0.827606, -0.795775, -0.763944, -0.732113, -0.700282, -0.668451, -0.63662, -0.604789, -0.572958, -0.541127] … (1x81)"
+        },
+        {
+          "raw": "angle1=0",
+          "result": "0"
+        },
+        {
+          "raw": "angle1=0",
+          "result": "0"
+        },
+        {
+          "raw": "angle2=pi/2",
+          "result": "1.5707963"
+        },
+        {
+          "raw": "angle2=pi/2",
+          "result": "1.5707963"
+        },
+        {
+          "raw": "angle3=pi/3",
+          "result": "1.0471976"
+        },
+        {
+          "raw": "angle3=pi/3",
+          "result": "1.0471976"
+        },
+        {
+          "raw": "angle4=pi",
+          "result": "3.1415927"
+        },
+        {
+          "raw": "angle4=pi",
+          "result": "3.1415927"
+        },
+        {
+          "raw": "angle5=0deg",
+          "result": "0 rad"
+        },
+        {
+          "raw": "angle5=0deg",
+          "result": "0 rad"
+        },
+        {
+          "raw": "angle6=45 deg",
+          "result": "0.78539816 rad"
+        },
+        {
+          "raw": "angle6=45 deg",
+          "result": "0.78539816 rad"
+        },
+        {
+          "raw": "angle7=25 deg",
+          "result": "0.43633231 rad"
+        },
+        {
+          "raw": "angle7=25 deg",
+          "result": "0.43633231 rad"
+        },
+        {
+          "raw": "angle8=125deg",
+          "result": "2.1816616 rad"
+        },
+        {
+          "raw": "angle8=125deg",
+          "result": "2.1816616 rad"
+        },
+        {
+          "raw": "sinh0=sinh(0)",
+          "result": "0"
+        },
+        {
+          "raw": "sinh0=sinh(0)",
+          "result": "0"
+        },
+        {
+          "raw": "sinh1=sinh(pi/2)",
+          "result": "2.3012989"
+        },
+        {
+          "raw": "sinh1=sinh(pi/2)",
+          "result": "2.3012989"
+        },
+        {
+          "raw": "sinh2=sinh(pi/3)",
+          "result": "1.2493671"
+        },
+        {
+          "raw": "sinh2=sinh(pi/3)",
+          "result": "1.2493671"
+        },
+        {
+          "raw": "sinh3=sinh(pi)",
+          "result": "11.548739"
+        },
+        {
+          "raw": "sinh3=sinh(pi)",
+          "result": "11.548739"
+        },
+        {
+          "raw": "sinh4=sinh( angle1)",
+          "result": "0"
+        },
+        {
+          "raw": "sinh4=sinh( angle1)",
+          "result": "0"
+        },
+        {
+          "raw": "sinh5=sinh( angle2)",
+          "result": "2.3012989"
+        },
+        {
+          "raw": "sinh5=sinh( angle2)",
+          "result": "2.3012989"
+        },
+        {
+          "raw": "sinh6=sinh(angle3 )",
+          "result": "1.2493671"
+        },
+        {
+          "raw": "sinh6=sinh(angle3 )",
+          "result": "1.2493671"
+        },
+        {
+          "raw": "sinh7=sinh( angle4 )",
+          "result": "11.548739"
+        },
+        {
+          "raw": "sinh7=sinh( angle4 )",
+          "result": "11.548739"
+        },
+        {
+          "raw": "sinh8=sinh( angle7)",
+          "result": "0.45030996"
+        },
+        {
+          "raw": "sinh8=sinh( angle7)",
+          "result": "0.45030996"
+        },
+        {
+          "raw": "sinh9=sinh(25 deg)",
+          "result": "0.45030996"
+        },
+        {
+          "raw": "sinh9=sinh(25 deg)",
+          "result": "0.45030996"
+        },
+        {
+          "raw": "cosh0=cosh(0)",
+          "result": "1"
+        },
+        {
+          "raw": "cosh0=cosh(0)",
+          "result": "1"
+        },
+        {
+          "raw": "cosh1=cosh(pi/2)",
+          "result": "2.5091785"
+        },
+        {
+          "raw": "cosh1=cosh(pi/2)",
+          "result": "2.5091785"
+        },
+        {
+          "raw": "cosh2=cosh(pi/3)",
+          "result": "1.6002869"
+        },
+        {
+          "raw": "cosh2=cosh(pi/3)",
+          "result": "1.6002869"
+        },
+        {
+          "raw": "cosh3=cosh(pi)",
+          "result": "11.591953"
+        },
+        {
+          "raw": "cosh3=cosh(pi)",
+          "result": "11.591953"
+        },
+        {
+          "raw": "cosh4=cosh(angle1)",
+          "result": "1"
+        },
+        {
+          "raw": "cosh4=cosh(angle1)",
+          "result": "1"
+        },
+        {
+          "raw": "cosh5=cosh(angle2)",
+          "result": "2.5091785"
+        },
+        {
+          "raw": "cosh5=cosh(angle2)",
+          "result": "2.5091785"
+        },
+        {
+          "raw": "cosh6=cosh(angle3)",
+          "result": "1.6002869"
+        },
+        {
+          "raw": "cosh6=cosh(angle3)",
+          "result": "1.6002869"
+        },
+        {
+          "raw": "cosh7=cosh(angle4)",
+          "result": "11.591953"
+        },
+        {
+          "raw": "cosh7=cosh(angle4)",
+          "result": "11.591953"
+        },
+        {
+          "raw": "cosh8=cosh(angle7)",
+          "result": "1.0967128"
+        },
+        {
+          "raw": "cosh8=cosh(angle7)",
+          "result": "1.0967128"
+        },
+        {
+          "raw": "cosh9=cosh(25 deg)",
+          "result": "1.0967128"
+        },
+        {
+          "raw": "cosh9=cosh(25 deg)",
+          "result": "1.0967128"
+        },
+        {
+          "raw": "tanh0=tanh(0)",
+          "result": "0"
+        },
+        {
+          "raw": "tanh0=tanh(0)",
+          "result": "0"
+        },
+        {
+          "raw": "tanh1=tanh(pi/2)",
+          "result": "0.91715234"
+        },
+        {
+          "raw": "tanh1=tanh(pi/2)",
+          "result": "0.91715234"
+        },
+        {
+          "raw": "tanh2=tanh(pi/3)",
+          "result": "0.78071444"
+        },
+        {
+          "raw": "tanh2=tanh(pi/3)",
+          "result": "0.78071444"
+        },
+        {
+          "raw": "tanh3=tanh(pi)",
+          "result": "0.99627208"
+        },
+        {
+          "raw": "tanh3=tanh(pi)",
+          "result": "0.99627208"
+        },
+        {
+          "raw": "tanh4=tanh(angle1)",
+          "result": "0"
+        },
+        {
+          "raw": "tanh4=tanh(angle1)",
+          "result": "0"
+        },
+        {
+          "raw": "tanh5=tanh(angle2)",
+          "result": "0.91715234"
+        },
+        {
+          "raw": "tanh5=tanh(angle2)",
+          "result": "0.91715234"
+        },
+        {
+          "raw": "tanh6=tanh(angle3)",
+          "result": "0.78071444"
+        },
+        {
+          "raw": "tanh6=tanh(angle3)",
+          "result": "0.78071444"
+        },
+        {
+          "raw": "tanh7=tanh(angle4)",
+          "result": "0.99627208"
+        },
+        {
+          "raw": "tanh7=tanh(angle4)",
+          "result": "0.99627208"
+        },
+        {
+          "raw": "tanh8=tanh(angle7)",
+          "result": "0.4105997"
+        },
+        {
+          "raw": "tanh8=tanh(angle7)",
+          "result": "0.4105997"
+        },
+        {
+          "raw": "tanh9=tanh(25 deg)",
+          "result": "0.4105997"
+        },
+        {
+          "raw": "tanh9=tanh(25 deg)",
+          "result": "0.4105997"
+        },
+        {
+          "raw": "sinhv=sinh(x1)",
+          "result": "[-27.2899, -24.6911, -22.3394, -20.2113, -18.2855, -16.5426, -14.9654, -13.5379, -12.2459, -11.0765, -10.0179, -9.05956, -8.19192, -7.40626, -6.69473, -6.0502, -5.46623, -4.93696, -4.45711, -4.02186, -3.62686, -3.26816, -2.94217, -2.64563] … (1x81)"
+        },
+        {
+          "raw": "sinhv=sinh(x1)",
+          "result": "[-27.2899, -24.6911, -22.3394, -20.2113, -18.2855, -16.5426, -14.9654, -13.5379, -12.2459, -11.0765, -10.0179, -9.05956, -8.19192, -7.40626, -6.69473, -6.0502, -5.46623, -4.93696, -4.45711, -4.02186, -3.62686, -3.26816, -2.94217, -2.64563] … (1x81)"
+        },
+        {
+          "raw": "coshv=cosh( x1)",
+          "result": "[27.3082, 24.7113, 22.3618, 20.236, 18.3128, 16.5728, 14.9987, 13.5748, 12.2866, 11.1215, 10.0677, 9.11458, 8.25273, 7.47347, 6.76901, 6.13229, 5.55695, 5.03722, 4.56791, 4.14431, 3.7622, 3.41773, 3.10747, 2.82832] … (1x81)"
+        },
+        {
+          "raw": "coshv=cosh( x1)",
+          "result": "[27.3082, 24.7113, 22.3618, 20.236, 18.3128, 16.5728, 14.9987, 13.5748, 12.2866, 11.1215, 10.0677, 9.11458, 8.25273, 7.47347, 6.76901, 6.13229, 5.55695, 5.03722, 4.56791, 4.14431, 3.7622, 3.41773, 3.10747, 2.82832] … (1x81)"
+        },
+        {
+          "raw": "tanhv=tanh( x1)",
+          "result": "[-0.999329, -0.999181, -0.999, -0.998778, -0.998508, -0.998178, -0.997775, -0.997283, -0.996682, -0.995949, -0.995055, -0.993963, -0.992632, -0.991007, -0.989027, -0.986614, -0.983675, -0.980096, -0.975743, -0.970452, -0.964028, -0.956237, -0.946806, -0.935409] … (1x81)"
+        },
+        {
+          "raw": "tanhv=tanh( x1)",
+          "result": "[-0.999329, -0.999181, -0.999, -0.998778, -0.998508, -0.998178, -0.997775, -0.997283, -0.996682, -0.995949, -0.995055, -0.993963, -0.992632, -0.991007, -0.989027, -0.986614, -0.983675, -0.980096, -0.975743, -0.970452, -0.964028, -0.956237, -0.946806, -0.935409] … (1x81)"
+        }
+      ],
+      "notRun": [
+        "PLOT"
+      ],
+      "functions": [
+        "sinh",
+        "cosh",
+        "tanh"
+      ],
+      "text": "This worksheet validates the functionality of the basic trigonometric functions of hyperbolic sine, hyperbolic cosine, and hyperbolic tangent which are built into the CADWOLF software. The page also provides descriptions of how to use those functions, and validation of the error messages.\nThis worksheet validates the functionality of the basic trigonometric functions of hyperbolic sine, hyperbolic cosine, and hyperbolic tangent which are built into the CADWOLF software. The page also provides descriptions of how to use those functions, and validation of the error messages.\nWhile the sin, cos, and tan functions create a circle around the center point, as noted in wikipedia the hyperbolic functions address the hyperbolic sector. The hyperbolic functions take real values for a real argument called a hyperbolic angle. The size of a hyperbolic angle is the area of its hyperbolic sector. The hyperbolic functions may be defined in terms of the legs of a right triangle covering this sector. In this way, the hyperbolic functions are defined as follows:\nWhile the sin, cos, and tan functions create a circle around the center point, as noted in wikipedia the hyperbolic functions address the hyperbolic sector. The hyperbolic functions take real values for a real argument called a hyperbolic angle. The size of a hyperbolic angle is the area of its hyperbolic sector. The hyperbolic functions may be defined in terms of the legs of a right triangle covering this sector. In this way, the hyperbolic functions are defined as follows:\nJust like sin, cos, and tan, the hyperbolic functions in CADWOLF can take complex numbers as input and will output complex numbers. When complex numbers are given as input, the answers are calculated as follows:\nJust like sin, cos, and tan, the hyperbolic functions in CADWOLF can take complex numbers as input and will output complex numbers. When complex numbers are given as input, the answers are calculated as follows:\nThis section holds a number of examples showing the usage of the sin, cos, and tan functions in CADWOLF.\nThis section holds a number of examples showing the usage of the sin, cos, and tan functions in CADWOLF.\nFor the purposes of this document, trig functions will be plotted and analyzed over values ranging from -2 pi to 2 pi in increments of 0.1. The variables below will be used in some of those calculations on a repeated basis. They are declared here to make the document more readable.\nFor the purposes of this document, trig functions will be plotted and analyzed over values ranging from -2 pi to 2 pi in increments of 0.1. The variables below will be used in some of those calculations on a repeated basis. They are declared here to make the document more readable.\nMost of the time, when the trigonometric functions are invoked, the user intends to solve for a single angle or value. The functions are shown here to be capable of solving numerical values entered by as numbers, entered by variable, and entered in various units. This is done for numbers without units, numbers with units of radians, numbers with units of degrees, numbers with units of cycles, and variables with the same units.\nMost of the time, when the trigonometric functions are invoked, the user intends to solve for a single angle or value. The functions are shown here to be capable of solving numerical values entered by as numbers, entered by variable, and entered in various units. This is done for numbers without units, numbers with units of radians, numbers with units of degrees, numbers with units of cycles, and variables with the same units.\nIf the trig functions are given vectors or matrices, they will calculate the hyperbolic sin, hyperbolic cos, or hyperbolic tan values of each entry in that vector or matrix and return a vector or matrix of the same size. In the equations below, the functions are given the vector created above that goes from -2pi to 2pi and the results are plotted against the vector x. This means that in the plot below, the numbers 1 and 2 represent pi and 2pi. This shows that the vector functionality works and that the functions produce the appropriate values for the given entries.\nIf the trig functions are given vectors or matrices, they will calculate the hyperbolic sin, hyperbolic cos, or hyperbolic tan values of each entry in that vector or matrix and return a vector or matrix of the same size. In the equations below, the functions are given the vector created above that goes from -2pi to 2pi and the results are plotted against the vector x. This means that in the plot below, the numbers 1 and 2 represent pi and 2pi. This shows that the vector functionality works and that the functions produce the appropriate values for the given entries.\nThe sinh, cosh, and tanh functions will present an error if they receive units that are not degrees (deg) or radians. When the functions receive degrees or radians, they return a number with no units.\nThe sinh, cosh, and tanh functions will present an error if they receive units that are not degrees (deg) or radians. When the functions receive degrees or radians, they return a number with no units.\nThe trig functions expect to receive one input. This input can be a single vector or matrix. Failure to enter a number or variable will produce an error, and entering more than one number will also produce an error.\nThe trig functions expect to receive one input. This input can be a single vector or matrix. Failure to enter a number or variable will produce an error, and entering more than one number will also produce an error."
+    }
+  ],
+  "functionFindings": [
+    {
+      "names": [
+        "sin"
+      ],
+      "problems": [
+        "NO_SYNTAX(Sin Cos Tan)",
+        "NO_NOTES(Sin Cos Tan)"
+      ],
+      "pages": [
+        "Sin Cos Tan"
+      ]
+    },
+    {
+      "names": [
+        "cos"
+      ],
+      "problems": [
+        "NO_SYNTAX(Sin Cos Tan)",
+        "NO_NOTES(Sin Cos Tan)"
+      ],
+      "pages": [
+        "Sin Cos Tan"
+      ]
+    },
+    {
+      "names": [
+        "tan"
+      ],
+      "problems": [
+        "NO_SYNTAX(Sin Cos Tan)",
+        "NO_NOTES(Sin Cos Tan)"
+      ],
+      "pages": [
+        "Sin Cos Tan"
+      ]
+    },
+    {
+      "names": [
+        "asin"
+      ],
+      "problems": [
+        "NO_SYNTAX(ASin ACos ATan)",
+        "NO_NOTES(ASin ACos ATan)",
+        "EXAMPLE_ERROR(page has blocks the audit does not run)(ASin ACos ATan)"
+      ],
+      "pages": [
+        "ASin ACos ATan"
+      ]
+    },
+    {
+      "names": [
+        "acos"
+      ],
+      "problems": [
+        "NO_SYNTAX(ASin ACos ATan)",
+        "NO_NOTES(ASin ACos ATan)",
+        "EXAMPLE_ERROR(page has blocks the audit does not run)(ASin ACos ATan)"
+      ],
+      "pages": [
+        "ASin ACos ATan"
+      ]
+    },
+    {
+      "names": [
+        "atan"
+      ],
+      "problems": [
+        "NO_SYNTAX(ASin ACos ATan)",
+        "NO_NOTES(ASin ACos ATan)",
+        "EXAMPLE_ERROR(page has blocks the audit does not run)(ASin ACos ATan)"
+      ],
+      "pages": [
+        "ASin ACos ATan"
+      ]
+    },
+    {
+      "names": [
+        "atan2"
+      ],
+      "problems": [],
+      "pages": [
+        "atan2"
+      ]
+    },
+    {
+      "names": [
+        "sinh"
+      ],
+      "problems": [
+        "NO_SYNTAX(Sinh Cosh Tanh)",
+        "NO_NOTES(Sinh Cosh Tanh)"
+      ],
+      "pages": [
+        "Sinh Cosh Tanh"
+      ]
+    },
+    {
+      "names": [
+        "cosh"
+      ],
+      "problems": [
+        "NO_SYNTAX(Sinh Cosh Tanh)",
+        "NO_NOTES(Sinh Cosh Tanh)"
+      ],
+      "pages": [
+        "Sinh Cosh Tanh"
+      ]
+    },
+    {
+      "names": [
+        "tanh"
+      ],
+      "problems": [
+        "NO_SYNTAX(Sinh Cosh Tanh)",
+        "NO_NOTES(Sinh Cosh Tanh)"
+      ],
+      "pages": [
+        "Sinh Cosh Tanh"
+      ]
+    },
+    {
+      "names": [
+        "asinh"
+      ],
+      "problems": [],
+      "pages": [
+        "asinh / acosh / atanh"
+      ]
+    },
+    {
+      "names": [
+        "acosh"
+      ],
+      "problems": [],
+      "pages": [
+        "asinh / acosh / atanh"
+      ]
+    },
+    {
+      "names": [
+        "atanh"
+      ],
+      "problems": [],
+      "pages": [
+        "asinh / acosh / atanh"
+      ]
+    },
+    {
+      "names": [
+        "sec"
+      ],
+      "problems": [],
+      "pages": [
+        "cot / sec / csc"
+      ]
+    },
+    {
+      "names": [
+        "csc"
+      ],
+      "problems": [],
+      "pages": [
+        "cot / sec / csc"
+      ]
+    },
+    {
+      "names": [
+        "cot"
+      ],
+      "problems": [],
+      "pages": [
+        "cot / sec / csc"
+      ]
+    },
+    {
+      "names": [
+        "asec"
+      ],
+      "problems": [
+        "NO_SYNTAX(asec acsc acot)",
+        "NO_NOTES(asec acsc acot)",
+        "EXAMPLE_ERROR(page has blocks the audit does not run)(asec acsc acot)"
+      ],
+      "pages": [
+        "asec acsc acot"
+      ]
+    },
+    {
+      "names": [
+        "acsc"
+      ],
+      "problems": [
+        "NO_SYNTAX(asec acsc acot)",
+        "NO_NOTES(asec acsc acot)",
+        "EXAMPLE_ERROR(page has blocks the audit does not run)(asec acsc acot)"
+      ],
+      "pages": [
+        "asec acsc acot"
+      ]
+    },
+    {
+      "names": [
+        "acot"
+      ],
+      "problems": [
+        "NO_SYNTAX(asec acsc acot)",
+        "NO_NOTES(asec acsc acot)",
+        "EXAMPLE_ERROR(page has blocks the audit does not run)(asec acsc acot)"
+      ],
+      "pages": [
+        "asec acsc acot"
+      ]
+    },
+    {
+      "names": [
+        "asech"
+      ],
+      "problems": [
+        "NO_SYNTAX(sech acsch acoth)",
+        "NO_NOTES(sech acsch acoth)",
+        "EXAMPLE_ERROR(page has blocks the audit does not run)(sech acsch acoth)"
+      ],
+      "pages": [
+        "sech acsch acoth"
+      ]
+    },
+    {
+      "names": [
+        "acsch"
+      ],
+      "problems": [
+        "NO_SYNTAX(sech acsch acoth)",
+        "NO_NOTES(sech acsch acoth)",
+        "EXAMPLE_ERROR(page has blocks the audit does not run)(sech acsch acoth)"
+      ],
+      "pages": [
+        "sech acsch acoth"
+      ]
+    },
+    {
+      "names": [
+        "acoth"
+      ],
+      "problems": [
+        "NO_SYNTAX(sech acsch acoth)",
+        "NO_NOTES(sech acsch acoth)",
+        "EXAMPLE_ERROR(page has blocks the audit does not run)(sech acsch acoth)"
+      ],
+      "pages": [
+        "sech acsch acoth"
+      ]
+    },
+    {
+      "names": [
+        "ln"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "log10"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "log2"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "log"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "root"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "power"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "abs"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "floor"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "ceil"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "round"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "max"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "min"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "maxu"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "minu"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "maxind"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "minind"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "sign"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "deg2rad"
+      ],
+      "problems": [],
+      "pages": [
+        "deg2rad / rad2deg"
+      ]
+    },
+    {
+      "names": [
+        "rad2deg"
+      ],
+      "problems": [],
+      "pages": [
+        "deg2rad / rad2deg"
+      ]
+    },
+    {
+      "names": [
+        "exp"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "sqrt"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "trunc"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "mod"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "hypot"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "isnan"
+      ],
+      "problems": [
+        "NO_ROW_ON_FUNCTIONS_PAGE"
+      ],
+      "pages": []
+    },
+    {
+      "names": [
+        "isinf"
+      ],
+      "problems": [
+        "NO_ROW_ON_FUNCTIONS_PAGE"
+      ],
+      "pages": []
+    },
+    {
+      "names": [
+        "factorial"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "nchoosek"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "gcd"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "lcm"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "cbrt"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "log1p"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "expm1"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "mean"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "sum"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "median"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "mode"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "range"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "stdev"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "variance"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "cv"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "percentile"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "quantile"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "cumsum"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "diff"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "skewness"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "kurtosis"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "corr"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "cov"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "prod"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "cumprod"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "cummax"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "cummin"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "polyfit"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "powerfit"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "logfit"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "expfit"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "histogram"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "transpose"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "size"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "creatematrix",
+        "create-matrix"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "identity"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "norm"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "csnorm"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "rsnorm"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "trace"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "conj"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "dotmult"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "dotdiv"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "dot"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "cross"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "threshold"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "iscolumn"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "isrow"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "ismatrix"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "numel",
+        "num-el"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "length"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "fliplr"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "flipud"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "diag"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "zeros"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "ones"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "full"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "reshape"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "repmat"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "triu"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "tril"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "matur"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "matll"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "kron"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "cholesky"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "ludecomp"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "inverselu"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "gausse"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "squash"
+      ],
+      "problems": [
+        "NO_ROW_ON_FUNCTIONS_PAGE"
+      ],
+      "pages": []
+    },
+    {
+      "names": [
+        "det"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "matpow"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "solve"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "eig"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "svd"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "pinv"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "lstsq"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "rank"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "expm"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "qr"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "cond"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "null-space",
+        "nullspace"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "orth"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "tcdf"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "tinv"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "chi2cdf"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "chi2inv"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "fcdf"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "finv"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "binocdf"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "binopdf"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "poisscdf"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "expcdf"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "randn"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "integrate"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "derivative"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "derivativeun"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "trapz"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "cumtrapz"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "gradient"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "newtoncotes",
+        "newton-cotes"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "incsearch"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "bisect"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "falsepos"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "secant"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "ode4"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "fft"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "fourier"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "conv"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "append"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "rand"
+      ],
+      "problems": [
+        "SLUG_HAS_WHITESPACE(\"tWqiQegq-9 \")"
+      ],
+      "pages": []
+    },
+    {
+      "names": [
+        "randmat",
+        "rand-mat"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "numinds",
+        "num-inds"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "intvec"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "row2mat"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "col2mat"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "linspace"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "arange"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "logspace"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "sort"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "unique"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "any"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "all"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "clip"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "argsort"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "nonzero"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "meshgrid"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "flatten"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "roll"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "repeat"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "where"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "count-nonzero",
+        "countnonzero"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "searchsorted"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "real"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "imag"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "rotate"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "parsedate"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "isposdef"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "interpolate"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "ifelse"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "firstpos",
+        "first-pos"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "erf"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "erfc"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "gamma"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "lgamma"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "normcdf"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "norminv"
+      ],
+      "problems": [],
+      "pages": []
+    },
+    {
+      "names": [
+        "sinc"
+      ],
+      "problems": [],
+      "pages": [
+        "sinc"
+      ]
+    },
+    {
+      "names": [
+        "spline"
+      ],
+      "problems": [],
+      "pages": []
+    }
+  ],
+  "unlinkedPages": [
+    "Data and Arrays / Append (5DUGfuEf3X)",
+    "Data and Arrays / firstPos (ld4yZqDVoh)",
+    "Data and Arrays / IntVec (BC9ZumWMJ6)",
+    "Data and Arrays / numinds (Fys341Ovf8)",
+    "Data and Arrays / rand randMat (yEcQLfDj54)",
+    "Basic Math / round (Cb12Ox1fCv)"
+  ]
+}

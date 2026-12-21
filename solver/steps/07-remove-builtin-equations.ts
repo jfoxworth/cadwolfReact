@@ -1,8 +1,16 @@
 import type { SolveContext, StepFn, Matrix, UnitBaseArray } from "../types";
 import { BUILTIN_FUNCTIONS } from "../functions/index";
-import { encodeMatrix } from "./matrix-utils";
+import { encodeMatrix, cMatMul } from "./matrix-utils";
+import { applyComplex, COMPLEX_FNS, complexDet, complexDft, c as cx } from "../functions/complex-math";
+import { applyComplexLinalg, COMPLEX_LINALG_FNS } from "../functions/complex-linalg";
+import { applyComplexStats, COMPLEX_STATS_FNS } from "../functions/complex-stats";
+import { applyComplexSpecial, COMPLEX_SPECIAL_FNS } from "../functions/complex-special";
+import { secantComplexImpl, ode4ComplexImpl, derivativeComplex, derivativeunComplex } from "../functions/numerical/complex-numerical";
+import { ComplexValueError } from "../functions/numerical/eval-with";
+import { unitOfResult, UNIT_RULES, hasUnit as ruleHasUnit, type ArgInfo } from "./unit-rules";
 import { bisectImpl } from "../functions/numerical/bisect";
 import { secantImpl } from "../functions/numerical/secant";
+import { nsolveImpl } from "../functions/numerical/nsolve";
 import { falsePosImpl } from "../functions/numerical/false-pos";
 import { incSearchImpl } from "../functions/numerical/inc-search";
 import { ode4Impl } from "../functions/numerical/ode4";
@@ -62,7 +70,9 @@ function parseFunctionToken(tok: string): { name: string; rawArgs: string[] } | 
 
 // Arguments that are not values: the function evaluates them itself, many times, or reads
 // them as a name. They are not pre-evaluated strictly.
-function isExpressionArg(name: string, idx: number): boolean {
+function isExpressionArg(name: string, idx: number, argc = 0): boolean {
+  // nsolve(eq1..eqn, x1, g1, ..., xn, gn): the equations and the unknown names are read, not evaluated; the guesses are values.
+  if (name === "nsolve") { const n = Math.floor(argc / 3); return idx < n || (idx >= n && (idx - n) % 2 === 0); }
   if (["bisect", "secant", "falsepos", "incsearch"].includes(name)) return idx === 0;
   if (name === "ode4") return idx === 2;
   if (name === "floor" || name === "ceil") return idx === 1;
@@ -71,6 +81,62 @@ function isExpressionArg(name: string, idx: number): boolean {
 }
 
 const hasUnit = (b?: number[]) => !!b && b.some((v) => v !== 0);
+
+// Functions that are linear in their input: for complex values, the same function applied to the
+// imaginary parts gives the imaginary part of the result.
+const LINEAR_FNS = new Set(["sum", "mean", "cumsum", "diff", "trace"]);
+
+// ── Complex arguments ───────────────────────────────────────────────────────────
+// How each built-in function treats an argument with an imaginary part:
+//   COMPLEX_FNS (functions/complex-math.ts)  complex version, e.g. abs(3+4i) = 5, ln, exp, sin, power, prod
+//   LINEAR_FNS                               the same function on the real and the imaginary parts
+//   PER_PART_FNS / STRUCTURAL_FNS            the same function on the real and the imaginary parts; only the
+//                                            first argument is split, the others (sizes, counts) stay as they are
+//   BILINEAR_FNS                             f(a, b) = f(ar, br) − f(ai, bi) + i·(f(ar, bi) + f(ai, br))
+//   ORDERED_FNS                              error: complex numbers cannot be ordered
+//   everything else                          error, unless it is listed in COMPLEX_OK below
+// A function that is not listed would silently drop the imaginary part, so it is an error instead.
+const PER_PART_FNS = new Set(["trunc", "deg2rad", "rad2deg"]);
+const STRUCTURAL_FNS = new Set([
+  "transpose", "fliplr", "flipud", "reshape", "repmat", "repeat", "flatten", "roll", "tril", "triu", "diag",
+  "rotate", "col2mat", "row2mat", "matll", "matur",
+]);
+const BILINEAR_FNS = new Set(["dot", "cross", "kron", "conv", "integrate", "newtoncotes"]);
+// Numerical methods with their own complex handling below.
+const COMPLEX_NUMERICAL = new Set(["nsolve", "secant", "ode4", "derivative", "derivativeun", "ifelse"]);
+// These need the sign of f on a real interval, which a complex number does not have.
+const REAL_INTERVAL_FNS = new Set(["bisect", "falsepos", "incsearch"]);
+// The real function is applied to the magnitudes |z|: the result depends only on how big each element is.
+const MAGNITUDE_FNS = new Set(["csnorm", "rsnorm", "hypot", "all", "any", "nonzero", "countnonzero"]);
+// Linear in one or more data arguments (the other arguments are real sizes, counts or positions). Index = data argument.
+const DATA_LINEAR_FNS: Record<string, number[]> = {
+  trapz: [0], cumtrapz: [0], gradient: [0], interpolate: [0], spline: [1], intvec: [1], full: [2], linspace: [0, 1],
+};
+// 1 where either the real or the imaginary part is NaN / infinite.
+const EITHER_PART_FNS = new Set(["isnan", "isinf"]);
+const COMPLEX_OK = new Set([
+  // handled by their own code below
+  "real", "imag", "conj", "root", "round", "floor", "ceil", "append", "det", "matpow", "norm", "where", "fft", "fourier",
+  // work on the shape of a value, not its value
+  "size", "numel", "length", "isrow", "iscolumn", "ismatrix", "zeros", "ones", "identity", "creatematrix", "numinds",
+  // placeholders that return 0 for every input
+  "squash",
+]);
+
+const hasImag = (a?: { imag?: Matrix }): boolean => !!a && Object.values(a.imag ?? {}).some((v) => v !== 0);
+// The imaginary part of an argument, with a 0 wherever it has no entry, so it has the same elements as its real part.
+const padImag = (a: { real: Matrix; imag?: Matrix }): Matrix => {
+  const m: Matrix = {};
+  for (const k of Object.keys(a.real)) m[k] = a.imag?.[k] ?? 0;
+  return m;
+};
+
+// Functions that need an order between values. Complex numbers have none, so these refuse them.
+const ORDERED_FNS = new Set([
+  "min", "max", "minu", "maxu", "minind", "maxind", "median", "range",
+  "sort", "percentile", "quantile", "cummax", "cummin", "unique", "clip", "argsort", "searchsorted", "firstpos",
+  "histogram", "threshold",
+]);
 
 // The unit of an argument, if it has one.
 function unitOf(arg?: { baseUnits?: number[] }): UnitInfo | undefined {
@@ -193,12 +259,129 @@ export const removeBuiltinEquations: StepFn = async (ctx: SolveContext): Promise
     if (!parsed) continue;
 
     const fn = BUILTIN_FUNCTIONS.get(parsed.name)!;
+    // For the unit rules in `finally` below: the token this function replaces, the number of tokens before it ran,
+    // and its arguments once they are solved.
+    const tokenBefore = tokens[i];
+    const tokenCountBefore = tokens.length;
+    let solvedArgs: ComplexResult[] = [];
 
     try {
       // Evaluate all args, capturing both real and imag parts
       const complexArgs: ComplexResult[] = await Promise.all(
-        parsed.rawArgs.map((a, idx) => solveArgComplex(a, ctx, !isExpressionArg(parsed.name, idx)))
+        parsed.rawArgs.map((a, idx) => solveArgComplex(a, ctx, !isExpressionArg(parsed.name, idx, parsed.rawArgs.length)))
       );
+      solvedArgs = complexArgs;
+
+      if (ORDERED_FNS.has(parsed.name) && complexArgs.some((a) => Object.values(a.imag ?? {}).some((v) => v !== 0))) {
+        throw new Error(`complex numbers cannot be ordered; use ${parsed.name}(abs(z)) to compare magnitudes`);
+      }
+
+      const anyImag = complexArgs.some((a) => hasImag(a));
+      if (anyImag) {
+        const n = parsed.name;
+        const supported =
+          COMPLEX_FNS.has(n) || LINEAR_FNS.has(n) || PER_PART_FNS.has(n) || STRUCTURAL_FNS.has(n) ||
+          BILINEAR_FNS.has(n) || COMPLEX_OK.has(n) || COMPLEX_LINALG_FNS.has(n) || COMPLEX_STATS_FNS.has(n) || COMPLEX_SPECIAL_FNS.has(n) ||
+          MAGNITUDE_FNS.has(n) || n in DATA_LINEAR_FNS || EITHER_PART_FNS.has(n) || COMPLEX_NUMERICAL.has(n);
+        if (!supported) {
+          if (REAL_INTERVAL_FNS.has(n)) {
+            throw new Error(`${n}() needs a real interval: it looks for a sign change of f(x), and a complex number has no sign. Use secant() to find a complex root`);
+          }
+          throw new Error(`complex arguments are not supported by ${n}()` + (n === "randn" ? ": its arguments are sizes, which must be real numbers" : ""));
+        }
+      }
+
+      // Functions with a complex version (abs, sqrt, exp, ln, sin, power, prod, ...).
+      if (anyImag && COMPLEX_FNS.has(parsed.name)) {
+        const res = applyComplex(parsed.name, complexArgs.map((a) => ({ real: a.real, imag: a.imag ?? {} })))!;
+        tokens[i] = encodeResult(res.real, res.imag);
+        keyArray[i] = 0;
+        // Units: abs keeps the unit, sqrt halves it, power multiplies it by the exponent, dotmult/dotdiv add/subtract.
+        let outBase: number[] | undefined;
+        const b0 = complexArgs[0]?.baseUnits, b1 = complexArgs[1]?.baseUnits;
+        if (parsed.name === "abs" || parsed.name === "cumprod") outBase = b0; // cumprod keeps the unit of its argument (see __tests__/stats/cumprod.test.ts)
+        else if (parsed.name === "sqrt") outBase = b0?.map((v) => v / 2);
+        else if (parsed.name === "power") {
+          if (hasImag(complexArgs[0]) && hasUnit(b1)) throw new Error("power(): a unit cannot be raised to a complex exponent");
+          outBase = b1?.map((v) => v * (complexArgs[0]?.real?.["0-0"] ?? 1));
+        } else if (parsed.name === "dotmult" || parsed.name === "dotdiv") {
+          const sgn = parsed.name === "dotdiv" ? -1 : 1;
+          if (hasUnit(b0) || hasUnit(b1)) outBase = Array.from({ length: 8 }, (_, idx) => (b0?.[idx] ?? 0) + sgn * (b1?.[idx] ?? 0));
+        }
+        if (hasUnit(outBase)) {
+          const unitStr = baseArrayToUnitString(outBase!);
+          tokens.splice(i + 1, 0, unitStr);
+          keyArray.splice(i + 1, 0, 1);
+          i++;
+          if ((parsed.name === "sqrt" || parsed.name === "power") && !ctx.solution.units) {
+            derivedSolution = { ...ctx.solution, units: unitStr, baseUnits: outBase as UnitBaseArray };
+            derivedFromPower = true;
+          }
+        }
+        continue;
+      }
+
+      // Linear algebra on complex matrices (solve, lstsq, qr, svd, eig, pinv, ...). gausse has its own block below for units.
+      if (anyImag && COMPLEX_LINALG_FNS.has(parsed.name) && parsed.name !== "gausse") {
+        const res = applyComplexLinalg(parsed.name, complexArgs.map((a) => ({ real: a.real, imag: a.imag ?? {} })));
+        tokens[i] = encodeResult(res.real, res.imag);
+        keyArray[i] = 0;
+        continue;
+      }
+
+      // Special, number-theoretic, probability and fitting functions of complex arguments (erf, gamma, mod, normcdf, polyfit, ...).
+      if (anyImag && COMPLEX_SPECIAL_FNS.has(parsed.name)) {
+        const res = await applyComplexSpecial(parsed.name, complexArgs.map((a) => ({ real: a.real, imag: a.imag ?? {} })), ctx);
+        if (res.extra) ctx.extraOutputs = res.extra;
+        tokens[i] = encodeResult(res.real, res.imag);
+        keyArray[i] = 0;
+        continue;
+      }
+
+      // det(A) of a complex matrix
+      if (anyImag && parsed.name === "det") {
+        const a = complexArgs[0];
+        const n = Math.round(Math.sqrt(Object.keys({ ...a.real, ...a.imag }).length));
+        const d = complexDet({ real: a.real, imag: a.imag ?? {} }, n);
+        tokens[i] = encodeResult({ "0-0": d.re }, { "0-0": d.im });
+        keyArray[i] = 0;
+        continue;
+      }
+
+      // matpow(A, n) of a complex matrix: repeated complex multiplication
+      if (anyImag && parsed.name === "matpow") {
+        const a = complexArgs[0];
+        const n = complexArgs[1]?.real?.["0-0"] ?? 1;
+        if (!Number.isInteger(n) || n < 0) throw new Error("matpow(): a complex matrix needs a whole-number exponent of 0 or more");
+        const dim = Math.round(Math.sqrt(Object.keys({ ...a.real, ...a.imag }).length));
+        const size = `${dim}x${dim}`;
+        const base = { real: a.real, imag: padImag(a), size };
+        const idReal: Matrix = {}, idImag: Matrix = {};
+        for (let r = 0; r < dim; r++) for (let c = 0; c < dim; c++) { idReal[`${r}-${c}`] = r === c ? 1 : 0; idImag[`${r}-${c}`] = 0; }
+        let acc = { real: idReal, imag: idImag, size };
+        for (let k = 0; k < n; k++) {
+          const next = cMatMul(acc, base);
+          if (!next) throw new Error("matpow(): the matrix must be square");
+          acc = next;
+        }
+        tokens[i] = encodeResult(acc.real, acc.imag);
+        keyArray[i] = 0;
+        continue;
+      }
+
+      // norm of a complex vector or matrix: the p-norm of the magnitudes of all the entries (as the real norm does)
+      if (anyImag && parsed.name === "norm") {
+        const a = complexArgs[0];
+        const keys = Object.keys({ ...a.real, ...a.imag });
+        const mags: Matrix = {};
+        for (const k of keys) mags[k] = Math.hypot(a.real[k] ?? 0, a.imag?.[k] ?? 0);
+        const pArg = complexArgs[1]?.real ?? { "0-0": 2 };
+        const normResult = await fn([mags, pArg], ctx);
+        const aBase = a.baseUnits;
+        tokens[i] = encodeMatrix(normResult, "1x1", undefined, hasUnit(aBase) ? [...aBase!] : undefined);
+        keyArray[i] = 0;
+        continue;
+      }
 
       // ── Special case: real(z) → real part ───────────────────────────────
       if (parsed.name === "real") {
@@ -234,6 +417,30 @@ export const removeBuiltinEquations: StepFn = async (ctx: SolveContext): Promise
         continue;
       }
 
+      // ── Special case: nsolve(eq1..eqn, x1, g1, ..., xn, gn) ──────────────
+      // Coupled nonlinear equations. The first unknown is the result; the others go out through extraOutputs, each with its own unit.
+      if (parsed.name === "nsolve") {
+        const argc = parsed.rawArgs.length;
+        if (argc < 3 || argc % 3 !== 0) throw new Error("nsolve(): give n equations, then each of the n unknowns followed by its starting guess: nsolve(eq1, eq2, x1, guess1, x2, guess2)");
+        const n = argc / 3;
+        const unknowns = Array.from({ length: n }, (_, j) => {
+          const name = parsed.rawArgs[n + 2 * j].trim();
+          if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) throw new Error(`nsolve(): "${name}" is not a variable name`);
+          const g = complexArgs[n + 2 * j + 1];
+          return { name, re: g?.real["0-0"] ?? 0, im: g?.imag?.["0-0"] ?? 0, unit: unitOf(g) };
+        });
+        const dup = unknowns.find((u, j) => unknowns.findIndex((v) => v.name === u.name) !== j);
+        if (dup) throw new Error(`nsolve(): "${dup.name}" is listed twice`);
+        const res = await nsolveImpl(parsed.rawArgs.slice(0, n), unknowns, 1e-9, 100, ctx);
+        const one = (v: number) => ({ "0-0": v });
+        tokens[i] = encodeMatrix(one(res.re[0]), "1x1", res.im[0] !== 0 ? one(res.im[0]) : undefined, unknowns[0].unit?.baseUnits);
+        keyArray[i] = 0;
+        ctx.extraOutputs = res.re.slice(1).map(one);
+        ctx.extraOutputsImag = res.im.slice(1).map(one);
+        ctx.extraOutputUnits = unknowns.slice(1).map((u) => u.unit);
+        continue;
+      }
+
       // ── Special case: secant(f(x), x1, x2, es?, maxit?) ─────────────────
       if (parsed.name === "secant") {
         const x1    = complexArgs[1]?.real["0-0"] ?? 0;
@@ -241,7 +448,26 @@ export const removeBuiltinEquations: StepFn = async (ctx: SolveContext): Promise
         const es    = parsed.rawArgs.length > 3 ? (complexArgs[3]?.real["0-0"] ?? 0.0001) : 0.0001;
         const maxit = parsed.rawArgs.length > 4 ? Math.round(complexArgs[4]?.real["0-0"] ?? 50) : 50;
         const xUnit = boundsUnit("secant", complexArgs[1], complexArgs[2]);
-        const res = await secantImpl(parsed.rawArgs[0], x1, x2, es, maxit, ctx, xUnit);
+        const z1 = hasImag(complexArgs[1]) || hasImag(complexArgs[2]);
+        let complexRes: { real: Matrix; imag: Matrix } | undefined;
+        let res: Matrix = {};
+        if (!z1) {
+          try { res = await secantImpl(parsed.rawArgs[0], x1, x2, es, maxit, ctx, xUnit); }
+          catch (e) { if (!(e instanceof ComplexValueError)) throw e; }
+        }
+        if (z1 || Object.keys(res).length === 0) {
+          // Complex starting points, or f(x) gave a complex value: the same iteration with complex numbers.
+          complexRes = await secantComplexImpl(
+            parsed.rawArgs[0],
+            { re: x1, im: complexArgs[1]?.imag?.["0-0"] ?? 0 }, { re: x2, im: complexArgs[2]?.imag?.["0-0"] ?? 0 },
+            es, maxit, ctx, xUnit,
+          );
+        }
+        if (complexRes) {
+          tokens[i] = encodeMatrix(complexRes.real, "1x3", complexRes.imag, xUnit?.baseUnits);
+          keyArray[i] = 0;
+          continue;
+        }
         const size = `1x${Object.keys(res).length}`;
         tokens[i] = encodeMatrix(res, size, undefined, xUnit?.baseUnits);
         keyArray[i] = 0;
@@ -297,7 +523,22 @@ export const removeBuiltinEquations: StepFn = async (ctx: SolveContext): Promise
         const y0Mat = complexArgs[1]?.real ?? { "0-0": 0 };
         const xUnit = unitOf(complexArgs[0]);
         const yUnit = unitOf(complexArgs[1]);
-        const res = await ode4Impl(parsed.rawArgs[2], xMat, y0Mat, ctx, xUnit, yUnit);
+        let res: Matrix = {};
+        let resImag: Matrix | undefined;
+        const zIn = hasImag(complexArgs[0]) || hasImag(complexArgs[1]);
+        let needComplex = zIn;
+        if (!zIn) {
+          try { res = await ode4Impl(parsed.rawArgs[2], xMat, y0Mat, ctx, xUnit, yUnit); }
+          catch (e) { if (!(e instanceof ComplexValueError)) throw e; needComplex = true; }
+        }
+        if (needComplex) {
+          // Complex states (or x): the same Runge-Kutta steps with complex numbers.
+          const cr = await ode4ComplexImpl(
+            parsed.rawArgs[2], complexArgs[0]?.real ?? { "0-0": 0 }, complexArgs[0]?.imag ?? {},
+            complexArgs[1]?.real ?? { "0-0": 0 }, complexArgs[1]?.imag ?? {}, ctx, xUnit, yUnit,
+          );
+          res = cr.real; resImag = cr.imag;
+        }
         const resKeys = Object.keys(res);
         let maxRow = 0, maxCol = 0;
         for (const k of resKeys) {
@@ -306,7 +547,7 @@ export const removeBuiltinEquations: StepFn = async (ctx: SolveContext): Promise
           if (c > maxCol) maxCol = c;
         }
         const size = resKeys.length > 1 ? `${maxRow + 1}x${maxCol + 1}` : "1x1";
-        tokens[i] = encodeMatrix(res, size, undefined, yUnit?.baseUnits);
+        tokens[i] = encodeMatrix(res, size, resImag, yUnit?.baseUnits);
         keyArray[i] = 0;
         continue;
       }
@@ -382,9 +623,19 @@ export const removeBuiltinEquations: StepFn = async (ctx: SolveContext): Promise
       // Returns a complex row vector; imag part computed via fourierImag helper.
       if (parsed.name === "fourier") {
         const dataArg = complexArgs[0]?.real ?? { "0-0": 0 };
+        const dataImag = complexArgs[0]?.imag ?? {};
         const N = Object.keys(dataArg).length;
         const realOut: Matrix = {};
         const imagOut: Matrix = {};
+        if (hasImag(complexArgs[0])) {
+          // Complex input: the DFT of x + i·y, with the full spectrum X[k] = Σ x[b]·e^(-2πi·k·b/N).
+          const sig = Array.from({ length: N }, (_, b) =>
+            cx(dataArg[`0-${b}`] ?? dataArg[`${b}-0`] ?? 0, dataImag[`0-${b}`] ?? dataImag[`${b}-0`] ?? 0));
+          complexDft(sig).forEach((z, k) => { realOut[`0-${k}`] = z.re; imagOut[`0-${k}`] = z.im; });
+          tokens[i] = encodeMatrix(realOut, N > 0 ? `1x${N}` : "1x1", imagOut);
+          keyArray[i] = 0;
+          continue;
+        }
         for (let k = 0; k < N; k++) {
           const vals: number[] = [];
           for (let b = 0; b < N; b++) vals.push(dataArg[`0-${b}`] ?? dataArg[`${b}-0`] ?? 0);
@@ -422,9 +673,10 @@ export const removeBuiltinEquations: StepFn = async (ctx: SolveContext): Promise
       if (parsed.name === "transpose") {
         const aArg = complexArgs[0] ?? { real: {}, imag: {} };
         const realResult = await fn([aArg.real], ctx);
+        const imagResult = hasImag(aArg) ? await fn([padImag(aArg)], ctx) : undefined;
         const size = Object.keys(realResult).length > 0 ? inferSize(realResult) : "1x1";
         const aBase = aArg.baseUnits;
-        tokens[i] = encodeMatrix(realResult, size, undefined, aBase && aBase.some((v) => v !== 0) ? [...aBase] : undefined);
+        tokens[i] = encodeMatrix(realResult, size, imagResult, aBase && aBase.some((v) => v !== 0) ? [...aBase] : undefined);
         keyArray[i] = 0;
         continue;
       }
@@ -438,6 +690,7 @@ export const removeBuiltinEquations: StepFn = async (ctx: SolveContext): Promise
         const bArg = complexArgs[1] ?? { real: {}, imag: {} };
         const idxArg = complexArgs[2] ?? { real: { "0-0": 0 }, imag: {} };
         const realResult = await fn([aArg.real, bArg.real, idxArg.real], ctx);
+        const appendImag = hasImag(aArg) || hasImag(bArg) ? await fn([padImag(aArg), padImag(bArg), idxArg.real], ctx) : undefined;
         const size = Object.keys(realResult).length > 0 ? inferSize(realResult) : "1x1";
 
         const hasUnits = (b?: number[]) => !!b && b.some((v) => v !== 0);
@@ -451,7 +704,7 @@ export const removeBuiltinEquations: StepFn = async (ctx: SolveContext): Promise
           outputBase = undefined;
         }
 
-        tokens[i] = encodeMatrix(realResult, size, undefined, outputBase ? [...outputBase] : undefined);
+        tokens[i] = encodeMatrix(realResult, size, appendImag, outputBase ? [...outputBase] : undefined);
         keyArray[i] = 0;
         continue;
       }
@@ -485,7 +738,10 @@ export const removeBuiltinEquations: StepFn = async (ctx: SolveContext): Promise
       if (parsed.name === "gausse") {
         const aArg = complexArgs[0] ?? { real: {}, imag: {} };
         const bArg = complexArgs[1] ?? { real: { "0-0": 0 }, imag: { "0-0": 0 } };
-        const realResult = await fn([aArg.real, bArg.real], ctx);
+        const gaussComplex = hasImag(aArg) || hasImag(bArg)
+          ? applyComplexLinalg("gausse", [{ real: aArg.real, imag: aArg.imag ?? {} }, { real: bArg.real, imag: bArg.imag ?? {} }])
+          : null;
+        const realResult = gaussComplex ? gaussComplex.real : await fn([aArg.real, bArg.real], ctx);
         const resultKeys = Object.keys(realResult);
         let maxRow = 0, maxCol = 0;
         for (const key of resultKeys) {
@@ -507,7 +763,7 @@ export const removeBuiltinEquations: StepFn = async (ctx: SolveContext): Promise
           }
         }
 
-        tokens[i] = encodeMatrix(realResult, size, undefined, outputBase);
+        tokens[i] = encodeMatrix(realResult, size, gaussComplex?.imag, outputBase);
         keyArray[i] = 0;
         continue;
       }
@@ -516,8 +772,18 @@ export const removeBuiltinEquations: StepFn = async (ctx: SolveContext): Promise
       // Output units = y_units / h_units^order
       if (parsed.name === "derivative") {
         const args: Matrix[] = complexArgs.map((ca) => ca.real);
-        const realResult = await fn(args, ctx);
-        tokens[i] = encodeResult(realResult);
+        if (anyImag) {
+          const order = Math.round(complexArgs[2]?.real?.["0-0"] ?? 1);
+          const cr = await derivativeComplex(
+            fn, complexArgs[0].real, complexArgs[0].imag ?? {},
+            { re: complexArgs[1]?.real?.["0-0"] ?? 1, im: complexArgs[1]?.imag?.["0-0"] ?? 0 },
+            order, complexArgs[3]?.real, ctx,
+          );
+          tokens[i] = encodeResult(cr.real, cr.imag);
+        } else {
+          const realResult = await fn(args, ctx);
+          tokens[i] = encodeResult(realResult);
+        }
         keyArray[i] = 0;
 
         if (!ctx.solution.units) {
@@ -539,8 +805,18 @@ export const removeBuiltinEquations: StepFn = async (ctx: SolveContext): Promise
       // Output units = y_units / x_units  (first-order Lagrange derivative)
       if (parsed.name === "derivativeun") {
         const args: Matrix[] = complexArgs.map((ca) => ca.real);
-        const realResult = await fn(args, ctx);
-        tokens[i] = encodeResult(realResult);
+        if (anyImag) {
+          const cv = (a: ComplexResult | undefined) => {
+            const m = { ...(a?.real ?? {}), ...(a?.imag ?? {}) };
+            return Object.keys(m).sort((p, q) => { const [pr, pc] = p.split("-").map(Number); const [qr, qc] = q.split("-").map(Number); return pr !== qr ? pr - qr : pc - qc; })
+              .map((k) => ({ re: a?.real?.[k] ?? 0, im: a?.imag?.[k] ?? 0 }));
+          };
+          const cr = derivativeunComplex(cv(complexArgs[0]), cv(complexArgs[1]), cv(complexArgs[2]));
+          tokens[i] = encodeResult(cr.real, cr.imag);
+        } else {
+          const realResult = await fn(args, ctx);
+          tokens[i] = encodeResult(realResult);
+        }
         keyArray[i] = 0;
 
         if (!ctx.solution.units) {
@@ -561,8 +837,16 @@ export const removeBuiltinEquations: StepFn = async (ctx: SolveContext): Promise
       // Output units = x_units * y_units
       if (parsed.name === "integrate") {
         const args: Matrix[] = complexArgs.map((ca) => ca.real);
-        const realResult = await fn(args, ctx);
-        tokens[i] = encodeResult(realResult);
+        if (anyImag) {
+          // The trapezoid sum is linear in x and in y: f(xr, yr) - f(xi, yi) + i·(f(xr, yi) + f(xi, yr)).
+          const xi = padImag(complexArgs[0]), yi = padImag(complexArgs[1] ?? { real: {} });
+          const rr = await fn([args[0], args[1] ?? {}], ctx), ii = await fn([xi, yi], ctx);
+          const ri = await fn([args[0], yi], ctx), ir = await fn([xi, args[1] ?? {}], ctx);
+          tokens[i] = encodeResult({ "0-0": (rr["0-0"] ?? 0) - (ii["0-0"] ?? 0) }, { "0-0": (ri["0-0"] ?? 0) + (ir["0-0"] ?? 0) });
+        } else {
+          const realResult = await fn(args, ctx);
+          tokens[i] = encodeResult(realResult);
+        }
         keyArray[i] = 0;
 
         if (!ctx.solution.units) {
@@ -590,6 +874,9 @@ export const removeBuiltinEquations: StepFn = async (ctx: SolveContext): Promise
 
         const exp = complexArgs[0]?.real?.["0-0"] ?? 1; // args[0] = exponent
         const argBase = complexArgs[1]?.baseUnits;      // args[1] = base
+        if (Object.keys(complexArgs[0]?.real ?? {}).length > 1 && argBase?.some((v) => v !== 0)) {
+          throw new Error("power(): a unit cannot be raised to a vector of different exponents");
+        }
         if (argBase?.some((v) => v !== 0)) {
           const outputBase = argBase.map((v) => v * exp);
           if (outputBase.some((v) => v !== 0)) {
@@ -626,6 +913,34 @@ export const removeBuiltinEquations: StepFn = async (ctx: SolveContext): Promise
         const falseResult = parsed.rawArgs[4] !== undefined
           ? await solveArgComplex(parsed.rawArgs[4], ctx)
           : undefined;
+        const cplxIf = [testResult, compareResult, trueResult, falseResult].some((a) => a && hasImag(a));
+        if (cplxIf) {
+          // Complex values can be compared for equality, not for order; either branch can be complex.
+          const o = op.replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim();
+          if (!["==", "!="].includes(o) && (hasImag(testResult) || hasImag(compareResult))) {
+            throw new Error(`ifelse(): complex numbers cannot be ordered with "${o}"; compare abs(z) instead, or use == or !=`);
+          }
+          const tk = Object.keys({ ...testResult.real, ...testResult.imag }), ck = Object.keys({ ...compareResult.real, ...compareResult.imag });
+          const same = tk.length === ck.length && tk.every((k) =>
+            (testResult.real[k] ?? 0) === (compareResult.real[k] ?? 0) && (testResult.imag?.[k] ?? 0) === (compareResult.imag?.[k] ?? 0));
+          let condTrue: boolean;
+          if (o === "==") condTrue = same;
+          else if (o === "!=") condTrue = !same;
+          else {
+            const r = (await import("../functions/utility/if-else")).evaluateIfElse(testResult.real, o, compareResult.real, { "0-0": 1 }, { "0-0": 0 });
+            condTrue = r["0-0"] === 1;
+          }
+          const chosen = condTrue || falseResult === undefined ? trueResult : falseResult;
+          if (!condTrue && falseResult === undefined) tokens[i] = "0";
+          else tokens[i] = encodeResult(chosen.real, chosen.imag ?? {});
+          keyArray[i] = 0;
+          if (chosen.units && (condTrue || falseResult !== undefined)) {
+            tokens.splice(i + 1, 0, chosen.units);
+            keyArray.splice(i + 1, 0, 1);
+            i++;
+          }
+          continue;
+        }
         const { evaluateIfElse } = await import("../functions/utility/if-else");
         const result = evaluateIfElse(
           testResult.real, op, compareResult.real, trueResult.real, falseResult?.real,
@@ -722,7 +1037,10 @@ export const removeBuiltinEquations: StepFn = async (ctx: SolveContext): Promise
       }
 
       // ── Standard path: pass real parts as args ───────────────────────────
-      const args: Matrix[] = complexArgs.map((ca) => ca.real);
+      const args: Matrix[] = complexArgs.map((ca) =>
+        anyImag && MAGNITUDE_FNS.has(parsed.name) && hasImag(ca)
+          ? Object.fromEntries(Object.keys({ ...ca.real, ...ca.imag }).map((k) => [k, Math.hypot(ca.real[k] ?? 0, ca.imag?.[k] ?? 0)]))
+          : ca.real);
 
       // floor/ceil: second arg is a unit name, not a numeric expression.
       // Override args[1] with the unit's conv_factor.
@@ -754,6 +1072,68 @@ export const removeBuiltinEquations: StepFn = async (ctx: SolveContext): Promise
           }
         }
         imagResult = await fn(imagArgs, ctx);
+      } else if (LINEAR_FNS.has(parsed.name)) {
+        // Sums and differences of complex values: the imaginary parts add up the same way the
+        // real parts do. Each imaginary matrix gets a 0 wherever it has no entry, so it has
+        // the same elements as its real part (mean divides by the same count).
+        const imagArgs: Matrix[] = complexArgs.map((ca) => {
+          const m: Matrix = {};
+          for (const k of Object.keys(ca.real)) m[k] = ca.imag?.[k] ?? 0;
+          return m;
+        });
+        imagResult = await fn(imagArgs, ctx);
+      } else if (anyImag && (PER_PART_FNS.has(parsed.name) || STRUCTURAL_FNS.has(parsed.name))) {
+        // Same function on the imaginary part of the first argument; the other arguments (sizes, counts) are unchanged.
+        const imagArgs: Matrix[] = [padImag(complexArgs[0]), ...args.slice(1)];
+        imagResult = await fn(imagArgs, ctx);
+      } else if (anyImag && parsed.name === "where") {
+        // where(cond, a, b) picks between a and b with a real condition: pick the imaginary parts the same way.
+        imagResult = await fn([args[0], padImag(complexArgs[1]), padImag(complexArgs[2])], ctx);
+      } else if (anyImag && parsed.name in DATA_LINEAR_FNS) {
+        // Linear in its data arguments: the same function on the imaginary parts. The other arguments are
+        // sizes, counts or positions and must be real.
+        const dataIdx = DATA_LINEAR_FNS[parsed.name];
+        const imagArgs: Matrix[] = args.map((a, idx) => (dataIdx.includes(idx) ? padImag(complexArgs[idx]) : a));
+        complexArgs.forEach((a, idx) => {
+          if (!dataIdx.includes(idx) && hasImag(a)) throw new Error(`${parsed.name}(): argument ${idx + 1} must be real`);
+        });
+        imagResult = await fn(imagArgs, ctx);
+      } else if (anyImag && EITHER_PART_FNS.has(parsed.name)) {
+        const other = await fn([padImag(complexArgs[0])], ctx);
+        for (const k of Object.keys(realResult)) realResult[k] = realResult[k] || other[k] ? 1 : 0;
+      } else if (anyImag && COMPLEX_STATS_FNS.has(parsed.name)) {
+        const res = applyComplexStats(parsed.name, complexArgs.map((a) => ({ real: a.real, imag: a.imag ?? {} })));
+        Object.keys(realResult).forEach((k) => delete realResult[k]);
+        Object.assign(realResult, res.real);
+        imagResult = res.imag;
+      } else if (anyImag && parsed.name === "fft") {
+        // Complex signal: all N bins of the spectrum, magnitude scaled by 1/N (a real signal gives the first N/2 bins
+        // scaled by 2/N, since its spectrum is mirrored).
+        const a = complexArgs[0];
+        const len = Object.keys({ ...a.real, ...a.imag }).length;
+        let N = 1;
+        while (N < len) N <<= 1;
+        const sig = Array.from({ length: N }, (_, b) => cx(a.real[`0-${b}`] ?? a.real[`${b}-0`] ?? 0, a.imag?.[`0-${b}`] ?? a.imag?.[`${b}-0`] ?? 0));
+        Object.keys(realResult).forEach((k) => delete realResult[k]);
+        complexDft(sig).forEach((z, k) => { realResult[`0-${k}`] = Math.hypot(z.re, z.im) / N; });
+      } else if (anyImag && BILINEAR_FNS.has(parsed.name)) {
+        // f(a, b) is linear in each argument, so (ar + i·ai) and (br + i·bi) combine as
+        // f(ar, br) − f(ai, bi) + i·(f(ar, bi) + f(ai, br)).
+        const [ar, br] = [complexArgs[0].real, complexArgs[1]?.real ?? {}];
+        const [ai, bi] = [padImag(complexArgs[0]), padImag(complexArgs[1] ?? { real: {} })];
+        const rest = args.slice(2);
+        const rr = await fn([ar, br, ...rest], ctx);
+        const ii = await fn([ai, bi, ...rest], ctx);
+        const ri = await fn([ar, bi, ...rest], ctx);
+        const ir = await fn([ai, br, ...rest], ctx);
+        const re: Matrix = {}, im: Matrix = {};
+        for (const k of new Set([...Object.keys(rr), ...Object.keys(ii), ...Object.keys(ri), ...Object.keys(ir)])) {
+          re[k] = (rr[k] ?? 0) - (ii[k] ?? 0);
+          im[k] = (ri[k] ?? 0) + (ir[k] ?? 0);
+        }
+        Object.keys(realResult).forEach((k) => delete realResult[k]);
+        Object.assign(realResult, re);
+        imagResult = im;
       }
 
       // Encode result as complex MATRIX token if result is multi-element,
@@ -790,14 +1170,33 @@ export const removeBuiltinEquations: StepFn = async (ctx: SolveContext): Promise
       // here is the plain (no-unit-arg) form and should get normal unit injection.
       const UNIT_TRANSPARENT_FNS = new Set([
         "abs", "round", "floor", "ceil", "trunc",
-        "min", "max", "minu", "maxu", "minind", "maxind",
+        "min", "max", "minu", "maxu",
         "mean", "median", "mode", "sum", "range", "stdev",
         "cumsum", "cummax", "cummin", "cumprod",
         "sort", "percentile", "quantile", "clip", "diff", "hypot",
+        "trace", "csnorm", "rsnorm",
       ]);
 
+      // Functions that take any number of values, spread from scalars, vectors and matrices.
+      // Their result has the unit of the arguments. Arguments reach the function already in
+      // base units, so mixed units of one dimension (1 m, 4 ft, 24 in) need no conversion; an
+      // argument with no unit takes the unit of the others (as in append), but arguments of
+      // different dimensions are an error.
+      const VARIADIC_FNS = new Set(["min", "max", "minu", "maxu", "mean", "median", "mode", "sum", "range"]);
+
       if (UNIT_TRANSPARENT_FNS.has(parsed.name)) {
-        const inputBaseUnits = complexArgs[0]?.baseUnits;
+        let inputBaseUnits = complexArgs[0]?.baseUnits;
+        if (VARIADIC_FNS.has(parsed.name)) {
+          const withUnit = complexArgs.filter((a) => hasUnit(a.baseUnits));
+          inputBaseUnits = withUnit[0]?.baseUnits;
+          const clash = withUnit.find((a) => a.baseUnits!.some((v, idx) => v !== (inputBaseUnits![idx] ?? 0)));
+          if (clash) {
+            errors.push(
+              `${parsed.name}(): the arguments have different units (${baseArrayToUnitString(inputBaseUnits!)} and ${baseArrayToUnitString(clash.baseUnits!)})`,
+            );
+            inputBaseUnits = undefined;
+          }
+        }
         if (inputBaseUnits?.some((v) => v !== 0)) {
           const unitStr = baseArrayToUnitString(inputBaseUnits);
           if (unitStr) {
@@ -831,6 +1230,29 @@ export const removeBuiltinEquations: StepFn = async (ctx: SolveContext): Promise
 
     } catch (err) {
       errors.push(`Solve5: Error in ${parsed.name}(): ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      // The unit of the result, for every function that does not set its own above (see unit-rules.ts). This also
+      // runs after the `continue` of the complex branches. If the function failed, its token is unchanged: skip.
+      if (UNIT_RULES[parsed.name] && tokens[i] !== tokenBefore && tokens.length === tokenCountBefore) {
+        try {
+          const info: ArgInfo[] = solvedArgs.map((a) => ({
+            base: a.baseUnits,
+            count: Object.keys({ ...a.real, ...(a.imag ?? {}) }).length,
+            scalar: Object.keys(a.real).length === 1 && !hasImag(a) ? a.real["0-0"] : undefined,
+          }));
+          const base = unitOfResult(parsed.name, info, baseArrayToUnitString);
+          if (base !== "none" && ruleHasUnit(base)) {
+            const unitStr = baseArrayToUnitString(base);
+            if (unitStr) {
+              tokens.splice(i + 1, 0, unitStr);
+              keyArray.splice(i + 1, 0, 1);
+              i++;
+            }
+          }
+        } catch (err) {
+          errors.push(`Solve5: Error in ${parsed.name}(): ${err instanceof Error ? err.message : String(err)}`);
+        }
+      }
     }
   }
 

@@ -84,5 +84,5 @@ Stripe-based billing (`utils/stripe.ts`, `app/api/stripe/{checkout,portal,seats}
 ## Notes from TODO.md worth knowing before touching related code
 
 - Loop/if-else/while-loop solving is implemented in `solver/worker/document-solver.ts`; the files in `solver/structures/` are dead stubs, not the real implementation.
-- `solver/functions/signal/fourier.ts`, `solver/functions/utility/parse-date.ts`, and `solver/functions/linear-algebra/squash.ts` are known stubs with incomplete/placeholder implementations.
+- `solver/functions/signal/fourier.ts` and `solver/functions/linear-algebra/squash.ts` are known stubs with incomplete/placeholder implementations.
 - Tier-based feature gating (`User.tier`/`Team.tier`) exists in the schema but is largely unread by the API.

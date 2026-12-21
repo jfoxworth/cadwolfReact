@@ -13,11 +13,17 @@ export interface InjectedVar {
   name: string;
   /** In SI base units, like every value in the solver. */
   value: number;
+  /** Imaginary part, for a complex trial value. Omit for a real one. */
+  imag?: number;
   /** Omit for a plain number. */
   unit?: UnitInfo;
 }
 
 const EMPTY_BASE: UnitBaseArray = [0, 0, 0, 0, 0, 0, 0, 0];
+
+/** Thrown when the expression gives a complex value where a real one is needed. The callers that can work with
+ *  complex numbers (secant, ode4) catch it and run their complex version. */
+export class ComplexValueError extends Error {}
 
 /** Evaluates `rawExpr` with the given variables set. A variable with a unit is injected with
  *  that unit, so an expression like `zA - x` (zA in metres) is checked the same way it would be
@@ -28,6 +34,20 @@ export async function evaluateWith(
   ctx: SolveContext,
   vars: InjectedVar[],
 ): Promise<number> {
+  const { re, im } = await evaluateWithComplex(rawExpr, label, ctx, vars);
+  if (im !== 0) {
+    throw new ComplexValueError(`"${rawExpr}" gave a complex value (${re}${im < 0 ? "-" : "+"}${Math.abs(im)}i), but ${label} needs a real one`);
+  }
+  return re;
+}
+
+/** Like evaluateWith, but returns the real and imaginary parts, and accepts complex trial values. */
+export async function evaluateWithComplex(
+  rawExpr: string,
+  label: string,
+  ctx: SolveContext,
+  vars: InjectedVar[],
+): Promise<{ re: number; im: number }> {
   const { runPipeline } = await import("../../pipeline");
   const names = vars.map((v) => v.name.toLowerCase());
 
@@ -37,7 +57,7 @@ export async function evaluateWith(
     variableName: v.name,
     solution: {
       real: { "0-0": v.value },
-      imag: { "0-0": 0 },
+      imag: { "0-0": v.imag ?? 0 },
       size: "1x1",
       units: v.unit?.units ?? "",
       baseUnits: (v.unit?.baseUnits as UnitBaseArray | undefined) ?? EMPTY_BASE,
@@ -72,7 +92,8 @@ export async function evaluateWith(
     const at = vars.map((v) => `${v.name} = ${v.value}`).join(", ");
     throw new Error(`"${rawExpr}" could not be evaluated at ${at}: ${r.errors[0]}`);
   }
-  return (r.solution.real["0-0"] ?? 0) * r.solution.multiplier;
+  const m = r.solution.multiplier;
+  return { re: (r.solution.real["0-0"] ?? 0) * m, im: (r.solution.imag?.["0-0"] ?? 0) * m };
 }
 
 export type { Matrix };

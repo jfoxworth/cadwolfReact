@@ -122,7 +122,8 @@ function checkAddCompat(tokens: string[], keyArray: (number | string)[]): string
         }
       }
     }
-    return hasUnit ? segBase : "dimensionless";
+    // Units that cancel (5 m / (2 m)) leave a dimensionless term.
+    return hasUnit && segBase.some((v) => v !== 0) ? segBase : "dimensionless";
   });
 
   const dimSegs = segBases.filter((b): b is number[] => b !== "dimensionless");

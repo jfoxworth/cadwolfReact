@@ -367,7 +367,7 @@ All stat functions reduce the entire input to a single scalar.
 |----------|--------|--------|-------------|
 | `det(A)` | A: n×n square matrix | scalar | Determinant via LU decomposition (no pivoting) |
 | `luDecomp(A)` | A: n×n square matrix | n×n upper-triangular matrix U | LU decomposition (Doolittle). Returns U; lower triangle is zeroed. |
-| `cholesky(A)` | A: n×n symmetric positive-definite matrix | n×n lower-triangular matrix L | Cholesky decomposition: A = L·Lᵀ |
+| `cholesky(A)` | A: n×n symmetric positive-definite matrix | n×n upper-triangular matrix U | Cholesky decomposition: A = Uᵀ·U |
 | `gaussE(A, b)` | A: n×n matrix; b: n×1 column vector | n×1 column vector x | Solve Ax = b by Gaussian elimination with partial pivoting |
 | `inverseLu(A)` | A: n×n square matrix | n×n matrix | Matrix inverse via LU decomposition |
 | `matPow(A, n)` | A: n×n square matrix; n: non-negative integer scalar | n×n matrix | A raised to integer power n. A^0 = identity. |

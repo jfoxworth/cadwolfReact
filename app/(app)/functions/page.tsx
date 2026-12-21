@@ -186,10 +186,22 @@ const SECTIONS: Section[] = [
         slug: "A55-O8KbLg",
       },
       {
+        name: "isnan",
+        signature: "isnan(x)",
+        description: "1 where an element is NaN, else 0",
+        slug: "isNaNfn0a1x",
+      },
+      {
+        name: "isinf",
+        signature: "isinf(x)",
+        description: "1 where an element is +/- infinity, else 0",
+        slug: "isInFfn0b2y",
+      },
+      {
         name: "round",
         signature: "round(x, n)",
         description: "Round to n decimal places (default 0)",
-        slug: "tHk585d6kv",
+        slug: "Cb12Ox1fCv",
       },
       {
         name: "floor",
@@ -363,8 +375,8 @@ const SECTIONS: Section[] = [
         slug: "wOWfRzlaNJ",
       },
       {
-        name: "create-matrix",
-        signature: "create-matrix(val, 0, rows, cols)",
+        name: "creatematrix",
+        signature: "creatematrix(val, 0, rows, cols)",
         description: "Create a rows × cols matrix filled with val",
         slug: "Dixpywou3m",
       },
@@ -393,8 +405,8 @@ const SECTIONS: Section[] = [
         slug: "431V1DGkRj",
       },
       {
-        name: "num-el",
-        signature: "num-el(A)",
+        name: "numel",
+        signature: "numel(A)",
         description: "Total number of elements in A",
         slug: "zBAUonRXZh",
       },
@@ -493,14 +505,14 @@ const SECTIONS: Section[] = [
         slug: "sw4q95pIh3",
       },
       {
-        name: "dot-mult",
-        signature: "dot-mult(A, B)",
+        name: "dotmult",
+        signature: "dotmult(A, B)",
         description: "Element-wise multiplication A .* B",
         slug: "lUZPzlsRNr",
       },
       {
-        name: "dot-div",
-        signature: "dot-div(A, B)",
+        name: "dotdiv",
+        signature: "dotdiv(A, B)",
         description: "Element-wise division A ./ B",
         slug: "_wJF9_aoij",
       },
@@ -560,8 +572,8 @@ const SECTIONS: Section[] = [
         slug: "cK59Kjjb0D",
       },
       {
-        name: "inverse-lu",
-        signature: "inverse-lu(A)",
+        name: "inverselu",
+        signature: "inverselu(A)",
         description: "Matrix inverse via LU decomposition",
         slug: "nPEmjVMEXi",
       },
@@ -578,8 +590,8 @@ const SECTIONS: Section[] = [
         slug: "IanU3PRBhX",
       },
       {
-        name: "lu-decomp",
-        signature: "lu-decomp(A)",
+        name: "ludecomp",
+        signature: "ludecomp(A)",
         description: "LU decomposition — returns L and U factors",
         slug: "tHjGHTAAxl",
       },
@@ -587,7 +599,7 @@ const SECTIONS: Section[] = [
         name: "cholesky",
         signature: "cholesky(A)",
         description:
-          "Cholesky decomposition A = L·Lᵀ (A must be symmetric positive-definite)",
+          "Cholesky decomposition A = Uᵀ·U, returns the upper-triangular U (A must be symmetric positive-definite)",
         slug: "eUwmVMwGly",
       },
       {
@@ -597,32 +609,32 @@ const SECTIONS: Section[] = [
         slug: "bNQvT1j3f9",
       },
       {
-        name: "mat-pow",
-        signature: "mat-pow(A, n)",
+        name: "matpow",
+        signature: "matpow(A, n)",
         description: "Matrix raised to integer power n",
         slug: "hBLzsiIyQl",
       },
       {
-        name: "gauss-e",
-        signature: "gauss-e(A)",
+        name: "gausse",
+        signature: "gausse(A)",
         description: "Gaussian elimination with partial pivoting",
         slug: "1cfsMyCcEf",
       },
       {
-        name: "cs-norm",
-        signature: "cs-norm(A)",
+        name: "csnorm",
+        signature: "csnorm(A)",
         description: "Column-scaled norm",
         slug: "HKMltf9q5L",
       },
       {
-        name: "rs-norm",
-        signature: "rs-norm(A)",
+        name: "rsnorm",
+        signature: "rsnorm(A)",
         description: "Row-scaled norm",
         slug: "HKMltf9q5L",
       },
       {
-        name: "is-pos-def",
-        signature: "is-pos-def(A)",
+        name: "isposdef",
+        signature: "isposdef(A)",
         description: "Returns 1 if A is positive-definite, else 0",
         slug: "-JysJcvija",
       },
@@ -632,6 +644,12 @@ const SECTIONS: Section[] = [
         description:
           "Moore-Penrose pseudoinverse — works for rectangular and singular matrices",
         slug: "RGDOAROZDi",
+      },
+      {
+        name: "squash",
+        signature: "squash(x)",
+        description: "Placeholder — not implemented yet (returns 0)",
+        slug: "squashPh0c3z",
       },
       {
         name: "lstsq",
@@ -669,8 +687,8 @@ const SECTIONS: Section[] = [
         slug: "-UQrQSW1PR",
       },
       {
-        name: "null-space",
-        signature: "null-space(A)",
+        name: "nullspace",
+        signature: "nullspace(A)",
         description:
           "Basis for the null space of A — columns of the returned matrix satisfy A·x = 0",
         slug: "9_E0ewFAT2",
@@ -830,18 +848,18 @@ const SECTIONS: Section[] = [
         slug: "htJXJNE4fP",
       },
       {
-        name: "int-vec",
-        signature: "int-vec(xdata, ydata)",
+        name: "intvec",
+        signature: "intvec(xdata, ydata)",
         description:
           "Cumulative trapezoidal integration over unevenly-spaced data (like MATLAB cumtrapz)",
-        slug: "doc-intvec",
+        slug: "BC9ZumWMJ6",
       },
       {
         name: "append",
         signature: "append(A, B, dim)",
         description:
           "Concatenate A and B along dim (0 = vertical, 1 = horizontal)",
-        slug: "doc-append",
+        slug: "5DUGfuEf3X",
       },
       {
         name: "sort",
@@ -873,28 +891,28 @@ const SECTIONS: Section[] = [
         signature: "rand(lower, upper, precision)",
         description:
           "Random number in [lower, upper] rounded to given precision",
-        slug: "tWqiQegq-9 ",
+        slug: "yEcQLfDj54",
       },
       {
-        name: "rand-mat",
-        signature: "rand-mat(lower, upper, precision, rows, cols)",
+        name: "randmat",
+        signature: "randmat(lower, upper, precision, rows, cols)",
         description:
           "Matrix of random values between lower and upper, quantized to given precision",
-        slug: "doc-randmt",
+        slug: "yEcQLfDj54",
       },
       {
-        name: "num-inds",
-        signature: "num-inds(x)",
+        name: "numinds",
+        signature: "numinds(x)",
         description:
           "Number of index dimensions — 1 for scalar, 2 for vector or matrix",
-        slug: "doc-numind",
+        slug: "Fys341Ovf8",
       },
       {
-        name: "first-pos",
-        signature: "first-pos(x, dim)",
+        name: "firstpos",
+        signature: "firstpos(x, dim)",
         description:
           "Index of the first zero-crossing (≤0 to >0) in a vector or matrix; dim selects scan direction",
-        slug: "5y-3XK2s7o",
+        slug: "ld4yZqDVoh",
       },
       {
         name: "clip",
@@ -950,8 +968,8 @@ const SECTIONS: Section[] = [
         slug: "jSEeFACp5k",
       },
       {
-        name: "count-nonzero",
-        signature: "count-nonzero(x)",
+        name: "countnonzero",
+        signature: "countnonzero(x)",
         description: "Count of elements that are not zero",
         slug: "wRUedcoRmC",
       },
@@ -976,8 +994,8 @@ const SECTIONS: Section[] = [
         slug: "Dj-vdbUN3w",
       },
       {
-        name: "derivative-un",
-        signature: "derivative-un(x, y, order)",
+        name: "derivativeun",
+        signature: "derivativeun(x, y, order)",
         description: "Derivative of unevenly-spaced data",
         slug: "70iXC8xaiI",
       },
@@ -1006,8 +1024,8 @@ const SECTIONS: Section[] = [
         slug: "Ff0WHOw7uh",
       },
       {
-        name: "newton-cotes",
-        signature: "newton-cotes(x, y, order)",
+        name: "newtoncotes",
+        signature: "newtoncotes(x, y, order)",
         description:
           "Newton-Cotes integration — order 1: Trapezoid, 2: Simpson's 1/3, 3: Simpson's 3/8, 4: Boole's rule",
         slug: "WpWqdHTDM1",
@@ -1031,14 +1049,14 @@ const SECTIONS: Section[] = [
         slug: "viyWJVEL5q",
       },
       {
-        name: "false-pos",
-        signature: "false-pos(f, xl, xu, es, maxit)",
+        name: "falsepos",
+        signature: "falsepos(f, xl, xu, es, maxit)",
         description: "False-position (regula falsi) root-finding in [xl, xu]",
         slug: "SVaS9BXNEH",
       },
       {
-        name: "inc-search",
-        signature: "inc-search(f, xmin, xmax, ns)",
+        name: "incsearch",
+        signature: "incsearch(f, xmin, xmax, ns)",
         description: "Incremental search — finds brackets where f changes sign",
         slug: "K7KaWHptIV",
       },
@@ -1161,12 +1179,6 @@ const SECTIONS: Section[] = [
         description: "Imaginary part of A (always returns zero)",
         slug: "_RnJovNc5j",
       },
-      {
-        name: "parse-date",
-        signature: "parse-date(str)",
-        description: "Parse a date string and return a numeric timestamp",
-        slug: "C-kzMlNqLC",
-      },
     ],
   },
   {
@@ -1261,8 +1273,8 @@ const SECTIONS: Section[] = [
     title: "Programming Structures",
     functions: [
       {
-        name: "if-else",
-        signature: "if-else(val, op, cmp, trueVal, falseVal)",
+        name: "ifelse",
+        signature: "ifelse(val, op, cmp, trueVal, falseVal)",
         description:
           "Conditional: returns trueVal if (val op cmp) is true, else falseVal. Operators: <, >, <=, >=, ==, !=",
         slug: "OL0iQWHwp7",

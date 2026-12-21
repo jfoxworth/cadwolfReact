@@ -63,6 +63,8 @@ export const replaceMatrices: StepFn = async (ctx: SolveContext): Promise<SolveC
     const { runPipeline } = await import("../pipeline");
 
     const real: Record<string, number> = {};
+    // Imaginary parts of cells such as 3+4i; left empty for a purely real matrix.
+    const imag: Record<string, number> = {};
     const numRows = cellGroups.length;
     let numCols = 0;
     let cellBaseUnits: number[] | undefined;
@@ -145,6 +147,8 @@ export const replaceMatrices: StepFn = async (ctx: SolveContext): Promise<SolveC
         const result = await runPipeline(subCtx);
         if (result.errors.length === 0) {
           real[`${r}-${c}`] = (result.solution.real["0-0"] ?? 0) * result.solution.multiplier;
+          const cellImag = (result.solution.imag?.["0-0"] ?? 0) * result.solution.multiplier;
+          if (cellImag !== 0) imag[`${r}-${c}`] = cellImag;
           if (!cellBaseUnits && result.solution.baseUnits?.some(v => v !== 0)) {
             cellBaseUnits = [...result.solution.baseUnits];
           }
@@ -156,7 +160,7 @@ export const replaceMatrices: StepFn = async (ctx: SolveContext): Promise<SolveC
     }
 
     const size = `${numRows}x${numCols}`;
-    tokens.splice(i, j - i, encodeMatrix(real, size, undefined, cellBaseUnits));
+    tokens.splice(i, j - i, encodeMatrix(real, size, Object.keys(imag).length > 0 ? imag : undefined, cellBaseUnits));
     keyArray.splice(i, j - i, 0);
     // Re-check same position (handles adjacent matrices)
   }

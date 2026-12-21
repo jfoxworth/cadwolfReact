@@ -1,4 +1,5 @@
 import type { BuiltinFn, Matrix } from "../../types";
+import { rSquared } from "./r-squared";
 
 // expfit(x, y)  →  y = e^A * e^(B*x)  i.e. y = C * e^(B*x)
 // Weighted least squares on ln(y): weights wi = yi^2.
@@ -14,7 +15,7 @@ function matToArray(m: Matrix): number[] {
     .map((k) => m[k]);
 }
 
-export const expfit: BuiltinFn = async (args, _ctx) => {
+export const expfit: BuiltinFn = async (args, ctx) => {
   const xs = matToArray(args[0] ?? {});
   const ys = matToArray(args[1] ?? {});
   const n = Math.min(xs.length, ys.length);
@@ -41,5 +42,6 @@ export const expfit: BuiltinFn = async (args, _ctx) => {
   const A = (Wxx * Wy - Wx * Wxy) / det;
   const B = (W * Wxy - Wx * Wy) / det;
 
+  ctx.extraOutputs = [{ "0-0": rSquared(ys.slice(0, n), xs.slice(0, n).map((x) => Math.exp(A) * Math.exp(B * x))) }];
   return { "0-0": Math.exp(A), "1-0": B };
 };

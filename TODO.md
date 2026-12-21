@@ -63,7 +63,6 @@
 ## Priority 4: Solver Gaps
 
 - [ ] **Fourier transform** (`solver/functions/signal/fourier.ts`) — stub returns only real part, not complex
-- [ ] **`parseDate`** (`solver/functions/utility/parse-date.ts`) — stub returning 0
 - [ ] **`squash`** (`solver/functions/linear-algebra/squash.ts`) — stub returning 0
 - [ ] **Unit cancellation leaves a spurious leftover unit for `A / (B * C)`** when `B` and `C` are
       both unit-bearing and the combination spans three independent base dimensions (mass,

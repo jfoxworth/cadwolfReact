@@ -159,6 +159,12 @@ export interface SolveContext {
   solution: SolutionState;
   display: DisplayState;
   errors: string[];
+  // Extra results from a function that returns more than one value (e.g. R² from polyfit),
+  // for "[C, R] = polyfit(...)". Set by the function, read by the document solver.
+  extraOutputs?: Matrix[];
+  // Imaginary parts and units of the extra results, where they have any (nsolve: each unknown has its own unit).
+  extraOutputsImag?: Matrix[];
+  extraOutputUnits?: ({ units: string; baseUnits: number[] } | undefined)[];
 }
 
 export type StepFn = (ctx: SolveContext) => Promise<SolveContext>;

@@ -1,4 +1,5 @@
 import type { BuiltinFn, Matrix } from "../../types";
+import { rSquared } from "./r-squared";
 
 // logfit(x, y)  →  y = A + B*ln(x)
 // Linear regression where the predictor is ln(x).
@@ -14,7 +15,7 @@ function matToArray(m: Matrix): number[] {
     .map((k) => m[k]);
 }
 
-export const logfit: BuiltinFn = async (args, _ctx) => {
+export const logfit: BuiltinFn = async (args, ctx) => {
   const xs = matToArray(args[0] ?? {});
   const ys = matToArray(args[1] ?? {});
   const n = Math.min(xs.length, ys.length);
@@ -39,5 +40,9 @@ export const logfit: BuiltinFn = async (args, _ctx) => {
   const B = (count * sumLnXY - sumLnX * sumY) / denom;
   const A = (sumY - B * sumLnX) / count;
 
+  ctx.extraOutputs = [{ "0-0": rSquared(
+    ys.slice(0, n).filter((_, i) => xs[i] > 0),
+    xs.slice(0, n).filter((x) => x > 0).map((x) => A + B * Math.log(x)),
+  ) }];
   return { "0-0": A, "1-0": B };
 };

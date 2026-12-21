@@ -492,11 +492,49 @@ export async function solveDocument(
         : null,
       error: finalCtx.errors[0] ?? null,
     };
+    const outNames = finalCtx.variableName.startsWith("[") && finalCtx.variableName.endsWith("]")
+      ? finalCtx.variableName.slice(1, -1).split(",").map((n) => n.trim()).filter(Boolean)
+      : [];
+    // A function that returns one matrix with a row per name (histogram: bin centers, then counts) is split by rows.
+    const rowCount = Object.keys(finalCtx.solution.real).reduce((m, k) => Math.max(m, Number(k.split("-")[0]) + 1), 0);
+    const splitByRows = outNames.length > 1 && finalCtx.errors.length === 0 && !finalCtx.extraOutputs && rowCount === outNames.length;
+    const rowOf = (m: Record<string, number>, r: number) => {
+      const out: Record<string, number> = {};
+      for (const [k, v] of Object.entries(m)) { const [row, col] = k.split("-"); if (Number(row) === r) out[`0-${col}`] = v; }
+      return out;
+    };
+    const rowSolution = (r: number) => {
+      const real = rowOf(finalCtx.solution.real, r);
+      return { ...finalCtx.solution, real, imag: rowOf(finalCtx.solution.imag ?? {}, r), size: `1x${Object.keys(real).length}` };
+    };
+    if (outNames.length > 1) resolved.variableName = outNames[0];
+    if (splitByRows && resolved.solution) resolved.solution = { ...resolved.solution, ...rowSolution(0) };
     const mapIdx = map.findIndex((r) => r.blockId === block.id);
     if (mapIdx >= 0) {
       map[mapIdx] = resolved;
     } else {
       map.push(resolved);
+    }
+
+    // [C, R] = fn(...): the first name gets the main result, the others the function's extra outputs.
+    for (let k = 1; k < outNames.length; k++) {
+      const extra = finalCtx.errors.length === 0 ? finalCtx.extraOutputs?.[k - 1] : undefined;
+      const rowSol = splitByRows ? rowSolution(k) : undefined;
+      const extraResolved: ResolvedEquation = {
+        blockId:      `${block.id}:out${k}`,
+        order:        block.order,
+        variableName: outNames[k],
+        solution:     rowSol
+          ? { real: rowSol.real, imag: rowSol.imag, size: rowSol.size, units: rowSol.units, baseUnits: rowSol.baseUnits, multiplier: rowSol.multiplier, unitForm: rowSol.unitForm }
+          : extra
+          ? { real: extra, imag: finalCtx.extraOutputsImag?.[k - 1] ?? {}, size: "1x1", units: finalCtx.extraOutputUnits?.[k - 1]?.units ?? "", baseUnits: (finalCtx.extraOutputUnits?.[k - 1]?.baseUnits as typeof EMPTY_BASE | undefined) ?? EMPTY_BASE, multiplier: 1 }
+          : null,
+        error: finalCtx.errors[0] ?? (extra || rowSol ? null : `${outNames[k]}: this function does not return ${k + 1} values`),
+      };
+      if (extraResolved.error && finalCtx.errors.length === 0) result.errors = [...result.errors, extraResolved.error];
+      const extraIdx = map.findIndex((r) => r.blockId === extraResolved.blockId);
+      if (extraIdx >= 0) map[extraIdx] = extraResolved;
+      else map.push(extraResolved);
     }
   }
 

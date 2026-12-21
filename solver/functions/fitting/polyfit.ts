@@ -1,4 +1,5 @@
 import type { BuiltinFn, Matrix } from "../../types";
+import { rSquared } from "./r-squared";
 
 // polyfit(order, x, y)  →  y = a0 + a1*x + a2*x^2 + ... + an*x^n
 // Builds normal equations via Vandermonde moment sums, solves via Gaussian elimination.
@@ -14,7 +15,7 @@ function matToArray(m: Matrix): number[] {
     .map((k) => m[k]);
 }
 
-export const polyfit: BuiltinFn = async (args, _ctx) => {
+export const polyfit: BuiltinFn = async (args, ctx) => {
   const order = Math.round(args[0]?.["0-0"] ?? 1);
   const xs = matToArray(args[1] ?? {});
   const ys = matToArray(args[2] ?? {});
@@ -77,5 +78,12 @@ export const polyfit: BuiltinFn = async (args, _ctx) => {
     const coef = aug[i][i] !== 0 ? aug[i][m] / aug[i][i] : 0;
     result[`${i}-0`] = coef;
   }
+  // Second output: the coefficient of determination, for [C, R] = polyfit(...)
+  const predicted = xs.slice(0, n).map((x) => {
+    let y = 0;
+    for (let i = 0; i < m; i++) y += (result[`${i}-0`] ?? 0) * Math.pow(x, i);
+    return y;
+  });
+  ctx.extraOutputs = [{ "0-0": rSquared(ys.slice(0, n), predicted) }];
   return result;
 };
