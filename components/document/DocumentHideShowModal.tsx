@@ -9,6 +9,7 @@ import {
   Heading,
   FunctionSquare,
   Sigma,
+  Calculator,
   SlidersHorizontal,
   ChevronDown,
   ToggleLeft,
@@ -54,6 +55,7 @@ const GROUPS: BlockGroup[] = [
     entries: [
       { type: "EQUATION",          label: "Equation",          description: "Numeric equation solver",    icon: FunctionSquare, colorIcon: "text-violet-500", colorBorder: "border-violet-200", colorBg: "bg-violet-50" },
       { type: "SYMBOLIC_EQUATION", label: "Symbolic Equation", description: "LaTeX display equation",     icon: Sigma,          colorIcon: "text-violet-500", colorBorder: "border-violet-200", colorBg: "bg-violet-50" },
+      { type: "SOLVE_BLOCK",       label: "Solve",             description: "Coupled equations (Given / Find)", icon: Calculator,  colorIcon: "text-violet-500", colorBorder: "border-violet-200", colorBg: "bg-violet-50" },
     ],
   },
   {

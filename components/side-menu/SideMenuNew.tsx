@@ -108,25 +108,27 @@ interface SubConfig {
 
 function computeSubConfig(count: number): SubConfig {
   if (count > 4) {
-    // Document: 2-3-2-3-2-3 rows from bottom to top
+    // Document: 2-3-2-3-2-3-2 rows from bottom to top (17 slots)
     const positions: [number, number][] = [
-      [5 * ROW_H, W_S / 2],
-      [5 * ROW_H, (3 * W_S) / 2], // row 0 (2)
-      [4 * ROW_H, 0],
-      [4 * ROW_H, W_S],
-      [4 * ROW_H, 2 * W_S], // row 1 (3)
-      [3 * ROW_H, W_S / 2],
-      [3 * ROW_H, (3 * W_S) / 2], // row 2 (2)
-      [2 * ROW_H, 0],
-      [2 * ROW_H, W_S],
-      [2 * ROW_H, 2 * W_S], // row 3 (3)
-      [1 * ROW_H, W_S / 2],
-      [1 * ROW_H, (3 * W_S) / 2], // row 4 (2)
-      [0, 0],
-      [0, W_S],
-      [0, 2 * W_S], // row 5 (3)
+      [6 * ROW_H, W_S / 2],
+      [6 * ROW_H, (3 * W_S) / 2], // row 0 (2)
+      [5 * ROW_H, 0],
+      [5 * ROW_H, W_S],
+      [5 * ROW_H, 2 * W_S], // row 1 (3)
+      [4 * ROW_H, W_S / 2],
+      [4 * ROW_H, (3 * W_S) / 2], // row 2 (2)
+      [3 * ROW_H, 0],
+      [3 * ROW_H, W_S],
+      [3 * ROW_H, 2 * W_S], // row 3 (3)
+      [2 * ROW_H, W_S / 2],
+      [2 * ROW_H, (3 * W_S) / 2], // row 4 (2)
+      [1 * ROW_H, 0],
+      [1 * ROW_H, W_S],
+      [1 * ROW_H, 2 * W_S], // row 5 (3)
+      [0, W_S / 2],
+      [0, (3 * W_S) / 2], // row 6 (2)
     ];
-    return { SUB_H: Math.ceil(H_S + 5 * ROW_H), SUB_W: 3 * W_S, positions };
+    return { SUB_H: Math.ceil(H_S + 6 * ROW_H), SUB_W: 3 * W_S, positions };
   } else {
     // Workspace: 2-2 rows from bottom to top
     const all: [number, number][] = [

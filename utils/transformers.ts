@@ -167,6 +167,7 @@ const COMPONENT_TYPE_MAP: Record<number, BlockType> = {
   14: "SLIDER",
   15: "DROPDOWN",
   16: "SELECT_BLOCK",
+  17: "SOLVE_BLOCK",
 };
 
 export const BLOCK_TYPE_TO_COMPONENT_ID: Record<BlockType, number> = {
@@ -185,6 +186,7 @@ export const BLOCK_TYPE_TO_COMPONENT_ID: Record<BlockType, number> = {
   DROPDOWN:          15,
   SELECT_BLOCK:      16,
   CARD:              13,
+  SOLVE_BLOCK:       17,
 };
 
 export function componentToBlock(c: Component): Block {

@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import {
-  AlignLeft, Heading, FunctionSquare, Sigma, SlidersHorizontal,
+  AlignLeft, Heading, FunctionSquare, Sigma, SlidersHorizontal, Calculator,
   ToggleLeft, ChevronDown, Repeat, GitBranch, RefreshCw,
   LineChart, Image as ImageIcon, Video, Minus, CreditCard,
   Settings, Eye, List, Link as LinkIcon, BookMarked, Code, LogIn, Database, Package, Network,
@@ -47,6 +47,8 @@ import DropdownBlock from "./blocks/dropdown";
 import ForLoopBlock, { type ForLoopDef } from "./blocks/forLoop";
 import IfElseBlock, { type BranchDef, type ConditionDef } from "./blocks/ifElse";
 import WhileLoopBlock, { type WhileLoopDef } from "./blocks/whileLoop";
+import SolveBlock from "./blocks/solveBlock";
+import { planSolveBlock, type SolveBlockDef } from "@/solver/solve-block";
 import CardBlock, { type EquationOption } from "./blocks/card";
 import PlotBlock from "./blocks/plot";
 import ImageBlock from "./blocks/image";
@@ -71,6 +73,7 @@ function defaultDefinition(type: BlockType): Record<string, unknown> {
     case "FOR_LOOP":    return { variable: "x", start: "0", end: "10", step: "1", children: [], width: "full" };
     case "WHILE_LOOP":  return { lhs: "err", operator: ">", rhs: "0.001", maxIterations: 1000, children: [], width: "full" };
     case "CARD":        return { equationBlockId: null, width: "full" };
+    case "SOLVE_BLOCK": return { mode: "find", equations: [""], unknowns: [{ name: "", guess: "" }], width: "full" };
     default:            return { width: "full" };
   }
 }
@@ -115,6 +118,10 @@ function buildSolverBlocks(vblocks: VirtualBlock[]): {
       // makeContext() to seed ctx.solution.units from it on top of the inline unit
       // already being parsed, double-applying the conversion factor downstream.
       out.push({ id: b.id, order: b.order, type: b.type, definition: { ...b.definition, raw: inputBlockRaw(b.type, b.definition), unit: undefined } });
+    } else if (b.type === "SOLVE_BLOCK") {
+      // A solve block is one equation for the solver: [D, V] = nsolve(...). An incomplete block sends nothing.
+      const raw = planSolveBlock(b.definition as SolveBlockDef).raw;
+      if (raw) out.push({ id: b.id, order: b.order, type: "EQUATION", definition: { raw } });
     } else if (b.type === "FOR_LOOP") {
       const def = b.definition as Partial<ForLoopDef>;
       // Use a short deterministic prefix so synthetic var names don't clash with user vars
@@ -210,6 +217,7 @@ function getBlockLabel(block: VirtualBlock): string {
     case "WHILE_LOOP":  return "While loop";
     case "IF_ELSE":     return "If / Else";
     case "CARD":        return "Card";
+    case "SOLVE_BLOCK": return "Solve";
     case "PLOT":        return "Plot";
     case "IMAGE":       return "Image";
     case "VIDEO":       return "Video";
@@ -301,6 +309,19 @@ function renderBlock({
           onResolve={onResolve}
           modelView={modelView}
           staleVarNames={staleVarNames}
+        />
+      );
+      break;
+    case "SOLVE_BLOCK":
+      inner = (
+        <SolveBlock
+          block={block}
+          result={solverResults?.get(block.id)}
+          isSolving={block._solving ?? false}
+          canEdit={canEdit}
+          isSelected={isSelected}
+          onSelect={onSelect}
+          onDefinitionChange={onDefinitionChange}
         />
       );
       break;
@@ -547,6 +568,7 @@ const BLOCK_TYPE_LABELS: Record<BlockType, string> = {
   HEADER: "Header",
   EQUATION: "Equation",
   SYMBOLIC_EQUATION: "Symbolic Equation",
+  SOLVE_BLOCK: "Solve Block",
   SLIDER: "Slider",
   SELECT_BLOCK: "Select",
   DROPDOWN: "Dropdown",
@@ -1472,6 +1494,10 @@ export default function DocumentWrapper({
         for (const varName of Object.keys(finalValues)) {
           if (!varName.startsWith("_")) solve(solverInput, `${blockId}:final:${varName}`);
         }
+      } else if (changedBlock?.type === "SOLVE_BLOCK") {
+        // Solves only when the equations or unknowns changed, and only if the block is complete (an incomplete
+        // block is not in the solver input, so solving it would do nothing).
+        solve(solverInput, blockId);
       } else if (changedBlock && INPUT_BLOCK_TYPES.has(changedBlock.type as BlockType)) {
         solve(solverInput, blockId);
       } else if (changedBlock?.type === "EQUATION") {
@@ -2054,6 +2080,7 @@ export default function DocumentWrapper({
       { label: "Header",            icon: Heading,           type: "HEADER" },
       { label: "Equation",          icon: FunctionSquare,    type: "EQUATION" },
       { label: "Symbolic",          icon: Sigma,             type: "SYMBOLIC_EQUATION" },
+      { label: "Solve",             icon: Calculator,        type: "SOLVE_BLOCK" },
       { label: "Slider",            icon: SlidersHorizontal, type: "SLIDER" },
       { label: "Select Block",      icon: ToggleLeft,        type: "SELECT_BLOCK" },
       { label: "Dropdown",          icon: ChevronDown,       type: "DROPDOWN" },

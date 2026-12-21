@@ -3,6 +3,7 @@
 import { useEffect, useRef, useCallback, useState } from "react";
 import type { CadPart, DatasetCellMap, ImportedFunction, OrderedBlock, ResolvedEquation, SolveResult } from "@/solver/types";
 import type { EnergyUnit } from "@/solver/units/energy-form";
+import { mergeResults } from "@/solver/solve-block";
 import type { WorkerInput, WorkerOutput } from "@/solver/worker/worker-types";
 
 export type SolverResults = Map<string, SolveResult>;
@@ -60,22 +61,9 @@ export function useSolver(
           }
           return next;
         });
-        // Update our local resolvedMap reference so future solves see updated values
-        for (const r of msg.results) {
-          const idx = resolvedMapRef.current.findIndex((eq) => eq.blockId === r.blockId);
-          const eq: ResolvedEquation = {
-            blockId: r.blockId,
-            order: r.order,
-            variableName: r.variableName,
-            solution: r.solution,
-            error: r.errors[0] ?? null,
-          };
-          if (idx >= 0) {
-            resolvedMapRef.current[idx] = eq;
-          } else {
-            resolvedMapRef.current.push(eq);
-          }
-        }
+        // Update our local resolvedMap reference so future solves see updated values, including the extra
+        // outputs of blocks that return several (the other unknowns of a solve block).
+        resolvedMapRef.current = mergeResults(resolvedMapRef.current, msg.results);
       } else if (msg.type === "ERROR") {
         console.error("[solver worker]", msg.message);
       }

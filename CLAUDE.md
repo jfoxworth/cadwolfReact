@@ -75,7 +75,7 @@ Every AI feature runs through LangChain models, with the order of model calls wr
 
 ### Document blocks
 
-Each block type in a document has its own component under `components/document/blocks/<type>/` (equation, symbolicEquation, slider, plot [with per-chart-type subfolders], dataset-driven card, forLoop, whileLoop, ifElse, image, video, text, header, dropdown, selectBlock, lineBreak). `components/document/documentWrapper.tsx` is the top-level document runtime that wires blocks to the solver worker.
+Each block type in a document has its own component under `components/document/blocks/<type>/` (equation, symbolicEquation, solveBlock [Given/Find: equations + unknowns with guesses, run by `nsolve` through `solver/solve-block.ts`], slider, plot [with per-chart-type subfolders], dataset-driven card, forLoop, whileLoop, ifElse, image, video, text, header, dropdown, selectBlock, lineBreak). `components/document/documentWrapper.tsx` is the top-level document runtime that wires blocks to the solver worker.
 
 ### Billing
 

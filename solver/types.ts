@@ -178,4 +178,7 @@ export interface SolveResult {
   solution: SolutionState | null;
   display: DisplayState;
   errors: string[];
+  /** The other results of a block that returns several: [D, V, f] = nsolve(...) gives V and f here. Each is a
+   *  resolved equation named for its variable, so later blocks can use it. */
+  outputs?: ResolvedEquation[];
 }

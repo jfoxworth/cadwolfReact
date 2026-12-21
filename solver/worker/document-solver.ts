@@ -516,6 +516,10 @@ export async function solveDocument(
       map.push(resolved);
     }
 
+    // Outputs this block gave on an earlier solve but no longer gives (a name removed from [A, B, C] = ...).
+    for (let i = map.length - 1; i >= 0; i--) {
+      if (map[i].blockId.startsWith(`${block.id}:out`) && Number(map[i].blockId.slice(`${block.id}:out`.length)) >= outNames.length) map.splice(i, 1);
+    }
     // [C, R] = fn(...): the first name gets the main result, the others the function's extra outputs.
     for (let k = 1; k < outNames.length; k++) {
       const extra = finalCtx.errors.length === 0 ? finalCtx.extraOutputs?.[k - 1] : undefined;
@@ -535,6 +539,7 @@ export async function solveDocument(
       const extraIdx = map.findIndex((r) => r.blockId === extraResolved.blockId);
       if (extraIdx >= 0) map[extraIdx] = extraResolved;
       else map.push(extraResolved);
+      result.outputs = [...(result.outputs ?? []), extraResolved];
     }
   }
 

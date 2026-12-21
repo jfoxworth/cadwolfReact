@@ -40,6 +40,11 @@ export function blockToContextLine(b: Block, allBlocks?: Block[]): string | null
       const idx = def.selectedIndex as number | undefined ?? 0;
       return `${def.variableName} = ${opts?.[idx] ?? ""} (dropdown)`;
     }
+    case "SOLVE_BLOCK": {
+      const eqs = ((def.equations as string[]) ?? []).filter((e) => e.trim());
+      const unk = ((def.unknowns as { name: string; guess: string }[]) ?? []).filter((u) => u.name.trim());
+      return `solve (find ${unk.map((u) => `${u.name} ≈ ${u.guess}`).join(", ")}) given: ${eqs.join("; ")}`;
+    }
     case "FOR_LOOP":
       return `for ${def.variable} = ${def.start} to ${def.end} step ${def.step}`;
     case "WHILE_LOOP":

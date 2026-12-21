@@ -5,6 +5,7 @@ export type BlockType =
   | "HEADER"
   | "EQUATION"
   | "SYMBOLIC_EQUATION"
+  | "SOLVE_BLOCK"
   | "SLIDER"
   | "SELECT_BLOCK"
   | "DROPDOWN"

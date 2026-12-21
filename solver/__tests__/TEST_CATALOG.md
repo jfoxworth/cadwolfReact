@@ -497,3 +497,10 @@ The rules (all in `steps/unit-rules.ts`, applied in step 07 after the function r
 - Unit rules: `nsolve` is listed in `unit-rules.test.ts` under `TESTED_ELSEWHERE`.
 
 `solver/__tests__/integration/unit-cancellation.test.ts` (5 tests): a quotient of like units is dimensionless, so `1 + 5 m/(2 m)`, `1 + eps/(3.7*D)` and `Re - rho*V*D/mu` work; real mismatches (`1 + 2 m`, `1 + 5 m/(2 s)`, `x + 3 s`) are still errors.
+
+## Solve block (Given / Find)
+
+`solver/__tests__/integration/solve-block.test.ts` (12 tests). The Solve block holds a list of equations and a list of unknowns with starting guesses. `planSolveBlock` (`solver/solve-block.ts`) turns it into `[D, V, ...] = nsolve(...)`; an incomplete block sends nothing.
+- **Plan** (7 tests): an empty block is silent; the equation string is built with the names and guesses; one unknown has no brackets; a single `=` becomes `==` and units in guesses are kept; a message for each mistake (missing guess, missing name, bad name, wrong count, duplicate, comma outside brackets); a comma inside brackets is fine.
+- **In a document** (5 tests): every unknown comes back in `outputs` with its own unit; `mergeResults` keeps the extra outputs so a block solved later on its own still sees every unknown (and a test shows it fails without them: the page used to drop the extra outputs of `[C, R] = polyfit(...)` too); an unknown removed from the block stops being defined.
+
