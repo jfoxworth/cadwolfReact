@@ -283,7 +283,7 @@ export default function EquationBlock({
           onClick={(e) => e.stopPropagation()}
           className="w-24 rounded border border-gray-300 px-2 py-0.5 text-center font-mono text-sm focus:border-blue-400 focus:outline-none"
         />
-        {plainNum.unit && <KatexSpan tex={`\\text{${plainNum.unit}}`} />}
+        {plainNum.unit && <KatexSpan tex={rawToLatex(plainNum.unit)} />}
       </div>
     );
   }

@@ -108,6 +108,17 @@ async function verify() {
   console.log(`Solver check: ${out.results.length} blocks solved, ${bad.length} with errors`);
   bad.forEach((r) => console.log("  ERROR", r.blockId, r.errors[0]));
   if (bad.length > 0) throw new Error("The page has examples that do not solve, so nothing was written.");
+  // Store each result with its block, the way the page does after a solve, because the page does not solve on load.
+  for (const r of out.results) {
+    const b = BLOCKS[Number(r.blockId.slice(1))];
+    if (!r.solution) continue;
+    const lhs = r.display.equation ?? "";
+    const rhs = r.display.solution ?? "";
+    const base = { real: r.solution.real, size: r.solution.size, units: r.solution.units, display: rhs ? `${lhs} = ${rhs}` : lhs, errors: [] as string[] };
+    b.content.solution = b.typeId === 17
+      ? { ...base, solved: [{ name: planSolveBlock(b.content as never).names[0], solution: r.solution }, ...(r.outputs ?? []).map((o) => ({ name: o.variableName, solution: o.solution }))] }
+      : base;
+  }
 }
 
 async function main() {

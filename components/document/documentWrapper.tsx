@@ -23,7 +23,7 @@ import { BLOCK_TYPE_TO_COMPONENT_ID } from "@/utils/transformers";
 import { blockToContextLine, buildDocumentPageContext, buildSelectedBlockWindowContext } from "@/utils/blockToText";
 import { rawToLatex } from "@/utils/rawToLatex";
 import type { SolverLocation, TocSettings, FunctionSettings, ImportedFunction } from "@/types/item";
-import type { ImportedFunction as SolverImportedFunction } from "@/solver/types";
+import type { ImportedFunction as SolverImportedFunction, ResolvedEquation, SolveResult } from "@/solver/types";
 import DocumentPropertiesModal from "./DocumentPropertiesModal";
 import DocumentHideShowModal from "./DocumentHideShowModal";
 import DocumentTocModal from "./DocumentTocModal";
@@ -953,6 +953,21 @@ export default function DocumentWrapper({
     const map = new Map(solverResults);
     for (const b of virtualBlocks) {
       if (b._status === "deleted" || map.has(b.id)) continue;
+      if (b.type === "SOLVE_BLOCK") {
+        const stored = (b.solution as { solved?: { name: string; solution: ResolvedEquation["solution"] }[] } | undefined)?.solved;
+        if (stored?.length) {
+          map.set(b.id, {
+            blockId: b.id,
+            order: b.order,
+            variableName: stored[0].name,
+            solution: stored[0].solution as SolveResult["solution"],
+            display: { equation: "", solution: "", numericalModel: "", unitsModel: "", dimensionsModel: "", quantitiesModel: "" },
+            errors: [],
+            outputs: stored.slice(1).map((o) => ({ blockId: `${b.id}:out`, order: b.order, variableName: o.name, solution: o.solution, error: null })),
+          });
+        }
+        continue;
+      }
       const sol = b.solution as { real?: Record<string, number>; size?: string; units?: string } | undefined;
       if (!sol?.real || !sol.size) continue;
       const raw = (b.definition as { raw?: string }).raw ?? "";
@@ -1041,6 +1056,13 @@ export default function DocumentWrapper({
         const lhs = r.display.equation ?? (b.definition as { displayEq?: string }).displayEq ?? "";
         const rhs = r.display.solution ?? "";
         const displayStr = rhs ? `${lhs} = ${rhs}` : lhs;
+        // A solve block returns several unknowns; keep every one so the block can show them on the next page load.
+        const solved = b.type === "SOLVE_BLOCK"
+          ? [
+              { name: planSolveBlock(b.definition as SolveBlockDef).names[0] ?? r.variableName, solution: r.solution },
+              ...(r.outputs ?? []).map((o) => ({ name: o.variableName, solution: o.solution })),
+            ]
+          : undefined;
         return {
           ...b,
           solution: {
@@ -1049,6 +1071,7 @@ export default function DocumentWrapper({
             units: r.solution.units,
             display: displayStr,
             errors: [],
+            ...(solved ? { solved } : {}),
           },
           _status: b._status === "new" ? "new" : "modified",
         } as VirtualBlock;
