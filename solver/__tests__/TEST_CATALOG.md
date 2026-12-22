@@ -496,7 +496,7 @@ The rules (all in `steps/unit-rules.ts`, applied in step 07 after the function r
 - Errors: no real solution, singular system, wrong argument count, an unknown listed twice, an unknown that is not a name.
 - Unit rules: `nsolve` is listed in `unit-rules.test.ts` under `TESTED_ELSEWHERE`.
 
-`solver/__tests__/integration/unit-cancellation.test.ts` (5 tests): a quotient of like units is dimensionless, so `1 + 5 m/(2 m)`, `1 + eps/(3.7*D)` and `Re - rho*V*D/mu` work; real mismatches (`1 + 2 m`, `1 + 5 m/(2 s)`, `x + 3 s`) are still errors.
+`solver/__tests__/integration/unit-cancellation.test.ts` (9 tests): a quotient of like units is dimensionless, so `1 + 5 m/(2 m)`, `1 + eps/(3.7*D)` and `Re - rho*V*D/mu` work; real mismatches (`1 + 2 m`, `1 + 5 m/(2 s)`, `x + 3 s`) are still errors. Also a sum in brackets inside a larger sum (4 tests): `(x+2 m/s*t)-(9 m)`, `(a + v*t) - a` and a momentum balance on one line now work, because step 16 leaves a term holding a bracketed sum to step 26; `(a + v*t) - 3 s`, `(a + t) - a`, `(a + 1 s)*2` and `(a + v*t) + 3` are still errors.
 
 ## Solve block (Given / Find)
 
@@ -504,3 +504,9 @@ The rules (all in `steps/unit-rules.ts`, applied in step 07 after the function r
 - **Plan** (7 tests): an empty block is silent; the equation string is built with the names and guesses; one unknown has no brackets; a single `=` becomes `==` and units in guesses are kept; a message for each mistake (missing guess, missing name, bad name, wrong count, duplicate, comma outside brackets); a comma inside brackets is fine.
 - **In a document** (5 tests): every unknown comes back in `outputs` with its own unit; `mergeResults` keeps the extra outputs so a block solved later on its own still sees every unknown (and a test shows it fails without them: the page used to drop the extra outputs of `[C, R] = polyfit(...)` too); an unknown removed from the block stops being defined.
 
+
+## Display unit
+
+`solver/__tests__/integration/display-unit.test.ts` (10 tests). An equation block can show its result in another unit of the same quantity (`displayOptions.displayUnit`, chosen in the block's edit dropdown). Only the number and label shown change; the stored value and what later blocks receive stay in SI. The units offered come from `solver/units/display-units.ts`; temperature is left out because its conversion has an offset.
+- **Options** (4 tests): only units of the same dimensions are offered (a force lists N, kN, lbf, kip and no length or pressure; time lists s, minute, hour, days; also pressure, speed, flow); a plain number and a temperature get none; every option converts by a plain positive factor; a unit of other dimensions is refused.
+- **In an equation** (6 tests): 10000 N shown in lbf while the stored value and a later block stay in N; 7200 s in minutes and in hours; a force worked out from mass × acceleration; every entry of a vector; a unit of the wrong dimensions is ignored; a plain number is left alone.

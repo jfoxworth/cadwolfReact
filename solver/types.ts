@@ -145,6 +145,7 @@ export interface SolveContext {
   cadParts: Record<string, CadPart>;
   datasets: DatasetCellMap;
   energyUnit?: EnergyUnit;        // document setting; unset means "auto"
+  displayUnit?: string;           // this equation's chosen display unit; changes only how the result is shown
 
   // Working state (mutated by steps)
   workingString: string;          // equation string as it is transformed through steps

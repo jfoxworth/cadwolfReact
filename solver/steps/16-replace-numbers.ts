@@ -89,8 +89,26 @@ function checkAddCompat(tokens: string[], keyArray: (number | string)[]): string
   for (const opIdx of addOpIdxs) { segs.push([start, opIdx]); start = opIdx + 1; }
   segs.push([start, tokens.length]);
 
-  type SegBase = number[] | "dimensionless";
+  // A term that holds a sum inside brackets, such as (a + v*t), cannot be tallied by multiplying its pieces: the
+  // pieces of the inner sum are alternatives, not factors. Such a term is left out of this quick check, and step 26
+  // checks it as it evaluates.
+  const hasInnerSum = (s: number, e: number): boolean => {
+    let d = 0;
+    for (let i = s; i < e; i++) {
+      const t = tokens[i];
+      if (t === "(" || t === "[") d++;
+      else if (t === ")" || t === "]") d--;
+      else if (d > 0 && (t === "+" || t === "-")) {
+        const prev = i > s ? tokens[i - 1] : null;
+        if (prev !== null && !UNARY_PREV.has(prev)) return true;
+      }
+    }
+    return false;
+  };
+
+  type SegBase = number[] | "dimensionless" | "unknown";
   const segBases: SegBase[] = segs.map(([s, e]) => {
+    if (hasInnerSum(s, e)) return "unknown";
     const segBase = [0, 0, 0, 0, 0, 0, 0, 0];
     let hasUnit = false;
     for (let i = s; i < e; i++) {
@@ -126,7 +144,7 @@ function checkAddCompat(tokens: string[], keyArray: (number | string)[]): string
     return hasUnit && segBase.some((v) => v !== 0) ? segBase : "dimensionless";
   });
 
-  const dimSegs = segBases.filter((b): b is number[] => b !== "dimensionless");
+  const dimSegs = segBases.filter((b): b is number[] => b !== "dimensionless" && b !== "unknown");
   const dimlessCount = segBases.filter((b) => b === "dimensionless").length;
   if (dimSegs.length > 0 && dimlessCount > 0) {
     return "Cannot add/subtract values with different units (mix of dimensioned and dimensionless)";

@@ -6,6 +6,7 @@ import type { SolveResult } from "@/solver/types";
 import KatexSpan from "@/components/ui/KatexSpan";
 import { rawToLatex } from "@/utils/rawToLatex";
 import { RefreshCw } from "lucide-react";
+import { displayUnitOptions } from "@/solver/units/display-units";
 
 /** Returns parsed parts if `raw` is a plain numeric assignment like `a = 5` or `b = -3.14 kg`. */
 function parsePlainNumber(raw: string): { lhs: string; value: number; unit: string } | null {
@@ -191,6 +192,18 @@ export default function EquationBlock({
     }
   }
 
+  // Display unit: only units of the same quantity as the result are offered. It changes how the result is shown,
+  // never the value other blocks receive.
+  const unitChoices = useMemo(() => displayUnitOptions(result?.solution?.baseUnits), [result?.solution?.baseUnits]);
+  const chosenUnit = (def.displayOptions as { displayUnit?: string } | undefined)?.displayUnit;
+
+  function handleDisplayUnitChange(val: string) {
+    onDefinitionChange?.(block.id, {
+      ...block.definition,
+      displayOptions: { ...(def.displayOptions ?? {}), displayUnit: val || undefined },
+    });
+  }
+
   const isStale = useMemo(() => {
     if (!staleVarNames?.size) return false;
     return [...staleVarNames].some((v) => new RegExp(`\\b${v}\\b`, "i").test(def.raw ?? ""));
@@ -227,8 +240,21 @@ export default function EquationBlock({
             Cancel
           </button>
 
-          {hasMatrix && (
+          {unitChoices.length > 1 && (
             <div className="ml-auto flex items-center gap-1.5 text-xs text-gray-500">
+              <label className="font-medium">Display unit:</label>
+              <select
+                value={chosenUnit && unitChoices.includes(chosenUnit) ? chosenUnit : ""}
+                onChange={(e) => handleDisplayUnitChange(e.target.value)}
+                className="rounded border border-gray-300 bg-white px-2 py-0.5 text-xs text-gray-700 focus:outline-none focus:ring-1 focus:ring-blue-400"
+              >
+                <option value="">Default</option>
+                {unitChoices.map((u) => (<option key={u} value={u}>{u}</option>))}
+              </select>
+            </div>
+          )}
+          {hasMatrix && (
+            <div className={`${unitChoices.length > 1 ? "" : "ml-auto "}flex items-center gap-1.5 text-xs text-gray-500`}>
               <label className="font-medium">Matrix display:</label>
               <select
                 value={showMatrixSelectVal}

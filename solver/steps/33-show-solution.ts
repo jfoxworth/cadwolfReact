@@ -1,5 +1,6 @@
 import type { SolveContext, StepFn } from "../types";
 import { rawToLatex } from "../../utils/rawToLatex";
+import { displayUnitFactor } from "../units/display-units";
 
 function formatNumber(n: number): string {
   if (!isFinite(n)) return n.toString();
@@ -45,19 +46,22 @@ export const showSolution: StepFn = async (ctx: SolveContext): Promise<SolveCont
   let solution: string;
   let matrixSize: string | undefined;
   let matrixUnits: string | undefined;
+  // A display unit rescales the numbers and relabels them; the stored values stay in SI. It is ignored if its
+  // dimensions do not match the result (for example after the equation changed).
+  const shown = displayUnitFactor(ctx.solution.baseUnits, ctx.displayUnit);
 
   if (ctx.solution.size !== "1x1") {
     matrixSize = ctx.solution.size;
-    const matUnits = ctx.solution.units ? ` \\, ${rawToLatex(ctx.solution.units)}` : "";
+    const matUnits = shown !== null ? ` \\, ${rawToLatex(ctx.displayUnit!)}` : ctx.solution.units ? ` \\, ${rawToLatex(ctx.solution.units)}` : "";
     // Exposed so the UI can append the units when it shows only the size, e.g. [12x5] m
     matrixUnits = matUnits;
 
     if (autoShowMatrix(matrixSize)) {
       const matMultiplier = ctx.solution.multiplier;
 
-      solution = formatMatrix(ctx.solution.real, ctx.solution.size);
+      solution = formatMatrix(ctx.solution.real, ctx.solution.size, shown !== null ? 1 / shown : 1);
       if (hasImag) {
-        solution += ` + ${formatMatrix(ctx.solution.imag, ctx.solution.size)}i`;
+        solution += ` + ${formatMatrix(ctx.solution.imag, ctx.solution.size, shown !== null ? 1 / shown : 1)}i`;
       }
       solution += matUnits;
     } else {
@@ -68,9 +72,10 @@ export const showSolution: StepFn = async (ctx: SolveContext): Promise<SolveCont
     // canonical unit (set by step 22). Always apply it so the displayed value and unit
     // are both in consistent SI base units (e.g. 0.002 in → 0.0000508 m).
     const multiplier = ctx.solution.multiplier;
-    const rVal  = (ctx.solution.real["0-0"] ?? 0) * multiplier;
-    const iVal  = hasImag ? (ctx.solution.imag["0-0"] ?? 0) * multiplier : 0;
-    const units = ctx.solution.units ? ` \\, ${rawToLatex(ctx.solution.units)}` : "";
+    const scale = multiplier / (shown ?? 1);
+    const rVal  = (ctx.solution.real["0-0"] ?? 0) * scale;
+    const iVal  = hasImag ? (ctx.solution.imag["0-0"] ?? 0) * scale : 0;
+    const units = shown !== null ? ` \\, ${rawToLatex(ctx.displayUnit!)}` : ctx.solution.units ? ` \\, ${rawToLatex(ctx.solution.units)}` : "";
 
     if (iVal === 0) {
       solution = `${formatNumber(rVal)}${units}`;

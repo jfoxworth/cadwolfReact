@@ -46,6 +46,7 @@ function makeContext(
     cadParts,
     datasets: datasets ?? new Map(),
     energyUnit,
+    displayUnit: (block.definition.displayOptions as { displayUnit?: string } | undefined)?.displayUnit,
 
     workingString:  block.definition.raw ?? "",
     tokens:         [],

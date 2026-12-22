@@ -1526,7 +1526,9 @@ export default function DocumentWrapper({
       } else if (changedBlock?.type === "EQUATION") {
         const oldRaw = (changedBlock.definition as { raw?: string }).raw;
         const newRaw = (newDef as { raw?: string }).raw;
-        if (oldRaw !== newRaw) solve(solverInput, blockId);
+        const unitOf = (d: unknown) => (d as { displayOptions?: { displayUnit?: string } }).displayOptions?.displayUnit;
+        // A new display unit only changes how this result is shown, so re-solving this block alone is enough.
+        if (oldRaw !== newRaw || unitOf(changedBlock.definition) !== unitOf(newDef)) solve(solverInput, blockId);
       }
       // Other types (PLOT, CARD, IMAGE, VIDEO, etc.) don't participate in the solver.
     },

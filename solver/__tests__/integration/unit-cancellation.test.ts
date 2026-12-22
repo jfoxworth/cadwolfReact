@@ -37,3 +37,34 @@ describe("a quotient of like units is dimensionless", () => {
     expect(r.errors.join(";")).toMatch(/incompatible units/);
   });
 });
+
+// A sum inside brackets, such as (x + v*t), used to fail with "incompatible units" when it was a term of a larger sum.
+// The static check in step 16 multiplied the pieces of the inner sum together (a length times a time) instead of
+// treating them as alternatives. Terms that hold a sum in brackets are now left to step 26, which evaluates them.
+describe("a sum in brackets inside a larger sum", () => {
+  it("(x + 2 m/s*t) - (9 m)", async () => {
+    const r = await solveBlocks([eq("x = 5 m"), eq("t = 2 s"), eq("y = (x+2 m/s*t)-(9 m)")]);
+    expect(r.errors, r.errors.join(";")).toHaveLength(0);
+    expect(value(r)).toBeCloseTo(0, 12);
+    expect(r.solution?.units).toBe("m");
+  });
+  it("(a + v*t) - a, with a variable speed", async () => {
+    const r = await solveBlocks([eq("a = 3 m"), eq("t = 2 s"), eq("v = 4 m/s"), eq("G = (a + v*t) - a")]);
+    expect(r.errors, r.errors.join(";")).toHaveLength(0);
+    expect(value(r)).toBeCloseTo(8, 12);
+  });
+  it("rho*(-Q*V + Q*V) - F: a momentum balance written on one line", async () => {
+    const r = await solveBlocks([
+      eq("rho = 2 kg/m^3"), eq("Q = 3 m^3/s"), eq("V = 4 m/s"), eq("F = 5 N"),
+      eq("G = rho*(Q*V - Q*V/2) - F"),
+    ]);
+    expect(r.errors, r.errors.join(";")).toHaveLength(0);
+    expect(value(r)).toBeCloseTo(2 * (12 - 6) - 5, 10);
+  });
+  it("real mismatches are still errors", async () => {
+    for (const line of ["G = (a + v*t) - 3 s", "G = (a + t) - a", "G = (a + 1 s)*2", "G = (a + v*t) + 3"]) {
+      const r = await solveBlocks([eq("a = 3 m"), eq("t = 2 s"), eq("v = 4 m/s"), eq(line)]);
+      expect(r.errors.join(";"), line).toMatch(/units/);
+    }
+  });
+});
