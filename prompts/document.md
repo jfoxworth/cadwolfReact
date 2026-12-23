@@ -78,16 +78,29 @@ Engentic uses bracket notation for element access. **All indices are 0-based.**
 | `M[i, j:k]` | Columns j through k within row i → row vector. |
 | `M[i:j, k]` | Rows i through j within column k → column vector. |
 | `M[:, k]` | All rows within column k → column vector. |
-| `M[i][j]` | For a 2D matrix: first selects column i as a column vector, then extracts element j from that. |
+| `M[i][j]` | The same as `M[i, j]`: row i, column j. One bracket per dimension, and each bracket may hold a number, a variable or expression (`M[a][a+1]`), `:` (every position) or a span `i:j`. `M[:][j]` is column j, `M[i][:]` is row i. |
 
 **Setting elements (write)**
 
-Use bracket notation on the left-hand side to set one element. The base variable must already exist as a matrix in a prior equation block.
+Use bracket notation on the left-hand side to set part of a matrix. The base variable must already exist as a matrix in a prior equation block, and the result is the whole matrix with that part changed. Give one index per dimension (so two for a 2D matrix). Each index is a number, a variable or expression, `:` for every position in that dimension, or a span `i:j` (both ends included).
 
 | Syntax | Meaning |
 |--------|---------|
-| `M[i, j] = value` | Set element at row i, column j to value. |
-| `M[j] = value` | Treated as `M[0, j]` — sets column j of row 0. |
+| `M[i][j] = value` or `M[i, j] = value` | Set the element at row i, column j. |
+| `M[:][j] = [9; 9; 9]` | Set all of column j. The value on the right must be the same shape as the part being set (a 3×1 column here). |
+| `M[i][:] = [1, 2, 3]` | Set all of row i. |
+| `M[0:1][1:2] = [1, 2; 3, 4]` | Set a block. |
+| `M[5][5] = 1` | An index past the end makes the matrix larger. Positions that were not set are filled with 0. |
+
+A value whose shape does not match the part being set, a different unit, or the wrong number of indices gives an error and leaves the matrix unchanged. `M[j] = value` with one index on a 2D matrix is an error.
+
+**More than two dimensions**
+
+A matrix can have any number of dimensions. Add one by assigning to a new last index with a single position, for example `B = M` then `B[:][:][1] = N` makes a 3×3×2 matrix from two 3×3 matrices (layer 0 is `M`, layer 1 is `N`). Read it with one index per dimension: `B[0][0][1]` is one number, `B[:][:][1]` is the second layer as a 3×3 matrix, `B[0][:][1]` is a row. A matrix like this shows only its size, for example `[3x3x2]`.
+
+- Adding, subtracting, multiplying or dividing by a single number, and `+`, `-`, `/` between two matrices of the **same size**, work on every number.
+- Functions that act on each number (`sin`, `sqrt`, `abs`, `ln`, `exp`, `round`, ...) and functions that combine all of the numbers into one (`sum`, `mean`, `max`, `min`, `prod`, `median`, `stdev`, `variance`, `numel`, `size`, `length`) accept it.
+- Matrix multiplication (`*` between two matrices), `transpose`, `det`, the linear algebra functions and every other function work on one or two dimensions only and give an error. Take one layer out first, for example `transpose(B[:][:][1])`.
 
 **Examples**
 
@@ -98,6 +111,7 @@ col = A[:, 1]                   ← [20; 50]  (all rows, col 1)
 row = A[1, 0:1]                 ← [40, 50]  (row 1, cols 0–1)
 
 A[0, 0] = 99                    ← sets top-left element to 99
+A[:][2] = [1; 2]                ← sets all of column 2
 ```
 
 ### Row vs Column — matters for functions
@@ -115,8 +129,9 @@ Many functions behave differently depending on whether their input is a row vect
 
 - `size(mat, 1)` → number of rows (scalar)
 - `size(mat, 2)` → number of columns (scalar)
-- `length(mat)` → max(rows, cols)
-- `numEl(mat)` → total element count = rows × cols
+- `size(mat, 3)` → size of the third dimension, and so on (0 if the matrix has no such dimension)
+- `length(mat)` → the largest dimension (max of rows, columns and any further dimensions)
+- `numEl(mat)` → total element count = the product of all the dimensions
 
 ---
 
@@ -341,15 +356,15 @@ All stat functions reduce the entire input to a single scalar.
 | `diag(mat, offset)` | mat: R×C matrix; offset: scalar integer | row vector | Extract kth diagonal |
 | `identity(n)` | n: scalar integer | n×n matrix | Identity matrix |
 | `norm(mat, p)` | mat: any; p: scalar (default 2) | scalar | p-norm: (Σ\|xᵢ\|ᵖ)^(1/p). p=2 = Euclidean norm |
-| `size(mat, dim)` | mat: any; dim: scalar 1 or 2 | scalar | dim=1 → number of rows; dim=2 → number of columns |
+| `size(mat, dim)` | mat: any (any number of dimensions); dim: scalar 1, 2, 3, … | scalar | dim=1 → number of rows; dim=2 → number of columns; dim=3 → size of the third dimension; 0 if out of range |
 | `trace(mat)` | mat: square R×R matrix | scalar | Sum of main diagonal elements |
 | `threshold(mat, low, high)` | mat: any; low: scalar (optional); high: scalar (optional) | same shape as mat | Clamp each element to [low, high]. Either bound can be omitted. |
 | `fliplr(mat)` | mat: R×C matrix | R×C matrix | Reverse column order |
 | `flipud(mat)` | mat: R×C matrix | R×C matrix | Reverse row order |
 | `conj(mat)` | mat: any | same shape as mat | Complex conjugate. Pipeline is real-only so this is a pass-through. |
-| `numEl(mat)` | mat: any | scalar | Total element count (rows × cols) |
-| `length(mat)` | mat: any | scalar | Size of largest dimension = max(rows, cols) |
-| `DotMult(mat1, mat2)` | mat1: R×C; mat2: R×C (same shape) | R×C matrix | Elementwise multiplication |
+| `numEl(mat)` | mat: any | scalar | Total element count (the product of all dimensions) |
+| `length(mat)` | mat: any | scalar | Size of largest dimension = max(rows, cols, and any further dimensions) |
+| `DotMult(mat1, mat2)` | mat1: R×C; mat2: R×C (same shape) | R×C matrix | Elementwise multiplication. `mat1 .* mat2` does the same. |
 | `DotDiv(mat1, mat2)` | mat1: R×C; mat2: R×C (same shape) | R×C matrix | Elementwise division |
 | `CSNorm(mat)` | mat: R×C matrix | scalar | Column-sum norm: max over columns of the sum of absolute values per column |
 | `RSNorm(mat)` | mat: R×C matrix | scalar | Row-sum norm: max over rows of the sum of absolute values per row |

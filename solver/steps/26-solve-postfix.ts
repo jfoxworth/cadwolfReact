@@ -2,7 +2,7 @@ import type { SolveContext, StepFn, UnitBaseArray } from "../types";
 import {
   isMatrixToken, isImagToken, IMAG_TOKEN_PREFIX,
   decodeMatrix, MatrixItem,
-  cMatAdd, cMatSub, cMatScalarAdd, cMatScalarSub, cMatScalarMul, cMatMul, cMatElemDiv, cScalarMatDiv,
+  cMatAdd, cMatSub, cMatScalarAdd, cMatScalarSub, cMatScalarMul, cMatMul, cMatElemMul, cMatElemDiv, cScalarMatDiv, numDims,
 } from "./matrix-utils";
 
 // ─── Stack types ─────────────────────────────────────────────────────────────
@@ -65,6 +65,14 @@ function cDiv(a: ScalarComplex, b: ScalarComplex): ScalarComplex | null {
   };
 }
 
+// Adding or subtracting two matrices that are not the same size. Two-dimensional matrices keep their old
+// behavior; with three or more dimensions the sizes must match, because silently padding would give wrong numbers.
+function dimsMismatch(a: MatrixItem, b: MatrixItem, what: string): string | null {
+  if (a.size === b.size) return null;
+  if (numDims(a.size) <= 2 && numDims(b.size) <= 2) return null;
+  return `Solve5: Cannot ${what} matrices of different sizes (${a.size} and ${b.size}).`;
+}
+
 // ─── Step 26: Solve_Postfix ───────────────────────────────────────────────────
 // Evaluates the postfix (RPN) expression in ctx.workingString.
 // Every MATRIX token may carry a baseArray (SI unit exponents) embedded by steps 10/16.
@@ -108,7 +116,11 @@ export const solvePostfix: StepFn = async (ctx: SolveContext): Promise<SolveCont
         const aMat = a as MatrixItem, bMat = b as MatrixItem;
         if (bMat.size === "1x1") result = cMatScalarAdd(aMat, bMat.real["0-0"] ?? 0, bMat.imag["0-0"] ?? 0);
         else if (aMat.size === "1x1") result = cMatScalarAdd(bMat, aMat.real["0-0"] ?? 0, aMat.imag["0-0"] ?? 0);
-        else result = cMatAdd(aMat, bMat);
+        else {
+          const bad = dimsMismatch(aMat, bMat, "add");
+          if (bad) return { ...ctx, errors: [...ctx.errors, bad] };
+          result = cMatAdd(aMat, bMat);
+        }
       } else if (isMat(a) && !isMat(b)) {
         result = cMatScalarAdd(a, (b as ScalarComplex).real, (b as ScalarComplex).imag);
       } else {
@@ -140,7 +152,11 @@ export const solvePostfix: StepFn = async (ctx: SolveContext): Promise<SolveCont
         const aMat = a as MatrixItem, bMat = b as MatrixItem;
         if (bMat.size === "1x1") result = cMatScalarAdd(aMat, -(bMat.real["0-0"] ?? 0), -(bMat.imag["0-0"] ?? 0));
         else if (aMat.size === "1x1") result = cMatScalarSub({ real: aMat.real["0-0"] ?? 0, imag: aMat.imag["0-0"] ?? 0 }, bMat);
-        else result = cMatSub(aMat, bMat);
+        else {
+          const bad = dimsMismatch(aMat, bMat, "subtract");
+          if (bad) return { ...ctx, errors: [...ctx.errors, bad] };
+          result = cMatSub(aMat, bMat);
+        }
       } else if (isMat(a) && !isMat(b)) {
         result = cMatScalarAdd(a, -(b as ScalarComplex).real, -(b as ScalarComplex).imag);
       } else {
@@ -177,8 +193,41 @@ export const solvePostfix: StepFn = async (ctx: SolveContext): Promise<SolveCont
         if (bMat.size === "1x1") result = cMatScalarMul(aMat, bMat.real["0-0"] ?? 0, bMat.imag["0-0"] ?? 0);
         else if (aMat.size === "1x1") result = cMatScalarMul(bMat, aMat.real["0-0"] ?? 0, aMat.imag["0-0"] ?? 0);
         else {
+          if (numDims(aMat.size) > 2 || numDims(bMat.size) > 2) {
+            return { ...ctx, errors: [...ctx.errors, `Solve5: Matrix multiplication needs matrices with one or two dimensions, but got ${aMat.size} and ${bMat.size}. Multiplying by a single number works on any size.`] };
+          }
           const product = cMatMul(aMat, bMat);
           if (!product) return { ...ctx, errors: [...ctx.errors, "Solve5: Matrix dimension mismatch for *."] };
+          result = product;
+        }
+      }
+      // Multiplication: add unit exponents
+      const mua = getBaseArray(a) ?? ZERO_UNITS;
+      const mub = getBaseArray(b) ?? ZERO_UNITS;
+      if (mua.some((v) => v !== 0) || mub.some((v) => v !== 0)) {
+        result = attachBaseArray(result, mulUnits(mua, mub));
+      }
+      stack.push(result);
+
+    } else if (tok === "#") {
+      // ".*": multiply two matrices of the same size element by element. A plain number (or a 1x1 matrix)
+      // multiplies every element, the same as with "*".
+      if (stack.length < 2) return { ...ctx, errors: [...ctx.errors, `Solve3: Insufficient operands for '.*'.`] };
+      const b = stack.pop()!, a = stack.pop()!;
+      let result: StackItem;
+      if (!isMat(a) && !isMat(b)) {
+        result = cMul(a as ScalarComplex, b as ScalarComplex);
+      } else if (!isMat(a) && isMat(b)) {
+        result = cMatScalarMul(b, (a as ScalarComplex).real, (a as ScalarComplex).imag);
+      } else if (isMat(a) && !isMat(b)) {
+        result = cMatScalarMul(a, (b as ScalarComplex).real, (b as ScalarComplex).imag);
+      } else {
+        const aMat = a as MatrixItem, bMat = b as MatrixItem;
+        if (bMat.size === "1x1") result = cMatScalarMul(aMat, bMat.real["0-0"] ?? 0, bMat.imag["0-0"] ?? 0);
+        else if (aMat.size === "1x1") result = cMatScalarMul(bMat, aMat.real["0-0"] ?? 0, aMat.imag["0-0"] ?? 0);
+        else {
+          const product = cMatElemMul(aMat, bMat);
+          if (!product) return { ...ctx, errors: [...ctx.errors, `Solve5: You are attempting to multiply two matrices of unequal size element by element (${aMat.size} and ${bMat.size}).`] };
           result = product;
         }
       }

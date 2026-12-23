@@ -1,6 +1,6 @@
 import type { SolveContext, StepFn, Matrix, UnitBaseArray } from "../types";
 import { BUILTIN_FUNCTIONS } from "../functions/index";
-import { encodeMatrix, cMatMul } from "./matrix-utils";
+import { encodeMatrix, cMatMul, sizeFromKeys, numDims } from "./matrix-utils";
 import { applyComplex, COMPLEX_FNS, complexDet, complexDft, c as cx } from "../functions/complex-math";
 import { applyComplexLinalg, COMPLEX_LINALG_FNS } from "../functions/complex-linalg";
 import { applyComplexStats, COMPLEX_STATS_FNS } from "../functions/complex-stats";
@@ -38,13 +38,7 @@ function encodeResult(realResult: Matrix, imagResult: Matrix = {}): string {
   if (resultKeys.length <= 1) {
     return encodeMatrix({ "0-0": realResult["0-0"] ?? 0 }, "1x1", { "0-0": imagResult["0-0"] ?? 0 });
   }
-  let maxRow = 0, maxCol = 0;
-  for (const key of resultKeys) {
-    const [r, c] = key.split("-").map(Number);
-    if (r > maxRow) maxRow = r;
-    if (c > maxCol) maxCol = c;
-  }
-  return encodeMatrix(realResult, `${maxRow + 1}x${maxCol + 1}`, imagKeys.length ? imagResult : undefined);
+  return encodeMatrix(realResult, sizeFromKeys(resultKeys), imagKeys.length ? imagResult : undefined);
 }
 
 // Parse "functionName(arg1,arg2,...)" into [name, [arg1, arg2, ...]]
@@ -219,14 +213,23 @@ async function solveArgComplex(rawArg: string, ctx: SolveContext, strict = false
 
 // Infer size string from a Matrix's keys
 function inferSize(mat: Matrix): string {
-  let maxRow = 0, maxCol = 0;
-  for (const key of Object.keys(mat)) {
-    const [r, c] = key.split("-").map(Number);
-    if (r > maxRow) maxRow = r;
-    if (c > maxCol) maxCol = c;
-  }
-  return `${maxRow + 1}x${maxCol + 1}`;
+  return sizeFromKeys(Object.keys(mat));
 }
+
+// Functions that give the right answer for a matrix with any number of dimensions, because each one either
+// works on every number separately (sin, sqrt, ...), or reduces every number to one value (sum, max, ...), or
+// reads the size. Any other function is refused when it is given a matrix with three or more dimensions,
+// because it would read only the first two and return a wrong answer without saying so.
+export const ANY_DIMENSION_FNS = new Set([
+  "sin", "cos", "tan", "asin", "acos", "atan", "sinh", "cosh", "tanh", "asinh", "acosh", "atanh",
+  "sec", "csc", "cot", "asec", "acsc", "acot", "asech", "acsch", "acoth",
+  "ln", "log10", "log2",
+  "abs", "cbrt", "ceil", "floor", "round", "trunc", "sign", "sqrt", "exp", "expm1", "log1p",
+  "deg2rad", "rad2deg", "isnan", "isinf", "factorial",
+  "erf", "erfc", "gamma", "lgamma", "sinc",
+  "max", "min", "sum", "mean", "prod", "median", "stdev", "variance",
+  "size", "length", "numel", "num-el",
+]);
 
 // Step 07: Remove_BuiltInEquations (eqSolverOld.js lines 861-877)
 // Evaluates merged function tokens like "sin(3.14)" by calling the
@@ -271,6 +274,11 @@ export const removeBuiltinEquations: StepFn = async (ctx: SolveContext): Promise
         parsed.rawArgs.map((a, idx) => solveArgComplex(a, ctx, !isExpressionArg(parsed.name, idx, parsed.rawArgs.length)))
       );
       solvedArgs = complexArgs;
+
+      const manyDims = complexArgs.find((a) => numDims(sizeFromKeys(Object.keys(a.real))) > 2);
+      if (manyDims && !ANY_DIMENSION_FNS.has(parsed.name)) {
+        throw new Error(`${parsed.name}() works on matrices with one or two dimensions, but was given a matrix that is ${sizeFromKeys(Object.keys(manyDims.real))}. Take out one part of it first, for example M[:][:][0].`);
+      }
 
       if (ORDERED_FNS.has(parsed.name) && complexArgs.some((a) => Object.values(a.imag ?? {}).some((v) => v !== 0))) {
         throw new Error(`complex numbers cannot be ordered; use ${parsed.name}(abs(z)) to compare magnitudes`);

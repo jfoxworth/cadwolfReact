@@ -10,15 +10,19 @@ export const getSize: StepFn = async (ctx: SolveContext): Promise<SolveContext> 
     return { ...ctx, solution: { ...ctx.solution, size: "1x1" } };
   }
 
-  let maxRow = 0, maxCol = 0;
+  // One number per dimension: the largest position used in each, plus one. A matrix with more than two
+  // dimensions has keys like "1-0-2".
+  const largest: number[] = [];
   for (const key of keys) {
-    const parts = key.split("-").map(Number);
-    if (parts[0] > maxRow) maxRow = parts[0];
-    if (parts[1] > maxCol) maxCol = parts[1];
+    key.split("-").map(Number).forEach((p, d) => {
+      if (largest[d] === undefined || p > largest[d]) largest[d] = p;
+    });
   }
+  const dims = largest.map((m) => m + 1);
+  while (dims.length < 2) dims.push(1);
 
   return {
     ...ctx,
-    solution: { ...ctx.solution, size: `${maxRow + 1}x${maxCol + 1}` },
+    solution: { ...ctx.solution, size: dims.join("x") },
   };
 };

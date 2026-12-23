@@ -459,6 +459,16 @@ Every function either handles a complex argument correctly or refuses it with an
 
 ---
 
+## Assigning to part of a matrix, and matrices with more than two dimensions (steps 13, 26, 29, 32, 33)
+
+`__tests__/matrix/assign.test.ts` — 24 tests. Assignment `M[r][c] = v`, `M[:][c] = column`, `M[r][:] = row`, `M[a:b][c:d] = block`, with numbers, expressions and the comma form `M[0,1]`, indices 0-based and row first. Growing the matrix past its end fills with 0. `M[:][:][1] = N` adds a third dimension (3x3 becomes 3x3x2); a later assignment can change one position or a whole layer of it. Errors leave the matrix unchanged: a part and a value of different sizes, the wrong number of indices, a matrix that does not exist, a non-whole-number index, a span that ends before it starts, different units. Units are kept and the new number is converted.
+
+`__tests__/matrix/n-dimensional.test.ts` — 32 tests. On a 2x2x2 matrix `A`: reading `A[0][0][1]` (one number), `A[:][:][1]` (a layer), `A[0][:][1]` (row), `A[:][1][1]` (column), `A[0][0][:]`, `A[:][:][:]`, the comma form, a variable or expression as an index (also on a 2-D matrix: `P[a][a]`, `P[a-1][a]`), and errors for too few indices or an index outside the matrix. Arithmetic: number times / divided by / plus / minus the matrix, `A+A`, `A-A`, `A/A`, `-A`, `A^2`, units kept; two matrices of different sizes cannot be added, subtracted or divided; `*` between two matrices is refused when either has more than two dimensions; two-dimensional arithmetic is unchanged. Functions: those on the any-dimension list (`ANY_DIMENSION_FNS` in `07-remove-builtin-equations.ts`) keep all dimensions or use every number (`sum` 110, `max` 40, `mean`, `numel`), each per-number function gives the same numbers on a 3-D matrix as on a 2-D one with the same values, and `Transpose`, `det`, `inverselu`, `norm`, `fliplr`, `kron`, `dot`, `sort`, `cumsum` refuse a 3-D matrix with an error. `size(C, 3)` and `length(C)` on a 2x3x4 matrix give 4 and 4, `numel` 24; the two-dimensional results are unchanged. When adding a function that is safe for any number of dimensions, add it to `ANY_DIMENSION_FNS`.
+
+`__tests__/matrix/dot-multiply-operator.test.ts` — 8 tests. The `.*` operator multiplies two same-size matrices element by element (`[1,2;3,4].*[5,6;7,8]` = `[5,12;21,32]`), is not the matrix product `*`, matches `DotMult`, works on vectors, next to other operators (`P.*Q+1`, `2*P.*Q`, `P.*Q.*P`, `(P+Q).*P`) and on 3-D matrices, multiplies every element by a plain number, adds units like `*` (N .* m), and refuses matrices of different sizes.
+
+---
+
 ## Future Sections (to be added)
 
 - `solver/functions/trig/` — sin, cos, tan, asin, acos, atan, atan2, sinh, cosh, tanh, asinh, acosh, atanh, sec, csc, cot, asec, acsc, acot, asech, acsch, acoth

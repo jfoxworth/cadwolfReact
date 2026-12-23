@@ -1,5 +1,5 @@
 import type { SolveContext, StepFn } from "../types";
-import { isMatrixToken, decodeMatrix, encodeMatrix } from "./matrix-utils";
+import { isMatrixToken, decodeMatrix, encodeMatrix, sizeDims, type MatrixItem } from "./matrix-utils";
 
 const emptyBase: [number, number, number, number, number, number, number, number] =
   [0, 0, 0, 0, 0, 0, 0, 0];
@@ -20,6 +20,12 @@ const emptyBase: [number, number, number, number, number, number, number, number
 //   M[i,j:k]   — column range within row i
 //   M[i:j,k]   — row range within column k
 //
+// A matrix with more than two dimensions, or any index list with more than two entries, is read by
+// readSlice below instead: one index per dimension, each a number, ":" (every position) or a span a:b.
+// A number drops its dimension from the result and a span keeps it, so A[0][0][1] is one number and
+// A[:][:][1] is the 2-D layer. A single leftover dimension comes back as a column if it was the first
+// dimension and as a row otherwise, the same as M[:][j] and M[i][:] on a 2-D matrix.
+//
 // Indices are evaluated as sub-expressions via runPipeline so variables work.
 export const replaceMatrixPieces: StepFn = async (ctx: SolveContext): Promise<SolveContext> => {
   if (ctx.errors.length > 0) return ctx;
@@ -31,10 +37,22 @@ export const replaceMatrixPieces: StepFn = async (ctx: SolveContext): Promise<So
   // ── helpers ──────────────────────────────────────────────────────────────
 
   async function evalIndex(exprTokens: string[]): Promise<number | null> {
-    const expr = exprTokens.join(" ").trim();
+    // Step 10 has already replaced each variable in the index with its value as a MATRIX token (a = 1 became
+    // MATRIX::{"0-0":1}::1x1), so turn those back into plain numbers. A variable that is not a single number
+    // cannot be an index.
+    const plain: string[] = [];
+    for (const t of exprTokens) {
+      if (!isMatrixToken(t)) { plain.push(t); continue; }
+      const m = decodeMatrix(t);
+      if (!m || m.size !== "1x1") return null;
+      const v = m.real["0-0"] ?? 0;
+      plain.push(v < 0 ? `(${v})` : String(v));
+    }
+    const expr = plain.join(" ").trim();
     if (!expr) return null;
 
-    const n = parseFloat(expr);
+    // A plain number is used as it is. (parseFloat would read "1 - 1" as 1, so an expression must not go through it.)
+    const n = Number(expr);
     if (!isNaN(n)) return Math.round(n);
 
     const { runPipeline } = await import("../pipeline");
@@ -84,6 +102,77 @@ export const replaceMatrixPieces: StepFn = async (ctx: SolveContext): Promise<So
     return parts;
   }
 
+  // Reads part of a matrix that has more than two dimensions (or is indexed with more than two numbers).
+  // Returns the replacement token, or an error message.
+  async function readSlice(mat: MatrixItem, dimParts: string[][]): Promise<{ replacement: string } | { error: string }> {
+    const dims = sizeDims(mat.size);
+    if (dimParts.length !== dims.length) {
+      return { error: `This matrix is ${mat.size}, so ${dims.length} indices are needed (for example ${"[0]".repeat(dims.length)}), but ${dimParts.length} were given.` };
+    }
+
+    const first: number[] = [];
+    const last: number[] = [];
+    const isNumber: boolean[] = [];
+    for (let d = 0; d < dims.length; d++) {
+      const parts = splitByColon(dimParts[d]);
+      let a: number | null;
+      let b: number | null;
+      if (parts.length === 1) {
+        a = await evalIndex(parts[0]);
+        b = a;
+        isNumber.push(true);
+      } else if (parts.length === 2) {
+        a = parts[0].length === 0 ? 0 : await evalIndex(parts[0]);
+        b = parts[1].length === 0 ? dims[d] - 1 : await evalIndex(parts[1]);
+        isNumber.push(false);
+      } else {
+        return { error: `Index ${d} has ${parts.length} parts. It must be one number, ":", or two numbers separated by a colon (a:b).` };
+      }
+      if (a === null || b === null) return { error: `Index ${d} could not be evaluated.` };
+      if (a < 0 || b >= dims[d] || b < a) {
+        return { error: `Index ${d} (${a === b ? a : `${a}:${b}`}) is outside the matrix: that dimension has positions 0 to ${dims[d] - 1}.` };
+      }
+      first.push(a);
+      last.push(b);
+    }
+
+    // The dimensions that remain in the result are the ones indexed with a span.
+    const kept = dims.map((_, d) => d).filter((d) => !isNumber[d]);
+    const keptLengths = kept.map((d) => last[d] - first[d] + 1);
+    let size: string;
+    if (kept.length === 0) size = "1x1";
+    else if (kept.length === 1) size = kept[0] === 0 ? `${keptLengths[0]}x1` : `1x${keptLengths[0]}`;
+    else size = keptLengths.join("x");
+
+    const real: Record<string, number> = {};
+    const imag: Record<string, number> = {};
+    const lengths = dims.map((_, d) => last[d] - first[d] + 1);
+    const pos = new Array(dims.length).fill(0);
+    const total = lengths.reduce((p, n) => p * n, 1);
+    // Position in the result: one number per remaining dimension (or "0-0" for one number, "0-j" / "i-0" for a vector).
+    const resultKey = (): string => {
+      if (kept.length === 0) return "0-0";
+      const p = kept.map((d) => pos[d]);
+      if (kept.length === 1) return kept[0] === 0 ? `${p[0]}-0` : `0-${p[0]}`;
+      return p.join("-");
+    };
+    for (let n = 0; n < total; n++) {
+      const sourceKey = pos.map((o, d) => first[d] + o).join("-");
+      const key = resultKey();
+      real[key] = mat.real[sourceKey] ?? 0;
+      const im = mat.imag?.[sourceKey] ?? 0;
+      if (im !== 0) imag[key] = im;
+      for (let d = dims.length - 1; d >= 0; d--) {
+        if (++pos[d] < lengths[d]) break;
+        pos[d] = 0;
+      }
+    }
+
+    const hasImag = Object.keys(imag).length > 0;
+    if (size === "1x1" && !hasImag && !mat.baseArray) return { replacement: String(real["0-0"]) };
+    return { replacement: encodeMatrix(real, size, hasImag ? imag : undefined, mat.baseArray) };
+  }
+
   // ── main scan ─────────────────────────────────────────────────────────────
 
   let i = 0;
@@ -116,7 +205,14 @@ export const replaceMatrixPieces: StepFn = async (ctx: SolveContext): Promise<So
 
     let replacement: string;
 
-    if (dimParts.length === 1) {
+    if (sizeDims(mat.size).length > 2 || dimParts.length > 2) {
+      const out = await readSlice(mat, dimParts);
+      if ("error" in out) {
+        errors.push(`Solve6: ${out.error}`);
+        return { ...ctx, tokens, keyArray, errors };
+      }
+      replacement = out.replacement;
+    } else if (dimParts.length === 1) {
       // M[i] or M[i:j]  — single-dimension index
       const rowParts = splitByColon(dimParts[0]);
 

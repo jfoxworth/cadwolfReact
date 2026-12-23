@@ -33,9 +33,9 @@ function formatMatrix(real: Record<string, number>, size: string, multiplier = 1
 // `matrixSize` is always set in display for non-scalar results so the
 // equation block can apply a user-level show/hide override.
 function autoShowMatrix(size: string): boolean {
-  const [rows, cols] = size.split("x").map(Number);
-  const total = rows * cols;
-  return total <= 10;
+  const dims = size.split("x").map(Number);
+  if (dims.length > 2) return false; // more than two dimensions cannot be laid out as rows and columns: show the size
+  return dims[0] * dims[1] <= 10;
 }
 
 export const showSolution: StepFn = async (ctx: SolveContext): Promise<SolveContext> => {

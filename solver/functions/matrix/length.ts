@@ -1,18 +1,18 @@
 import type { BuiltinFn } from "../../types";
 
 // length(mat)
-// Returns the size of the largest dimension (max of rows, cols).
+// Returns the size of the largest dimension (the largest of rows, columns, and any further dimensions).
 //
 // Matches legacy: answer = max of all size dimensions.
 export const length: BuiltinFn = async (args, _ctx) => {
   const mat = args[0] ?? {};
 
-  let maxRow = 0, maxCol = 0;
+  let longest = 1;
   for (const key of Object.keys(mat)) {
-    const [r, c] = key.split("-").map(Number);
-    if (r > maxRow) maxRow = r;
-    if (c > maxCol) maxCol = c;
+    for (const part of key.split("-")) {
+      if (Number(part) + 1 > longest) longest = Number(part) + 1;
+    }
   }
 
-  return { "0-0": Math.max(maxRow + 1, maxCol + 1) };
+  return { "0-0": longest };
 };

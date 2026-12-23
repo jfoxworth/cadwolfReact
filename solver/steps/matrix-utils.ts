@@ -79,6 +79,48 @@ export function sizeToRowsCols(size: string): [number, number] {
   return [Number(parts[0]) || 1, Number(parts[1]) || 1];
 }
 
+/** The number in each dimension of a size string: "2x3x4" -> [2, 3, 4]. */
+export function sizeDims(size: string): number[] {
+  return size.split("x").map((p) => Number(p) || 1);
+}
+
+/** How many dimensions a size string has: 2 for "3x3", 3 for "3x3x2". */
+export function numDims(size: string): number {
+  return size.split("x").length;
+}
+
+/** Every key of a matrix of this size, with the last index changing fastest ("0-0", "0-1", "1-0", ...).
+ *  For two dimensions this is the same order as looping over rows and then columns. */
+export function allKeys(size: string): string[] {
+  const dims = sizeDims(size);
+  const keys: string[] = [];
+  const pos = new Array(dims.length).fill(0);
+  const total = dims.reduce((p, d) => p * d, 1);
+  for (let n = 0; n < total; n++) {
+    keys.push(pos.join("-"));
+    for (let d = dims.length - 1; d >= 0; d--) {
+      if (++pos[d] < dims[d]) break;
+      pos[d] = 0;
+    }
+  }
+  return keys;
+}
+
+/** The size of a matrix from its keys: the largest position in each dimension, plus one. At least two
+ *  dimensions, so a lone key "0" is "1x1". */
+export function sizeFromKeys(keys: string[]): string {
+  const largest: number[] = [];
+  for (const key of keys) {
+    key.split("-").forEach((part, d) => {
+      const p = Number(part);
+      if (largest[d] === undefined || p > largest[d]) largest[d] = p;
+    });
+  }
+  const dims = largest.map((m) => m + 1);
+  while (dims.length < 2) dims.push(1);
+  return dims.join("x");
+}
+
 // ─── Real-only matrix arithmetic (kept for callers that don't need complex) ──
 
 export function matAdd(a: Matrix, b: Matrix, size: string): Matrix {
@@ -130,91 +172,88 @@ export function matMul(
 // ─── Complex matrix arithmetic ───────────────────────────────────────────────
 
 export function cMatAdd(a: MatrixItem, b: MatrixItem): MatrixItem {
-  const [rows, cols] = sizeToRowsCols(a.size);
   const real: Matrix = {};
   const imag: Matrix = {};
-  for (let r = 0; r < rows; r++)
-    for (let c = 0; c < cols; c++) {
-      const k = `${r}-${c}`;
-      real[k] = (a.real[k] ?? 0) + (b.real[k] ?? 0);
-      imag[k] = (a.imag[k] ?? 0) + (b.imag[k] ?? 0);
-    }
+  for (const k of allKeys(a.size)) {
+    real[k] = (a.real[k] ?? 0) + (b.real[k] ?? 0);
+    imag[k] = (a.imag[k] ?? 0) + (b.imag[k] ?? 0);
+  }
   return { real, imag, size: a.size };
 }
 
 export function cMatSub(a: MatrixItem, b: MatrixItem): MatrixItem {
-  const [rows, cols] = sizeToRowsCols(a.size);
   const real: Matrix = {};
   const imag: Matrix = {};
-  for (let r = 0; r < rows; r++)
-    for (let c = 0; c < cols; c++) {
-      const k = `${r}-${c}`;
-      real[k] = (a.real[k] ?? 0) - (b.real[k] ?? 0);
-      imag[k] = (a.imag[k] ?? 0) - (b.imag[k] ?? 0);
-    }
+  for (const k of allKeys(a.size)) {
+    real[k] = (a.real[k] ?? 0) - (b.real[k] ?? 0);
+    imag[k] = (a.imag[k] ?? 0) - (b.imag[k] ?? 0);
+  }
   return { real, imag, size: a.size };
 }
 
 // Complex scalar + matrix element-wise: adds (sr + si·i) to each element
 export function cMatScalarAdd(mat: MatrixItem, sr: number, si: number): MatrixItem {
-  const [rows, cols] = sizeToRowsCols(mat.size);
   const real: Matrix = {};
   const imag: Matrix = {};
-  for (let r = 0; r < rows; r++)
-    for (let c = 0; c < cols; c++) {
-      const k = `${r}-${c}`;
-      real[k] = (mat.real[k] ?? 0) + sr;
-      imag[k] = (mat.imag[k] ?? 0) + si;
-    }
+  for (const k of allKeys(mat.size)) {
+    real[k] = (mat.real[k] ?? 0) + sr;
+    imag[k] = (mat.imag[k] ?? 0) + si;
+  }
   return { real, imag, size: mat.size };
 }
 
 // Complex scalar - matrix element-wise: (sr + si·i) - each element
 export function cMatScalarSub(scalar: { real: number; imag: number }, mat: MatrixItem): MatrixItem {
-  const [rows, cols] = sizeToRowsCols(mat.size);
   const real: Matrix = {};
   const imag: Matrix = {};
-  for (let r = 0; r < rows; r++)
-    for (let c = 0; c < cols; c++) {
-      const k = `${r}-${c}`;
-      real[k] = scalar.real - (mat.real[k] ?? 0);
-      imag[k] = scalar.imag - (mat.imag[k] ?? 0);
-    }
+  for (const k of allKeys(mat.size)) {
+    real[k] = scalar.real - (mat.real[k] ?? 0);
+    imag[k] = scalar.imag - (mat.imag[k] ?? 0);
+  }
   return { real, imag, size: mat.size };
 }
 
 // Complex scalar * matrix element-wise: (sr + si·i) × each element (mr + mi·i)
 export function cMatScalarMul(mat: MatrixItem, sr: number, si: number): MatrixItem {
-  const [rows, cols] = sizeToRowsCols(mat.size);
   const real: Matrix = {};
   const imag: Matrix = {};
-  for (let r = 0; r < rows; r++)
-    for (let c = 0; c < cols; c++) {
-      const k = `${r}-${c}`;
-      const mr = mat.real[k] ?? 0;
-      const mi = mat.imag[k] ?? 0;
-      real[k] = sr * mr - si * mi;
-      imag[k] = sr * mi + si * mr;
-    }
+  for (const k of allKeys(mat.size)) {
+    const mr = mat.real[k] ?? 0;
+    const mi = mat.imag[k] ?? 0;
+    real[k] = sr * mr - si * mi;
+    imag[k] = sr * mi + si * mr;
+  }
   return { real, imag, size: mat.size };
+}
+
+// Element-wise multiplication of two same-size matrices (the .* operator): C[i,j] = A[i,j] × B[i,j] (complex ×).
+// Returns null if the sizes differ.
+export function cMatElemMul(a: MatrixItem, b: MatrixItem): MatrixItem | null {
+  if (a.size !== b.size) return null;
+  const real: Matrix = {};
+  const imag: Matrix = {};
+  for (const k of allKeys(a.size)) {
+    const ar = a.real[k] ?? 0, ai = a.imag[k] ?? 0;
+    const br = b.real[k] ?? 0, bi = b.imag[k] ?? 0;
+    real[k] = ar * br - ai * bi;
+    imag[k] = ar * bi + ai * br;
+  }
+  return { real, imag, size: a.size };
 }
 
 // Element-wise division of two same-size matrices: C[r,c] = A[r,c] / B[r,c]
 // Returns null if sizes differ.
 export function cMatElemDiv(a: MatrixItem, b: MatrixItem): MatrixItem | null {
   if (a.size !== b.size) return null;
-  const [rows, cols] = sizeToRowsCols(a.size);
   const real: Matrix = {};
   const imag: Matrix = {};
-  for (let r = 0; r < rows; r++)
-    for (let c = 0; c < cols; c++) {
-      const k = `${r}-${c}`;
-      const ar = a.real[k] ?? 0, ai = a.imag[k] ?? 0;
-      const br = b.real[k] ?? 0, bi = b.imag[k] ?? 0;
-      const denom = br * br + bi * bi;
-      if (denom === 0) { real[k] = NaN; imag[k] = 0; }
-      else { real[k] = (ar * br + ai * bi) / denom; imag[k] = (ai * br - ar * bi) / denom; }
-    }
+  for (const k of allKeys(a.size)) {
+    const ar = a.real[k] ?? 0, ai = a.imag[k] ?? 0;
+    const br = b.real[k] ?? 0, bi = b.imag[k] ?? 0;
+    const denom = br * br + bi * bi;
+    if (denom === 0) { real[k] = NaN; imag[k] = 0; }
+    else { real[k] = (ar * br + ai * bi) / denom; imag[k] = (ai * br - ar * bi) / denom; }
+  }
   return { real, imag, size: a.size };
 }
 
@@ -222,17 +261,14 @@ export function cMatElemDiv(a: MatrixItem, b: MatrixItem): MatrixItem | null {
 // broadcast counterpart to cMatElemDiv, for when the numerator is a bare scalar rather
 // than a same-size matrix. NaN on a zero element, matching cMatElemDiv's own convention.
 export function cScalarMatDiv(sr: number, si: number, mat: MatrixItem): MatrixItem {
-  const [rows, cols] = sizeToRowsCols(mat.size);
   const real: Matrix = {};
   const imag: Matrix = {};
-  for (let r = 0; r < rows; r++)
-    for (let c = 0; c < cols; c++) {
-      const k = `${r}-${c}`;
-      const mr = mat.real[k] ?? 0, mi = mat.imag[k] ?? 0;
-      const denom = mr * mr + mi * mi;
-      if (denom === 0) { real[k] = NaN; imag[k] = 0; }
-      else { real[k] = (sr * mr + si * mi) / denom; imag[k] = (si * mr - sr * mi) / denom; }
-    }
+  for (const k of allKeys(mat.size)) {
+    const mr = mat.real[k] ?? 0, mi = mat.imag[k] ?? 0;
+    const denom = mr * mr + mi * mi;
+    if (denom === 0) { real[k] = NaN; imag[k] = 0; }
+    else { real[k] = (sr * mr + si * mi) / denom; imag[k] = (si * mr - sr * mi) / denom; }
+  }
   return { real, imag, size: mat.size };
 }
 

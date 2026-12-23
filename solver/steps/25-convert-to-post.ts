@@ -4,6 +4,7 @@ import type { SolveContext, StepFn } from "../types";
 const PRECEDENCE: Record<string, number> = {
   "+": 1, "-": 1,
   "*": 2, "/": 2,
+  "#": 2, // ".*" (the tokenizer in step 01 writes it as "#"): element-by-element multiplication
   "^": 3,
 };
 

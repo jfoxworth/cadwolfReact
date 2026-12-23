@@ -46,7 +46,7 @@ Tests cover `solver/__tests__/`, `lib/**/__tests__/` and `graphs/**/__tests__/` 
 
 Built-in functions callable from equations live under `solver/functions/<category>/` (basic, trig, log, calculus, linear-algebra, matrix, numerical, probability, signal, stats, data, fitting, utility). The unit system (SI base-unit vectors, prefixes, compound unit parsing, constants) lives under `solver/units/`.
 
-Matrices are represented sparsely everywhere in the solver: `{ "row-col": value }`, with scalars as `{ "0-0": value }`.
+Matrices are represented sparsely everywhere in the solver: `{ "row-col": value }`, with scalars as `{ "0-0": value }`. A matrix can have more than two dimensions, with one number per dimension in the key (`"1-0-2"`) and a size such as `3x3x2`; indexing, assignment, element-by-element arithmetic and the functions in `ANY_DIMENSION_FNS` (`solver/steps/07-remove-builtin-equations.ts`) handle any number of dimensions, and every other function and matrix multiplication give an error for more than two.
 
 ### Data model: everything is a `File` in a tree
 
