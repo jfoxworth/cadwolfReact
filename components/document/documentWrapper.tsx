@@ -599,6 +599,14 @@ interface DocumentWrapperProps {
   canEdit: boolean;
   lockInfo?: LockInfo;
   canUpload?: boolean;
+  versionInfo?: VersionInfo;
+}
+
+export interface VersionInfo {
+  thisVersion: number;
+  currentVersion: number;
+  isLocked: boolean;
+  currentSlug: string;
 }
 
 export default function DocumentWrapper({
@@ -606,6 +614,7 @@ export default function DocumentWrapper({
   canEdit,
   lockInfo: initialLockInfo,
   canUpload = false,
+  versionInfo = { thisVersion: 1, currentVersion: 1, isLocked: false, currentSlug: "" },
 }: DocumentWrapperProps) {
   const { document } = data;
 
@@ -643,11 +652,8 @@ export default function DocumentWrapper({
     try {
       const res = await fetch(`/api/file/${document.id}/checkin`, { method: "POST" });
       if (res.ok) {
-        const data = await res.json() as { version: number };
         setLockInfo({ lockedBy: null, lockedAt: null, lockedByName: null, isLockedByMe: false });
         setSaveStatus("saved");
-        // Brief toast to indicate version bump
-        console.info(`Checked in at v${data.version}`);
         window.location.reload();
       }
     } finally {
@@ -2285,6 +2291,9 @@ export default function DocumentWrapper({
           onClose={() => setShowProperties(false)}
           onSave={async (updates) => { await handleSaveProperties(updates); }}
           readOnly={!effectiveCanEdit}
+          versionInfo={versionInfo}
+          canCreateVersion={canEdit && !versionInfo.isLocked}
+          onBeforeCreateVersion={async () => { await handlePersistRef.current(); }}
         />
       )}
 
@@ -2321,9 +2330,24 @@ export default function DocumentWrapper({
       <div className="flex-1 min-w-0 flex justify-center">
         {/* White document column — this is the scroll container so the scrollbar sits on the white area */}
         <div ref={scrollContainerRef} className="overflow-y-auto bg-white px-5 pt-6 pb-10 relative z-[1] rounded-t-2xl mt-16" style={{ width: `${docMeta.width}px`, minWidth: `${docMeta.width}px`, height: "calc(100% - 4rem)" }}>
+          {versionInfo.isLocked && (
+            <div className="mb-4 rounded border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+              Version {versionInfo.thisVersion} of {versionInfo.currentVersion}. This version is locked and cannot be edited.{" "}
+              <a href={`/document/${versionInfo.currentSlug}`} className="font-medium underline">Open the current version.</a>
+            </div>
+          )}
           <div className="mb-6 pb-4 border-b border-gray-200">
             <div className="flex items-start justify-between gap-3">
-              <h1 className="text-3xl font-semibold text-gray-800 tracking-tight">{docMeta.name}</h1>
+              <div>
+                <h1 className="text-3xl font-semibold text-gray-800 tracking-tight">{docMeta.name}</h1>
+                <span
+                  className={`mt-1 inline-block rounded px-2 py-0.5 text-xs font-medium ${
+                    versionInfo.isLocked ? "bg-amber-100 text-amber-800" : "bg-gray-100 text-gray-600"
+                  }`}
+                >
+                  Version {versionInfo.thisVersion} {versionInfo.isLocked ? "(locked)" : "(current)"}
+                </span>
+              </div>
               {/* Checkout / lock controls */}
               <div className="flex items-center gap-2 mt-1 shrink-0">
                 {canEdit && !lockInfo.lockedBy && (

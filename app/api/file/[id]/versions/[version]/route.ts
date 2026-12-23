@@ -16,12 +16,6 @@ export async function GET(
   const canView = await checkPermission(fileId, userId, "view");
   if (!canView) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
-  // Gate on pro tier
-  const user = await db.user.findUnique({ where: { id: userId }, select: { tier: true } });
-  if (user?.tier !== "pro") {
-    return NextResponse.json({ error: "Version history requires a Pro account" }, { status: 403 });
-  }
-
   const record = await db.fileVersion.findFirst({
     where: { fileId, version: versionNum, partTreeId: null },
     select: { snapshotData: true },

@@ -56,7 +56,7 @@ export default function VersionHistoryPanel({ fileId, currentVersion, onClose, o
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end pointer-events-none">
+    <div className="fixed inset-0 z-[60] flex justify-end pointer-events-none">
       <div className="pointer-events-auto w-80 bg-white border-l border-gray-200 shadow-xl flex flex-col h-full">
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200">
@@ -75,7 +75,7 @@ export default function VersionHistoryPanel({ fileId, currentVersion, onClose, o
             <p className="text-sm text-amber-700 bg-amber-50 m-3 p-3 rounded border border-amber-200">{error}</p>
           )}
           {!loading && !error && versions.length === 0 && (
-            <p className="text-sm text-gray-400 italic p-4">No saved versions yet. Check in after editing to create a version.</p>
+            <p className="text-sm text-gray-400 italic p-4">No old saved copies. Make versions from Properties, under Versions.</p>
           )}
 
           <div className="text-xs text-gray-500 px-4 pt-3 pb-1 font-medium uppercase tracking-wider">

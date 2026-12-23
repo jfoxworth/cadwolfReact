@@ -18,7 +18,7 @@ export async function GET(
   if (!canView) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const rows = await db.fileImport.findMany({
-    where: { sourceFileId },
+    where: { sourceFileId, file: { fileTypeId: { not: "DocumentVersion" } } }, // locked versions are not dependents
     select: {
       fileId:             true,
       sourceVariableName: true,

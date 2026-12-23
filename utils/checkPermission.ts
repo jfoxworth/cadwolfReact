@@ -30,9 +30,13 @@ async function _check(
 
   const file = await db.file.findUnique({
     where: { id: fileId },
-    select: { userId: true, parentId: true, itemData: true },
+    select: { userId: true, parentId: true, itemData: true, fileTypeId: true },
   });
   if (!file) return false;
+
+  // A stored version of a document is locked: it can be viewed (by the same people who can view the live
+  // document, which it is a child of) and nothing else, whoever owns it. See utils/documentVersions.ts.
+  if (file.fileTypeId === "DocumentVersion" && level !== "view") return false;
 
   // Owner always has full access
   if (file.userId === userId) return true;

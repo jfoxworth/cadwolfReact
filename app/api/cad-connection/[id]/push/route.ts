@@ -51,6 +51,12 @@ export async function POST(
   const conn = await db.cadConnection.findUnique({ where: { id: Number(id) } });
   if (!conn) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
+  // A locked version of a document never writes to the CAD model.
+  const owner = await db.file.findUnique({ where: { id: Number(conn.documentId) }, select: { fileTypeId: true } });
+  if (owner?.fileTypeId === "DocumentVersion") {
+    return NextResponse.json({ error: "This version is locked" }, { status: 403 });
+  }
+
   let raw: Record<string, unknown> = {};
   try { raw = JSON.parse(conn.info); } catch { /* ignore */ }
   const info = normalizeInfo(raw);

@@ -3,7 +3,7 @@ import { db } from "@/utils/db";
 import { getSessionUser } from "@/utils/getSessionUser";
 import { checkPermission } from "@/utils/checkPermission";
 
-// POST /api/file/[id]/checkin — release lock, bump version, save snapshot
+// POST /api/file/[id]/checkin — release the edit lock (does not create a version)
 export async function POST(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
@@ -14,7 +14,7 @@ export async function POST(
 
   const file = await db.file.findUnique({
     where: { id: fileId },
-    select: { id: true, lockedBy: true, version: true },
+    select: { id: true, lockedBy: true },
   });
   if (!file) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
@@ -24,29 +24,8 @@ export async function POST(
     if (!isAdmin) return NextResponse.json({ error: "You do not hold the checkout for this file" }, { status: 403 });
   }
 
-  const newVersion = (file.version ?? 1) + 1;
-
-  // Snapshot all current non-deleted components
-  const components = await db.component.findMany({
-    where: { fileId, deletedAt: null },
-    select: { id: true, itemid: true, componentTypeId: true, content: true, order: true, name: true },
-    orderBy: { order: "asc" },
-  });
-
-  await db.$transaction([
-    db.fileVersion.create({
-      data: {
-        fileId,
-        version: file.version ?? 1,
-        snapshotData: JSON.stringify(components),
-        createdBy: userId,
-      },
-    }),
-    db.file.update({
-      where: { id: fileId },
-      data: { version: newVersion, lockedBy: null, lockedAt: null },
-    }),
-  ]);
+  // Check In only releases the edit lock. Making a new version is a separate action (Properties > Versions).
+  await db.file.update({ where: { id: fileId }, data: { lockedBy: null, lockedAt: null } });
 
   // Flag all files that import from this one as needing an update.
   const like1 = `%"inputFile":${fileId}%`;
@@ -58,13 +37,19 @@ export async function POST(
     WHERE deleted_at IS NULL AND file_id != ${fileId}
       AND (content LIKE ${like1} OR content LIKE ${like2})
   `;
-  const dependentFileIds = rows.map((r) => Number(r.file_id));
+  const candidateIds = rows.map((r) => Number(r.file_id));
+  // Locked versions keep the values they had; only live documents are flagged.
+  const versionRows = candidateIds.length
+    ? await db.file.findMany({ where: { id: { in: candidateIds }, fileTypeId: "DocumentVersion" }, select: { id: true } })
+    : [];
+  const versionIds = new Set(versionRows.map((v) => v.id));
+  const dependentFileIds = candidateIds.filter((x) => !versionIds.has(x));
   if (dependentFileIds.length > 0) {
     await Promise.all([
-      db.fileImport.updateMany({ where: { sourceFileId: fileId }, data: { needsUpdate: true } }),
+      db.fileImport.updateMany({ where: { sourceFileId: fileId, fileId: { in: dependentFileIds } }, data: { needsUpdate: true } }),
       db.file.updateMany({ where: { id: { in: dependentFileIds } }, data: { needsUpdate: true } }),
     ]);
   }
 
-  return NextResponse.json({ version: newVersion });
+  return NextResponse.json({ ok: true });
 }

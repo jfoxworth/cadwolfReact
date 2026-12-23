@@ -30,7 +30,7 @@ export async function POST(
   while (queue.length > 0) {
     const parentId = queue.shift()!;
     const children = await db.file.findMany({
-      where: { parentId, deletedAt: null },
+      where: { parentId, deletedAt: null, fileTypeId: { not: "DocumentVersion" } }, // stored document versions are not part of the tree
       select: { id: true },
     });
     for (const child of children) {

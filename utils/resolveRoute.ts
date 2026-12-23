@@ -7,6 +7,7 @@ const TYPE_ROUTE: Record<string, string> = {
   Workspace:   "workspace",
   Folder:      "workspace",
   Document:    "document",
+  DocumentVersion: "document", // a stored, locked version of a document opens in the document page
   Dataset:     "dataset",
   PartTree:    "part-tree",
   "Part Tree": "part-tree",

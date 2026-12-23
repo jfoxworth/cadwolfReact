@@ -28,7 +28,13 @@ export async function POST(
       AND (content LIKE ${like1} OR content LIKE ${like2})
   `;
 
-  const dependentFileIds = rows.map((r) => Number(r.file_id));
+  const candidateIds = rows.map((r) => Number(r.file_id));
+  // Locked versions keep the values they had; only live documents are flagged.
+  const versionRows = candidateIds.length
+    ? await db.file.findMany({ where: { id: { in: candidateIds }, fileTypeId: "DocumentVersion" }, select: { id: true } })
+    : [];
+  const versionIds = new Set(versionRows.map((v) => v.id));
+  const dependentFileIds = candidateIds.filter((x) => !versionIds.has(x));
 
   if (dependentFileIds.length > 0) {
     await db.file.updateMany({ where: { id: { in: dependentFileIds } }, data: { needsUpdate: true } });

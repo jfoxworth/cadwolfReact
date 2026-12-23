@@ -1,3 +1,4 @@
+import { getSeries, VERSION_FILE_TYPE } from "@/utils/documentVersions";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { getSessionUserOrNull } from "@/utils/getSessionUser";
@@ -235,6 +236,15 @@ export default async function DocumentPage({
     isLockedByMe: !!userId && lockedBy === userId,
   };
 
+  // Which version is on the page. A stored version is locked; the live document is always the newest.
+  const series = await getSeries(resolved.id);
+  const versionInfo = {
+    thisVersion: series?.thisVersion ?? file.version ?? 1,
+    currentVersion: series ? Math.max(...series.versions.map((v) => v.versionNumber)) : file.version ?? 1,
+    isLocked: file.fileTypeId === VERSION_FILE_TYPE,
+    currentSlug: series?.currentSlug ?? file.slug,
+  };
+
   const canUpload = currentUser?.tier === "pro" || currentUser?.tier === "business";
-  return <DocumentWrapper data={data} canEdit={canEdit} lockInfo={lockInfo} canUpload={canUpload} />;
+  return <DocumentWrapper data={data} canEdit={canEdit} lockInfo={lockInfo} canUpload={canUpload} versionInfo={versionInfo} />;
 }

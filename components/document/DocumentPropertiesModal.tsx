@@ -15,7 +15,13 @@ interface DocumentPropertiesModalProps {
     energyUnit: EnergyUnit;
   }) => Promise<void>;
   readOnly?: boolean;
+  versionInfo?: { thisVersion: number; currentVersion: number; isLocked: boolean; currentSlug: string };
+  canCreateVersion?: boolean;
+  /** Called first, so unsaved changes are in the new version. */
+  onBeforeCreateVersion?: () => Promise<void>;
 }
+
+interface SeriesEntry { versionNumber: number; slug: string; createdAt: string | null; createdByName: string | null; isCurrent: boolean }
 
 const SOLVER_OPTIONS: { value: SolverLocation; label: string; description: string; disabled?: boolean }[] = [
   {
@@ -49,7 +55,39 @@ export default function DocumentPropertiesModal({
   onClose,
   onSave,
   readOnly = false,
+  versionInfo,
+  canCreateVersion = false,
+  onBeforeCreateVersion,
 }: DocumentPropertiesModalProps) {
+  const [versions, setVersions] = useState<SeriesEntry[]>([]);
+  const [versionError, setVersionError] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/file/${document.id}/series`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((s) => { if (!cancelled && s) setVersions(s.versions); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [document.id]);
+
+  const createVersion = async () => {
+    const next = (versionInfo?.currentVersion ?? 1) + 1;
+    const ok = window.confirm(`Create version ${next}? Version ${next - 1} will be locked. It can be viewed but never changed.`);
+    if (!ok) return;
+    setCreating(true);
+    setVersionError(null);
+    await onBeforeCreateVersion?.();
+    const res = await fetch(`/api/file/${document.id}/versions`, { method: "POST" });
+    setCreating(false);
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      setVersionError(body.error ?? "Could not create the version.");
+      return;
+    }
+    window.location.reload();
+  };
   const [name, setName]   = useState(document.name);
   const [width, setWidth] = useState(String(document.width ?? 825));
   const [solver, setSolver] = useState<SolverLocation>(document.solver ?? "browser");
@@ -198,6 +236,46 @@ export default function DocumentPropertiesModal({
               </div>
             </div>
           </section>
+
+          {/* Versions */}
+          {versionInfo && (
+            <section>
+              <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+                Versions
+              </label>
+              <p className="text-sm text-gray-800 mb-2">
+                You are viewing version {versionInfo.thisVersion} {versionInfo.isLocked ? "(locked)" : "(current)"}.
+              </p>
+              {versions.length > 1 && (
+                <select
+                  value={versionInfo.thisVersion}
+                  onChange={(e) => {
+                    const v = versions.find((x) => x.versionNumber === Number(e.target.value));
+                    if (v && v.versionNumber !== versionInfo.thisVersion) window.location.href = `/document/${v.slug}`;
+                  }}
+                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                >
+                  {versions.map((v) => (
+                    <option key={v.versionNumber} value={v.versionNumber}>
+                      Version {v.versionNumber} {v.isCurrent ? "(current)" : "(locked)"}
+                      {v.createdAt ? ` — ${fmt(v.createdAt)}` : ""}
+                      {v.createdByName ? ` — ${v.createdByName}` : ""}
+                    </option>
+                  ))}
+                </select>
+              )}
+              {canCreateVersion && (
+                <button
+                  onClick={createVersion}
+                  disabled={creating}
+                  className="mt-3 px-4 py-2 rounded-md border border-gray-300 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-60"
+                >
+                  {creating ? "Creating…" : `Create version ${versionInfo.currentVersion + 1}`}
+                </button>
+              )}
+              {versionError && <p className="mt-2 text-xs text-red-600">{versionError}</p>}
+            </section>
+          )}
 
           {/* Permissions — read-only display of current user's access */}
           <section>

@@ -33,6 +33,7 @@ model File {
   fileImports     FileImport[]
   datasetImports  DatasetImport[]
   versions        FileVersion[]
+  documentVersion DocumentVersion?
   partTreeEmbedding PartTreeEmbedding?
 
   @@map("files")
@@ -49,6 +50,25 @@ model FileVersion {
   file         File     @relation(fields: [fileId], references: [id])
 
   @@map("file_versions")
+}
+
+
+// Ties every version of one document together. A document with no row here has no versions yet.
+// The highest versionNumber in a series is the current version, and it is the live document. Each earlier
+// version is its own file (fileTypeId "DocumentVersion", a child of the live document), locked.
+// See utils/documentVersions.ts.
+model DocumentVersion {
+  id            Int      @id @default(autoincrement())
+  seriesId      String   @map("series_id")      // shared by every version of the same document
+  fileId        Int      @unique @map("file_id") // the document ID of this version
+  versionNumber Int      @map("version_number")
+  createdBy     Int      @map("created_by")
+  createdAt     DateTime @default(now()) @map("created_at")
+  file          File     @relation(fields: [fileId], references: [id])
+
+  @@unique([seriesId, versionNumber])
+  @@index([seriesId])
+  @@map("document_versions")
 }
 
 
