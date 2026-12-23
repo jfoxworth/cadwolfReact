@@ -38,6 +38,8 @@ const PROPERTY_LABELS: Record<string, string> = {
   electrode_strength: "Electrode Strength",
 };
 
+export const metadata = { title: "Constants - Engentic" };
+
 export default function ConstantsPage() {
   const data = constants as Constant[];
 

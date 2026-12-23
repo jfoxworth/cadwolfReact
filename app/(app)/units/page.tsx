@@ -2,6 +2,8 @@ import UnitsTable from "@/components/units/UnitsTable";
 import units from "@/data/units.json";
 import type { Unit } from "@/types/unit";
 
+export const metadata = { title: "Units - Engentic" };
+
 export default function UnitsPage() {
   return (
     <div className="px-8 py-10 max-w-6xl mx-auto">

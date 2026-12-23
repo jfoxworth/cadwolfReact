@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/utils/db";
 import { getSessionUser } from "@/utils/getSessionUser";
+import { syncTeamSeats } from "@/utils/teamSeats";
 
 // DELETE /api/teams/[id]/members/[userId] — remove a member
 export async function DELETE(
@@ -25,6 +26,14 @@ export async function DELETE(
   await db.teamMember.delete({
     where: { teamId_userId: { teamId: Number(id), userId: targetUserId } },
   });
+
+  // The owner pays per member: lower the team's Stripe seats to match. A Stripe failure must not
+  // undo the removal; the next add or remove recounts and fixes it.
+  try {
+    await syncTeamSeats(Number(id));
+  } catch (err) {
+    console.error(`[teams] could not update Stripe seats for team ${id}:`, err);
+  }
 
   return NextResponse.json({ removed: true });
 }

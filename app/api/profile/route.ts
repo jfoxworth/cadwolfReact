@@ -7,6 +7,7 @@ import { sessionOptions, type SessionData } from "@/utils/session";
 import { findModel, isEffort, isProvider } from "@/lib/ai/catalog";
 import { availableProviders } from "@/lib/ai/models";
 import { savedChoice } from "@/utils/aiChoice";
+import { cancelSubscription } from "@/utils/cancelSubscription";
 
 async function getSession() {
   return getIronSession<SessionData>(await cookies(), sessionOptions);
@@ -147,7 +148,7 @@ export async function DELETE(req: NextRequest) {
 
   const user = await db.user.findUnique({
     where: { id: session.userId },
-    select: { id: true, password: true },
+    select: { id: true, password: true, stripeSubscriptionId: true },
   });
   if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
@@ -161,6 +162,18 @@ export async function DELETE(req: NextRequest) {
   }
 
   const userId = user.id;
+
+  // Stop all billing first: the user's own subscription and those of the teams they own (a team's owner
+  // pays for it, and owned teams are left behind when the account goes). If Stripe cannot cancel one,
+  // nothing is deleted, so no account is removed while still being charged.
+  try {
+    const ownedTeams = await db.team.findMany({ where: { ownerId: userId }, select: { stripeSubscriptionId: true } });
+    await cancelSubscription(user.stripeSubscriptionId);
+    for (const t of ownedTeams) await cancelSubscription(t.stripeSubscriptionId);
+  } catch (err) {
+    console.error(`[profile] could not cancel subscriptions while deleting user ${userId}:`, err);
+    return NextResponse.json({ error: "Could not cancel your subscription, so your account was not deleted. Please try again." }, { status: 502 });
+  }
 
   // Delete all user data
   await db.$transaction(async (tx) => {

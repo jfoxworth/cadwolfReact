@@ -261,6 +261,8 @@ function isAdminEmail(email: string): boolean {
   return allowed.includes(email.toLowerCase());
 }
 
+export const metadata = { title: "Admin - Engentic" };
+
 export default async function AdminPage() {
   let session;
   try {

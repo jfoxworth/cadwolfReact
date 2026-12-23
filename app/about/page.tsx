@@ -25,6 +25,8 @@ const quotes = [
   "ENGENTIC is as much about democratizing engineering as it is about the tools themselves. A single engineer with a good idea should be able to compete with a Fortune 500 team.",
 ];
 
+export const metadata = { title: "About - Engentic" };
+
 export default function AboutPage() {
   return (
     <>

@@ -253,50 +253,6 @@ function ManageButton({ customerId, teamId }: { customerId: string | null; teamI
   );
 }
 
-function SeatAdjuster({ team }: { team: TeamData }) {
-  const [seats, setSeats] = useState(team.seatCount || 1);
-  const [saving, setSaving] = useState(false);
-  const [msg, setMsg] = useState("");
-
-  async function updateSeats() {
-    setSaving(true);
-    setMsg("");
-    const res = await fetch("/api/stripe/seats", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ teamId: team.id, seats }),
-    });
-    const data = await res.json() as { ok?: boolean; error?: string };
-    setMsg(data.ok ? `Updated to ${seats} seats` : (data.error ?? "Failed to update"));
-    setSaving(false);
-  }
-
-  return (
-    <div className="mt-4 pt-4 border-t border-gray-100">
-      <p className="text-sm font-medium text-gray-700 mb-2">Adjust seats</p>
-      <div className="flex items-center gap-3">
-        <button
-          onClick={() => setSeats(s => Math.max(1, s - 1))}
-          className="w-8 h-8 rounded-full border border-gray-300 text-gray-600 hover:bg-gray-50 flex items-center justify-center font-bold"
-        >−</button>
-        <span className="text-base font-semibold w-6 text-center">{seats}</span>
-        <button
-          onClick={() => setSeats(s => s + 1)}
-          className="w-8 h-8 rounded-full border border-gray-300 text-gray-600 hover:bg-gray-50 flex items-center justify-center font-bold"
-        >+</button>
-        <button
-          onClick={updateSeats}
-          disabled={saving || seats === team.seatCount}
-          className="ml-2 px-3 py-1.5 text-xs font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition disabled:opacity-50"
-        >
-          {saving ? "Saving…" : "Update"}
-        </button>
-      </div>
-      {msg && <p className="text-xs text-gray-500 mt-1">{msg}</p>}
-    </div>
-  );
-}
-
 export default function BillingPageClient({
   user,
   ownedTeams,
@@ -396,10 +352,6 @@ export default function BillingPageClient({
               </Link>
             )}
           </div>
-
-          {team.tier === "business" && team.stripeSubscriptionId && (
-            <SeatAdjuster team={team} />
-          )}
         </div>
       ))}
     </div>

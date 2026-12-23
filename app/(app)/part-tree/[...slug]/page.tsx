@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { getSessionUserOrNull } from "@/utils/getSessionUser";
 import { resolveFileRoute, TYPE_ROUTE } from "@/utils/resolveRoute";
 import { db } from "@/utils/db";
+import { itemPageTitle } from "@/utils/pageTitle";
 import { fileToItem } from "@/utils/transformers";
 import { checkPermission } from "@/utils/checkPermission";
 import { fetchDescendants } from "@/utils/fetchDescendants";
@@ -16,10 +17,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string[] }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const resolved = await resolveFileRoute("part-tree", slug, 0);
-  if (!resolved) return {};
-  const file = await db.file.findUnique({ where: { id: resolved.id }, select: { name: true } });
-  return { title: file ? `Part Tree — ${file.name}` : "Part Tree" };
+  return { title: await itemPageTitle("part-tree", slug) };
 }
 
 export default async function PartTreePage({

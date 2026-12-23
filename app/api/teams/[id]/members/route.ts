@@ -1,33 +1,13 @@
-import { NextRequest, NextResponse } from "next/server";
-import { db } from "@/utils/db";
-import { getSessionUser } from "@/utils/getSessionUser";
+import { NextRequest } from "next/server";
+import { POST as createInvite } from "../invites/route";
 
-// POST /api/teams/[id]/members — add a member by email
+// POST /api/teams/[id]/members — add a person by email.
+// Nobody is added directly any more: this sends an invite, and the person joins (and the team
+// owner's bill goes up by one seat) only when they accept it. Same body and permissions as
+// POST /api/teams/[id]/invites.
 export async function POST(
   req: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
+  ctx: { params: Promise<{ id: string }> },
 ) {
-  const { id } = await params;
-  const { userId } = await getSessionUser();
-  const { email, role = "member" } = await req.json() as { email: string; role?: string };
-
-  const team = await db.team.findUnique({ where: { id: Number(id) }, select: { ownerId: true } });
-  if (!team) return NextResponse.json({ error: "Not found" }, { status: 404 });
-
-  // Only team admins/owner can add members
-  const isAdmin = team.ownerId === userId || !!(await db.teamMember.findFirst({
-    where: { teamId: Number(id), userId, role: "admin" },
-  }));
-  if (!isAdmin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-
-  const targetUser = await db.user.findUnique({ where: { email }, select: { id: true } });
-  if (!targetUser) return NextResponse.json({ error: "User not found" }, { status: 404 });
-
-  const member = await db.teamMember.upsert({
-    where: { teamId_userId: { teamId: Number(id), userId: targetUser.id } },
-    update: { role },
-    create: { teamId: Number(id), userId: targetUser.id, role },
-  });
-
-  return NextResponse.json(member, { status: 201 });
+  return createInvite(req, ctx);
 }

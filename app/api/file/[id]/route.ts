@@ -120,6 +120,16 @@ export async function PUT(
   return NextResponse.json(fileToItem(file));
 }
 
+/** The team whose storage an image was counted against when it was uploaded, if any. */
+function storageTeamOf(itemData: string | null): number | null {
+  try {
+    const id = (JSON.parse(itemData ?? "{}") as { storageTeamId?: unknown }).storageTeamId;
+    return typeof id === "number" ? id : null;
+  } catch {
+    return null;
+  }
+}
+
 // DELETE /api/file/[id] — soft delete (requires admin permission)
 export async function DELETE(
   _req: NextRequest,
@@ -138,7 +148,7 @@ export async function DELETE(
 
   const file = await db.file.findUnique({
     where: { id: fileId },
-    select: { fileTypeId: true, storageBytes: true, userId: true },
+    select: { fileTypeId: true, storageBytes: true, userId: true, itemData: true },
   });
 
   // Collect all descendants for cascade soft-deletion
@@ -170,18 +180,18 @@ export async function DELETE(
 
   // Decrement storage for the root file if it's an Image
   if (file?.fileTypeId === "Image" && file.storageBytes > 0n) {
-    await decrementStorageUsed(file.userId, Number(file.storageBytes));
+    await decrementStorageUsed(file.userId, Number(file.storageBytes), storageTeamOf(file.itemData));
   }
 
   // Decrement storage for any Image descendants
   if (descendantIds.length > 0) {
     const imageDescendants = await db.file.findMany({
       where: { id: { in: descendantIds }, fileTypeId: "Image" },
-      select: { userId: true, storageBytes: true },
+      select: { userId: true, storageBytes: true, itemData: true },
     });
     for (const img of imageDescendants) {
       if (img.storageBytes > 0n) {
-        await decrementStorageUsed(img.userId, Number(img.storageBytes));
+        await decrementStorageUsed(img.userId, Number(img.storageBytes), storageTeamOf(img.itemData));
       }
     }
   }

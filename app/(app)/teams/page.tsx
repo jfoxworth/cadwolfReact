@@ -2,6 +2,8 @@ import { getSessionUser } from "@/utils/getSessionUser";
 import { db } from "@/utils/db";
 import TeamsPage from "@/components/teams/TeamsPage";
 
+export const metadata = { title: "Teams - Engentic" };
+
 export default async function TeamsRoute() {
   const { userId, userName } = await getSessionUser();
 

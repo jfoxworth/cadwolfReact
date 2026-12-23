@@ -6,6 +6,8 @@ import { getBalanceCredits, getMemberMonthUnits, unitsToCredits } from "@/utils/
 import { brandLabel } from "@/lib/ai/catalog";
 import { CREDIT_PACKS } from "@/utils/stripe";
 
+export const metadata = { title: "Billing - Engentic" };
+
 export default async function BillingPage({
   searchParams,
 }: {

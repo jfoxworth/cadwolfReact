@@ -21,6 +21,8 @@ function monthStart(): Date {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
 }
 
+export const metadata = { title: "Profile - Engentic" };
+
 export default async function ProfilePage({
   searchParams,
 }: {

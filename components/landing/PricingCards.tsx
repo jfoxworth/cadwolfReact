@@ -2,23 +2,22 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { OVERAGE_DOLLARS_PER_GB } from "@/lib/billing/storageOverage";
 
 export default function PricingCards() {
   const router = useRouter();
   const [interval, setInterval] = useState<"monthly" | "yearly">("monthly");
-  const [seats, setSeats] = useState(5);
   const [loading, setLoading] = useState<string | null>(null);
 
   const proPrice = interval === "monthly" ? 10 : 100;
-  const bizPrice = interval === "monthly" ? seats * 15 : seats * 150;
-  const bizUnit = interval === "monthly" ? "$15/seat/mo" : "$150/seat/yr";
+  const bizPrice = interval === "monthly" ? 15 : 150;
 
   async function subscribe(plan: "pro" | "business") {
     setLoading(plan);
     const res = await fetch("/api/stripe/checkout", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ plan, interval, seats: plan === "business" ? seats : 1 }),
+      body: JSON.stringify({ plan, interval }),
     });
     if (res.status === 401) {
       router.push("/login?from=/accounts");
@@ -62,7 +61,6 @@ export default function PricingCards() {
             <p className="text-gray-400 text-sm mt-1">forever</p>
           </div>
           <ul className="space-y-3 text-sm text-gray-600 flex-1 mb-8">
-            <li className="flex items-center gap-2"><Check />500 MB storage</li>
             <li className="flex items-center gap-2"><Check />Unlimited documents</li>
             <li className="flex items-center gap-2"><Check />All solvers</li>
             <li className="flex items-center gap-2 text-gray-400"><X />Image uploads</li>
@@ -87,7 +85,7 @@ export default function PricingCards() {
             <p className="text-blue-200 text-sm mt-1">{interval === "monthly" ? "per month" : "per year"}</p>
           </div>
           <ul className="space-y-3 text-sm flex-1 mb-8">
-            <li className="flex items-center gap-2"><Check white />10 GB storage</li>
+            <li className="flex items-center gap-2"><Check white />2 GB storage included</li>
             <li className="flex items-center gap-2"><Check white />Unlimited documents</li>
             <li className="flex items-center gap-2"><Check white />All solvers</li>
             <li className="flex items-center gap-2"><Check white />Image uploads</li>
@@ -107,29 +105,17 @@ export default function PricingCards() {
           <div className="mb-6">
             <p className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-1">Business</p>
             <p className="text-4xl font-bold text-gray-900">${bizPrice}</p>
-            <p className="text-gray-400 text-sm mt-1">{bizUnit} · {seats} seats</p>
+            <p className="text-gray-400 text-sm mt-1">{interval === "monthly" ? "per person per month" : "per person per year"}</p>
           </div>
-          <div className="mb-4">
-            <label className="block text-xs text-gray-500 mb-1.5 font-medium">Number of seats</label>
-            <div className="flex items-center gap-3">
-              <button
-                onClick={() => setSeats(s => Math.max(1, s - 1))}
-                className="w-8 h-8 rounded-full border border-gray-300 text-gray-600 hover:bg-gray-50 flex items-center justify-center font-bold"
-              >−</button>
-              <span className="text-lg font-semibold w-8 text-center">{seats}</span>
-              <button
-                onClick={() => setSeats(s => s + 1)}
-                className="w-8 h-8 rounded-full border border-gray-300 text-gray-600 hover:bg-gray-50 flex items-center justify-center font-bold"
-              >+</button>
-            </div>
-          </div>
+          <p className="text-xs text-gray-500 mb-4">
+            You pay for each person you add to your team, for as long as they are on it. Remove someone and your bill goes down.
+          </p>
           <ul className="space-y-3 text-sm text-gray-600 flex-1 mb-8">
-            <li className="flex items-center gap-2"><Check />50 GB storage per seat</li>
+            <li className="flex items-center gap-2"><Check />20 GB storage included for the whole team</li>
             <li className="flex items-center gap-2"><Check />Unlimited documents</li>
             <li className="flex items-center gap-2"><Check />All solvers</li>
             <li className="flex items-center gap-2"><Check />Image uploads</li>
             <li className="flex items-center gap-2"><Check />Team management</li>
-            <li className="flex items-center gap-2"><Check />Seat management</li>
           </ul>
           <button
             onClick={() => subscribe("business")}
@@ -140,6 +126,9 @@ export default function PricingCards() {
           </button>
         </div>
       </div>
+      <p className="text-xs text-gray-500 text-center mt-6">
+        Storage above what is included is added to your next invoice: ${OVERAGE_DOLLARS_PER_GB.images.toFixed(2)} per GB for images and ${OVERAGE_DOLLARS_PER_GB.content.toFixed(2)} per GB for documents and saved versions.
+      </p>
     </div>
   );
 }

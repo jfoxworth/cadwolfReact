@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { getSessionUserOrNull } from "@/utils/getSessionUser";
 import { resolveFileRoute, TYPE_ROUTE } from "@/utils/resolveRoute";
 import { db } from "@/utils/db";
+import { itemPageTitle } from "@/utils/pageTitle";
 import { fileToItem } from "@/utils/transformers";
 import WorkspaceWrapper from "@/components/workspace/workspaceWrapper";
 import { checkPermission } from "@/utils/checkPermission";
@@ -13,10 +14,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string[] }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const resolved = await resolveFileRoute("workspace", slug, 0);
-  if (!resolved) return {};
-  const file = await db.file.findUnique({ where: { id: resolved.id }, select: { name: true } });
-  return { title: file ? `Workspace — ${file.name}` : "Workspace" };
+  return { title: await itemPageTitle("workspace", slug) };
 }
 
 export default async function WorkspacePage({

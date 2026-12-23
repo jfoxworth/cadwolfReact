@@ -3,6 +3,8 @@ import { getSessionUser } from "@/utils/getSessionUser";
 import { getOAuthAccount } from "@/utils/cadAuth";
 import CadConnectPage from "@/components/cadConnect/CadConnectPage";
 
+export const metadata = { title: "CAD connections - Engentic" };
+
 export default async function CadConnectServerPage() {
   let session;
   try {

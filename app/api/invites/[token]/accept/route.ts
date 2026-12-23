@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/utils/db";
 import { getSessionUser } from "@/utils/getSessionUser";
+import { syncTeamSeats } from "@/utils/teamSeats";
 
 export async function POST(
   _req: NextRequest,
@@ -33,6 +34,14 @@ export async function POST(
       data: { acceptedAt: new Date() },
     }),
   ]);
+
+  // The owner pays per member: bring the team's Stripe seats in line with the new member count.
+  // A Stripe failure must not undo the join; the next add or remove recounts and fixes it.
+  try {
+    await syncTeamSeats(invite.teamId);
+  } catch (err) {
+    console.error(`[teams] could not update Stripe seats for team ${invite.teamId}:`, err);
+  }
 
   return NextResponse.json({ ok: true, teamId: invite.teamId });
 }

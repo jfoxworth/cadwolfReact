@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/utils/db";
 import { getSessionUser } from "@/utils/getSessionUser";
+import { cancelSubscription } from "@/utils/cancelSubscription";
 
 // GET /api/teams/[id] — team details + members with user info
 export async function GET(
@@ -67,9 +68,17 @@ export async function DELETE(
   const { id } = await params;
   const { userId } = await getSessionUser();
 
-  const team = await db.team.findUnique({ where: { id: Number(id) }, select: { ownerId: true } });
+  const team = await db.team.findUnique({ where: { id: Number(id) }, select: { ownerId: true, stripeSubscriptionId: true } });
   if (!team) return NextResponse.json({ error: "Not found" }, { status: 404 });
   if (team.ownerId !== userId) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
+  // Stop billing first. If Stripe cannot cancel, the team stays, so it is never deleted while still being charged.
+  try {
+    await cancelSubscription(team.stripeSubscriptionId);
+  } catch (err) {
+    console.error(`[teams] could not cancel the subscription of team ${id}:`, err);
+    return NextResponse.json({ error: "Could not cancel the team's subscription, so the team was not deleted. Please try again." }, { status: 502 });
+  }
 
   await db.team.delete({ where: { id: Number(id) } });
   return NextResponse.json({ deleted: true });

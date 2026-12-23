@@ -38,7 +38,7 @@ export async function POST(req: NextRequest) {
   }
 
   // Tier + quota check
-  const quota = await checkStorageQuota(userId, file.size);
+  const quota = await checkStorageQuota(userId);
   if (!quota.allowed) {
     const status = quota.reason?.includes("quota") ? 402 : 403;
     return NextResponse.json({ error: quota.reason }, { status });
@@ -74,7 +74,7 @@ export async function POST(req: NextRequest) {
         parentId,
         userId,
         storageBytes: BigInt(file.size),
-        itemData: JSON.stringify({ imageSource: key }),
+        itemData: JSON.stringify({ imageSource: key, ...(quota.teamId ? { storageTeamId: quota.teamId } : {}) }),
         slug: nanoid(10),
         lft: 0,
         rgt: 0,
@@ -85,7 +85,7 @@ export async function POST(req: NextRequest) {
   }
 
   // Track storage
-  await incrementStorageUsed(userId, file.size);
+  await incrementStorageUsed(userId, file.size, quota.teamId);
 
   return NextResponse.json({ url, item: newItem });
 }

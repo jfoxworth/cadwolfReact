@@ -1,4 +1,5 @@
 import Stripe from "stripe";
+import { INCLUDED_STORAGE_BYTES } from "@/lib/billing/storageOverage";
 
 // Production uses the live key; everything else uses the test key (see deploy.md).
 export const stripe = new Stripe(
@@ -16,11 +17,12 @@ export const PRICE_IDS = {
   },
 } as const;
 
-// Storage quotas in bytes
+// Storage included with each plan, in bytes. Pro includes 2 GB; a Business team shares 20 GB
+// whatever its number of members; anything above is billed on the next invoice (lib/billing/storageOverage.ts).
 export const STORAGE_QUOTAS = {
   free: 524_288_000,          // 500 MB
-  pro: 10_737_418_240,        // 10 GB
-  business_per_seat: 53_687_091_200, // 50 GB per seat
+  pro: Number(INCLUDED_STORAGE_BYTES.pro),
+  business: Number(INCLUDED_STORAGE_BYTES.business),
 } as const;
 
 export function priceIdToTier(priceId: string): "pro" | "business" | null {

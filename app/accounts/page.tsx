@@ -20,6 +20,8 @@ function PermRow({ level, description }: { level: string; description: string })
   );
 }
 
+export const metadata = { title: "Plans and pricing - Engentic" };
+
 export default function AccountsPage() {
   return (
     <>
@@ -73,15 +75,16 @@ export default function AccountsPage() {
           <Section title="Business accounts">
             <p>
               A business account is an organization that sits on top of individual user
-              accounts. A company purchases a number of seats and an organization admin
+              accounts. A company starts a business account and an organization admin
               invites users to join by email. Each invited user logs in with their own
               Engentic account — their personal account and personal files remain entirely
               separate from the organization.
             </p>
             <p>
-              Storage is pooled across the organization. The total quota is determined by the
-              number of seats purchased. Billing is consolidated to one account — the
-              organization owner pays a single invoice covering all seats.
+              The organization owner pays for each person added to the team, for as long as
+              they are on it, on a single invoice. Remove someone and the bill goes down.
+              Storage is pooled across the whole organization: it includes 20 GB, whatever the
+              number of members, and anything above that is added to the next invoice.
             </p>
             <p>
               Organization members can switch between their personal workspace and the

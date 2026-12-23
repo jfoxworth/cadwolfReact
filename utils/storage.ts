@@ -8,6 +8,18 @@ interface QuotaResult {
 }
 
 async function resolveTracking(userId: number): Promise<QuotaResult & { storageUsed: bigint; storageQuota: bigint }> {
+  // Anyone on a Business team (the owner or an invited member) stores into that team's pool, which
+  // belongs to the owner. A person on several teams uses the one they own, otherwise the oldest.
+  const teams = await db.team.findMany({
+    where: { tier: "business", OR: [{ ownerId: userId }, { members: { some: { userId } } }] },
+    select: { id: true, ownerId: true, storageUsed: true, storageQuota: true },
+    orderBy: { id: "asc" },
+  });
+  const team = teams.find((t) => t.ownerId === userId) ?? teams[0];
+  if (team) {
+    return { allowed: true, trackOn: "team", teamId: team.id, storageUsed: team.storageUsed, storageQuota: team.storageQuota };
+  }
+
   const user = await db.user.findUniqueOrThrow({
     where: { id: userId },
     select: { tier: true, storageUsed: true, storageQuota: true },
@@ -15,16 +27,6 @@ async function resolveTracking(userId: number): Promise<QuotaResult & { storageU
 
   if (user.tier === "pro") {
     return { allowed: true, trackOn: "user", storageUsed: user.storageUsed, storageQuota: user.storageQuota };
-  }
-
-  // Check if they own a business team
-  const team = await db.team.findFirst({
-    where: { ownerId: userId, tier: "business" },
-    select: { id: true, storageUsed: true, storageQuota: true },
-  });
-
-  if (team) {
-    return { allowed: true, trackOn: "team", teamId: team.id, storageUsed: team.storageUsed, storageQuota: team.storageQuota };
   }
 
   return {
@@ -36,48 +38,35 @@ async function resolveTracking(userId: number): Promise<QuotaResult & { storageU
   };
 }
 
-export async function checkStorageQuota(userId: number, bytes: number): Promise<QuotaResult> {
+export async function checkStorageQuota(userId: number): Promise<QuotaResult> {
   const result = await resolveTracking(userId);
   if (!result.allowed) return result;
 
-  const fits = result.storageUsed + BigInt(bytes) <= result.storageQuota;
-  if (!fits) {
-    return { allowed: false, reason: "Storage quota exceeded. Upgrade your plan or delete unused images.", trackOn: result.trackOn, teamId: result.teamId };
-  }
-
+  // Going over the included storage is not blocked: the extra is billed on the next invoice.
   return { allowed: true, trackOn: result.trackOn, teamId: result.teamId };
 }
 
-export async function incrementStorageUsed(userId: number, bytes: number): Promise<void> {
-  const result = await resolveTracking(userId);
-  if (result.trackOn === "team" && result.teamId) {
-    await db.team.update({
-      where: { id: result.teamId },
-      data: { storageUsed: { increment: BigInt(bytes) } },
-    });
+/** Adds to a pool's storage total. `teamId` is the pool returned by checkStorageQuota (the team's pool),
+ *  or null/undefined for the user's own. */
+export async function incrementStorageUsed(userId: number, bytes: number, teamId?: number | null): Promise<void> {
+  if (teamId) {
+    await db.team.update({ where: { id: teamId }, data: { storageUsed: { increment: BigInt(bytes) } } });
   } else {
-    await db.user.update({
-      where: { id: userId },
-      data: { storageUsed: { increment: BigInt(bytes) } },
-    });
+    await db.user.update({ where: { id: userId }, data: { storageUsed: { increment: BigInt(bytes) } } });
   }
 }
 
-export async function decrementStorageUsed(userId: number, bytes: number): Promise<void> {
-  const result = await resolveTracking(userId);
-  if (result.trackOn === "team" && result.teamId) {
-    const team = await db.team.findUnique({ where: { id: result.teamId }, select: { storageUsed: true } });
-    const newVal = (team?.storageUsed ?? 0n) - BigInt(bytes);
-    await db.team.update({
-      where: { id: result.teamId },
-      data: { storageUsed: newVal < 0n ? 0n : newVal },
-    });
+/** Takes from the pool the bytes were added to: the team's if `teamId` is given (it is saved on the
+ *  file when it is uploaded), otherwise the user's own. Never goes below zero. */
+export async function decrementStorageUsed(userId: number, bytes: number, teamId?: number | null): Promise<void> {
+  if (teamId) {
+    const team = await db.team.findUnique({ where: { id: teamId }, select: { storageUsed: true } });
+    if (!team) return;
+    const newVal = team.storageUsed - BigInt(bytes);
+    await db.team.update({ where: { id: teamId }, data: { storageUsed: newVal < 0n ? 0n : newVal } });
   } else {
     const user = await db.user.findUnique({ where: { id: userId }, select: { storageUsed: true } });
     const newVal = (user?.storageUsed ?? 0n) - BigInt(bytes);
-    await db.user.update({
-      where: { id: userId },
-      data: { storageUsed: newVal < 0n ? 0n : newVal },
-    });
+    await db.user.update({ where: { id: userId }, data: { storageUsed: newVal < 0n ? 0n : newVal } });
   }
 }
