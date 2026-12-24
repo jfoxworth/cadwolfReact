@@ -36,6 +36,10 @@ import DocumentDependentFilesModal from "./DocumentDependentFilesModal";
 import DocumentImportedFunctionsModal from "./DocumentImportedFunctionsModal";
 import DocumentCadModal from "./DocumentCadModal";
 import VersionHistoryPanel from "./VersionHistoryPanel";
+import { CommentsProvider, useComments } from "./comments/CommentsContext";
+import CommentsPanel from "./comments/CommentsPanel";
+import BlockCommentButton from "./comments/BlockCommentButton";
+import type { CommentDto } from "@/utils/documentComments";
 import type { Editor } from "@tiptap/react";
 import TextBlock from "./blocks/text";
 import HeaderBlock from "./blocks/header";
@@ -486,6 +490,7 @@ function renderBlock({
         <span className="absolute -top-2 left-3 z-10 rounded bg-indigo-600 px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide text-white select-none">Requirement</span>
       )}
       {inner}
+      {block.type !== "LINE_BREAK" && <BlockCommentButton blockId={block.id} />}
       {canEdit && block.type !== "LINE_BREAK" && (
         <div className="absolute top-1 right-1 z-10">
           <span className="text-xs text-gray-400 mr-1 select-none">{block.order}</span>
@@ -600,6 +605,8 @@ interface DocumentWrapperProps {
   lockInfo?: LockInfo;
   canUpload?: boolean;
   versionInfo?: VersionInfo;
+  /** Present only when the user may comment. */
+  comments?: { initial: CommentDto[]; userId: number };
 }
 
 export interface VersionInfo {
@@ -609,12 +616,13 @@ export interface VersionInfo {
   currentSlug: string;
 }
 
-export default function DocumentWrapper({
+function DocumentWrapperInner({
   data,
   canEdit,
   lockInfo: initialLockInfo,
   canUpload = false,
   versionInfo = { thisVersion: 1, currentVersion: 1, isLocked: false, currentSlug: "" },
+  comments,
 }: DocumentWrapperProps) {
   const { document } = data;
 
@@ -2347,6 +2355,7 @@ export default function DocumentWrapper({
                 >
                   Version {versionInfo.thisVersion} {versionInfo.isLocked ? "(locked)" : "(current)"}
                 </span>
+                <CommentsHeaderButton blockIds={new Set(virtualBlocks.map((b) => Number(b.id)).filter(Number.isInteger))} />
               </div>
               {/* Checkout / lock controls */}
               <div className="flex items-center gap-2 mt-1 shrink-0">
@@ -2501,5 +2510,41 @@ export default function DocumentWrapper({
         })}
       </div>
     </div>
+  );
+}
+
+/** The wrapper, with comment state around it for people who may comment. */
+export default function DocumentWrapper(props: DocumentWrapperProps) {
+  const inner = <DocumentWrapperInner {...props} />;
+  if (!props.comments) return inner;
+  return (
+    <CommentsProvider
+      fileId={Number(props.data.document.id)}
+      initial={props.comments.initial}
+      canEdit={props.canEdit}
+      userId={props.comments.userId}
+    >
+      {inner}
+    </CommentsProvider>
+  );
+}
+
+/** Header button that opens the list of comments on the whole document and on deleted blocks. Only editors
+ *  see the number of open comments. */
+function CommentsHeaderButton({ blockIds }: { blockIds: Set<number> }) {
+  const { enabled, canEdit, comments } = useComments();
+  const [open, setOpen] = useState(false);
+  if (!enabled) return null;
+  const openCount = comments.filter((c) => c.parentId === null && !c.resolved).length;
+  return (
+    <>
+      <button
+        onClick={() => setOpen(true)}
+        className="ml-2 mt-1 inline-block rounded border border-gray-300 px-2 py-0.5 text-xs text-gray-600 hover:bg-gray-50"
+      >
+        Comments{canEdit ? ` (${openCount})` : ""}
+      </button>
+      {open && <CommentsPanel onClose={() => setOpen(false)} blockIds={blockIds} />}
+    </>
   );
 }

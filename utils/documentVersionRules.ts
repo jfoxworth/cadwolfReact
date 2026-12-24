@@ -8,7 +8,7 @@ export const VERSION_FILE_TYPE = "DocumentVersion";
 // document is in neither, so a table added later cannot be forgotten.
 
 /** Tables copied into a version, by database table name (the document's own row, `files`, is also copied). */
-export const COPIED_TABLES = ["components", "bibliographies", "file_imports", "dataset_imports", "connects"] as const;
+export const COPIED_TABLES = ["components", "bibliographies", "file_imports", "dataset_imports", "connects", "document_comments"] as const;
 
 /** Tables that point at a document and are deliberately not copied, and why. */
 export const NOT_COPIED_TABLES: Record<string, string> = {
@@ -36,4 +36,11 @@ export function itemDataForVersion(itemData: string | null): string {
 export function markCurrent<T extends { versionNumber: number }>(rows: T[]): (T & { isCurrent: boolean })[] {
   const sorted = [...rows].sort((a, b) => b.versionNumber - a.versionNumber);
   return sorted.map((r, i) => ({ ...r, isCurrent: i === 0 }));
+}
+
+/** The block ids a copied comment should point at: the copy's block for each original block. A comment on a
+ *  block that no longer exists keeps its old id, so it still shows up with the comments on deleted blocks. */
+export function remapComponentId(componentId: number | null, idMap: Map<number, number>): number | null {
+  if (componentId === null) return null;
+  return idMap.get(componentId) ?? componentId;
 }

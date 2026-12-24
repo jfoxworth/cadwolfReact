@@ -34,6 +34,7 @@ model File {
   datasetImports  DatasetImport[]
   versions        FileVersion[]
   documentVersion DocumentVersion?
+  comments        DocumentComment[]
   partTreeEmbedding PartTreeEmbedding?
 
   @@map("files")
@@ -71,6 +72,29 @@ model DocumentVersion {
   @@map("document_versions")
 }
 
+
+// A comment on a document, usually on one block. Each version of a document keeps its own comments:
+// making the next version copies them to the stored version (see utils/documentVersions.ts).
+// componentId is the block's components row (null = a comment on the whole document); parentId is the
+// comment this one replies to (one level deep). Thread resolution is stored on the top comment.
+model DocumentComment {
+  id          Int       @id @default(autoincrement())
+  fileId      Int       @map("file_id")
+  componentId Int?      @map("component_id")
+  parentId    Int?      @map("parent_id")
+  authorId    Int       @map("author_id")
+  body        String
+  createdAt   DateTime  @default(now()) @map("created_at")
+  editedAt    DateTime? @map("edited_at")
+  resolvedAt  DateTime? @map("resolved_at")
+  resolvedBy  Int?      @map("resolved_by")
+  deletedAt   DateTime? @map("deleted_at")
+  file        File      @relation(fields: [fileId], references: [id])
+
+  @@index([fileId, deletedAt])
+  @@index([componentId])
+  @@map("document_comments")
+}
 
 model Component {
   id              Int       @id @default(autoincrement())

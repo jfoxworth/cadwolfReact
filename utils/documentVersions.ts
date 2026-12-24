@@ -1,7 +1,7 @@
 import { nanoid } from "nanoid";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/utils/db";
-import { VERSION_FILE_TYPE, itemDataForVersion, markCurrent } from "@/utils/documentVersionRules";
+import { VERSION_FILE_TYPE, itemDataForVersion, markCurrent, remapComponentId } from "@/utils/documentVersionRules";
 
 // Versions of a document.
 //
@@ -81,17 +81,18 @@ export async function getSeries(fileId: number): Promise<{
 // ── Copying a document ─────────────────────────────────────────────────────────
 
 /** Copies everything that belongs to a document (its blocks, bibliography, imports from other documents,
- *  dataset inputs and CAD connections) from one file to another. The two files must already exist. */
+ *  dataset inputs, CAD connections and comments) from one file to another. The two files must already exist. */
 export async function copyDocumentContents(tx: Prisma.TransactionClient, fromFileId: number, toFileId: number): Promise<void> {
   // Blocks. Only the ones the page shows (not deleted, in the editing state), with new item ids.
   const components = await tx.component.findMany({
     where: { fileId: fromFileId, inEdit: 1, deletedAt: null },
     orderBy: { order: "asc" },
   });
+  const newItemIds = components.map(() => crypto.randomUUID());
   if (components.length > 0) {
     await tx.component.createMany({
-      data: components.map((c) => ({
-        itemid: crypto.randomUUID(),
+      data: components.map((c, i) => ({
+        itemid: newItemIds[i],
         name: c.name,
         fileId: toFileId,
         componentTypeId: c.componentTypeId,
@@ -105,6 +106,17 @@ export async function copyDocumentContents(tx: Prisma.TransactionClient, fromFil
         createdAt: new Date(),
         updatedAt: new Date(),
       })),
+    });
+  }
+
+  // Which new block stands for which original block, so comments can follow their blocks.
+  const idMap = new Map<number, number>();
+  if (components.length > 0) {
+    const created = await tx.component.findMany({ where: { fileId: toFileId, itemid: { in: newItemIds } }, select: { id: true, itemid: true } });
+    const byItemId = new Map(created.map((c) => [c.itemid, c.id]));
+    components.forEach((c, i) => {
+      const newId = byItemId.get(newItemIds[i]);
+      if (newId !== undefined) idMap.set(c.id, newId);
     });
   }
 
@@ -137,6 +149,30 @@ export async function copyDocumentContents(tx: Prisma.TransactionClient, fromFil
         cachedValues: d.cachedValues, datapointCount: d.datapointCount, matrixSize: d.matrixSize,
         needsUpdate: false, order: d.order,
       })),
+    });
+  }
+
+  // Comments, with each one pointing at the copy of its block. Top-level comments first so replies can
+  // point at the new copy of the comment they answer.
+  const comments = await tx.documentComment.findMany({ where: { fileId: fromFileId, deletedAt: null }, orderBy: { id: "asc" } });
+  const commentMap = new Map<number, number>();
+  for (const c of comments.filter((x) => x.parentId === null)) {
+    const made = await tx.documentComment.create({
+      data: {
+        fileId: toFileId, componentId: remapComponentId(c.componentId, idMap), parentId: null, authorId: c.authorId,
+        body: c.body, createdAt: c.createdAt, editedAt: c.editedAt, resolvedAt: c.resolvedAt, resolvedBy: c.resolvedBy,
+      },
+    });
+    commentMap.set(c.id, made.id);
+  }
+  for (const c of comments.filter((x) => x.parentId !== null)) {
+    const parent = commentMap.get(c.parentId!);
+    if (parent === undefined) continue; // its parent was deleted
+    await tx.documentComment.create({
+      data: {
+        fileId: toFileId, componentId: remapComponentId(c.componentId, idMap), parentId: parent, authorId: c.authorId,
+        body: c.body, createdAt: c.createdAt, editedAt: c.editedAt,
+      },
     });
   }
 

@@ -35,6 +35,7 @@ export async function GET(
 
   return NextResponse.json({
     viewPerm: (itemData.viewPerm as string) ?? "inherit",
+    commentPerm: (itemData.commentPerm as string) ?? "inherit",
     editPerm: (itemData.editPerm as string) ?? "inherit",
     adminPerm: (itemData.adminPerm as string) ?? "inherit",
     grants: grants.map((g) => ({
@@ -63,6 +64,7 @@ export async function PUT(
 
   const body = await req.json() as {
     viewPerm?: string;
+    commentPerm?: string;
     editPerm?: string;
     adminPerm?: string;
     grants?: { subjectId: number; subjectType: string; level: string }[];
@@ -76,6 +78,7 @@ export async function PUT(
   try { itemData = JSON.parse(file?.itemData ?? "{}"); } catch { /* ignore */ }
 
   if (body.viewPerm !== undefined) itemData.viewPerm = body.viewPerm;
+  if (body.commentPerm !== undefined) itemData.commentPerm = body.commentPerm;
   if (body.editPerm !== undefined) itemData.editPerm = body.editPerm;
   if (body.adminPerm !== undefined) itemData.adminPerm = body.adminPerm;
 

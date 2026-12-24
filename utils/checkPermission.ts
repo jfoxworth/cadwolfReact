@@ -1,10 +1,10 @@
 import { db } from "@/utils/db";
 
-export type PermLevel = "view" | "edit" | "admin";
+export type PermLevel = "view" | "comment" | "edit" | "admin";
 export type PermMode = "everyone" | "inherit" | "list";
 
 // Level hierarchy — having a higher level implies lower levels
-const LEVEL_RANK: Record<PermLevel, number> = { view: 1, edit: 2, admin: 3 };
+const LEVEL_RANK: Record<PermLevel, number> = { view: 1, comment: 2, edit: 3, admin: 4 };
 
 /**
  * Returns true if userId has at least `level` access to the file with fileId.
@@ -17,6 +17,16 @@ export async function checkPermission(
   level: PermLevel,
 ): Promise<boolean> {
   return _check(fileId, userId, level, new Set());
+}
+
+/**
+ * Whether userId may add comments to the file: the "comment" level, or edit (which includes it). Checked in
+ * two steps because the comment setting of a file can differ from its edit setting, and "inherit" on one
+ * does not reach the other's grants.
+ */
+export async function canComment(fileId: number, userId: number): Promise<boolean> {
+  if (!userId) return false;
+  return (await checkPermission(fileId, userId, "comment")) || (await checkPermission(fileId, userId, "edit"));
 }
 
 async function _check(
@@ -36,7 +46,8 @@ async function _check(
 
   // A stored version of a document is locked: it can be viewed (by the same people who can view the live
   // document, which it is a child of) and nothing else, whoever owns it. See utils/documentVersions.ts.
-  if (file.fileTypeId === "DocumentVersion" && level !== "view") return false;
+  // Commenting is allowed on a version: it does not change the document.
+  if (file.fileTypeId === "DocumentVersion" && (level === "edit" || level === "admin")) return false;
 
   // Owner always has full access
   if (file.userId === userId) return true;
@@ -44,7 +55,8 @@ async function _check(
   let itemData: Record<string, unknown> = {};
   try { itemData = JSON.parse(file.itemData ?? "{}"); } catch { /* ignore */ }
 
-  const modeKey = level === "view" ? "viewPerm" : level === "edit" ? "editPerm" : "adminPerm";
+  const modeKey =
+    level === "view" ? "viewPerm" : level === "comment" ? "commentPerm" : level === "edit" ? "editPerm" : "adminPerm";
   const mode = (itemData[modeKey] as PermMode | undefined) ?? "inherit";
 
   if (mode === "everyone" && level === "view") return true;

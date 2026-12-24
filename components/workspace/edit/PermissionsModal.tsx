@@ -13,6 +13,7 @@ interface Grant {
 
 interface PermData {
   viewPerm: string;
+  commentPerm: string;
   editPerm: string;
   adminPerm: string;
   grants: Grant[];
@@ -40,7 +41,7 @@ const RESTRICTED_OPTIONS = [
   { value: "inherit", label: "Same as parent" },
 ];
 
-const LEVEL_LABELS: Record<string, string> = { view: "View", edit: "Edit", admin: "Admin" };
+const LEVEL_LABELS: Record<string, string> = { view: "View", comment: "Comment", edit: "Edit", admin: "Admin" };
 
 export default function PermissionsModal({ itemId, itemName, onClose }: Props) {
   const [perms, setPerms] = useState<PermData | null>(null);
@@ -70,7 +71,7 @@ export default function PermissionsModal({ itemId, itemName, onClose }: Props) {
     });
   }, [itemId]);
 
-  async function updateMode(key: "viewPerm" | "editPerm" | "adminPerm", value: string) {
+  async function updateMode(key: "viewPerm" | "commentPerm" | "editPerm" | "adminPerm", value: string) {
     if (!perms) return;
     setPerms({ ...perms, [key]: value });
     await fetch(`/api/file/${itemId}/permissions`, {
@@ -180,6 +181,26 @@ export default function PermissionsModal({ itemId, itemName, onClose }: Props) {
                 </div>
               </div>
 
+              {/* Comment access — no "everyone" option. People who can edit can always comment. */}
+              <div>
+                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Who can comment?</p>
+                <div className="flex flex-col gap-1.5">
+                  {RESTRICTED_OPTIONS.map((opt) => (
+                    <label key={opt.value} className="flex items-center gap-2.5 cursor-pointer group">
+                      <input
+                        type="radio"
+                        name="commentPerm"
+                        value={opt.value}
+                        checked={perms.commentPerm === opt.value}
+                        onChange={() => updateMode("commentPerm", opt.value)}
+                        className="accent-blue-600"
+                      />
+                      <span className="text-sm text-gray-700 group-hover:text-gray-900">{opt.label}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
               {/* Edit access — no "everyone" option */}
               <div>
                 <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Who can edit?</p>
@@ -227,6 +248,7 @@ export default function PermissionsModal({ itemId, itemName, onClose }: Props) {
                             className="text-xs border border-gray-200 rounded px-1.5 py-1 focus:outline-none focus:ring-1 focus:ring-blue-500"
                           >
                             <option value="view">View</option>
+                            <option value="comment">Comment</option>
                             <option value="edit">Edit</option>
                             <option value="admin">Admin</option>
                           </select>

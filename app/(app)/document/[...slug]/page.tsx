@@ -7,7 +7,8 @@ import { db } from "@/utils/db";
 import { itemPageTitle } from "@/utils/pageTitle";
 import { fileToItem, componentToBlock } from "@/utils/transformers";
 import DocumentWrapper from "@/components/document/documentWrapper";
-import { checkPermission } from "@/utils/checkPermission";
+import { checkPermission, canComment } from "@/utils/checkPermission";
+import { listComments } from "@/utils/documentComments";
 
 export async function generateMetadata({
   params,
@@ -245,6 +246,10 @@ export default async function DocumentPage({
     currentSlug: series?.currentSlug ?? file.slug,
   };
 
+  // Comments are loaded only for people who may comment (or edit); everyone else gets no comment controls.
+  const mayComment = userId ? await canComment(resolved.id, userId) : false;
+  const comments = mayComment ? await listComments(resolved.id) : [];
+
   const canUpload = currentUser?.tier === "pro" || currentUser?.tier === "business";
-  return <DocumentWrapper data={data} canEdit={canEdit} lockInfo={lockInfo} canUpload={canUpload} versionInfo={versionInfo} />;
+  return <DocumentWrapper data={data} canEdit={canEdit} lockInfo={lockInfo} canUpload={canUpload} versionInfo={versionInfo} comments={mayComment ? { initial: comments, userId } : undefined} />;
 }
