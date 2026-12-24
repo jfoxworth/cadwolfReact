@@ -7,21 +7,21 @@ import {
 const items = [
   {
     Icon: FileText,
-    link: "https://www.engentic.com/workspace/documentation",
+    link: "https://www.engentic.tech/workspace/documentation",
     title: "Documentation",
     description:
       "Our documentation workspace provides a users guide that walks users through all facets of ENGENTIC.",
   },
   {
     Icon: BookOpen,
-    link: "https://www.engentic.com/workspace/homework",
+    link: "https://www.engentic.tech/workspace/homework",
     title: "Homework",
     description:
       "The homework workspace provides hundreds of examples in subjects such as physics, statics, dynamics, and mechanics of materials.",
   },
   {
     Icon: Star,
-    link: "https://www.engentic.com/workspace/examples",
+    link: "https://www.engentic.tech/workspace/examples",
     title: "Examples",
     description:
       "The examples workspace provides a few examples designed to get the user started working with ENGENTIC and using part trees.",

@@ -187,7 +187,7 @@ export default function RegisterPage() {
             )}
             <p className="text-xs text-gray-400 mt-1">
               Your workspace will be at{" "}
-              <span className="font-medium text-gray-600">engentic.com/workspace/{username || "yourname"}</span>
+              <span className="font-medium text-gray-600">engentic.tech/workspace/{username || "yourname"}</span>
             </p>
           </div>
 
