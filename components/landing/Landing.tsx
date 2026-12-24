@@ -1,5 +1,6 @@
 import Nav from "./Nav";
 import Hero from "./Hero";
+import VibeEngineeringDemo from "./VibeEngineeringDemo";
 import WhatIsEngentic from "./WhatIsEngentic";
 import DocumentTour from "./DocumentTour";
 import WorkspaceTour from "./WorkspaceTour";
@@ -17,6 +18,7 @@ export default function Landing() {
     <div className="flex flex-col min-h-screen font-sans bg-white">
       <Nav />
       <Hero />
+      <VibeEngineeringDemo />
       <WhatIsEngentic />
       <DocumentTour />
       <Community />
