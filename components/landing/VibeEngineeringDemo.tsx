@@ -172,7 +172,10 @@ export default function VibeEngineeringDemo() {
     const pane = docPane.current;
     const el = blockEls.current[shown - 1];
     if (!playing || !pane || !el) return;
-    pane.scrollTo({ top: Math.max(0, el.offsetTop - pane.clientHeight + el.offsetHeight + 24), behavior: "smooth" });
+    // Position of the block's bottom edge inside the scrolled content. Measured against the pane itself,
+    // because offsetTop is measured from the nearest positioned ancestor, which is not the pane.
+    const bottom = el.getBoundingClientRect().bottom - pane.getBoundingClientRect().top + pane.scrollTop;
+    pane.scrollTo({ top: Math.max(0, bottom + 24 - pane.clientHeight), behavior: "smooth" });
   }, [shown, playing]);
 
   const sent = t >= SEND_AT;
