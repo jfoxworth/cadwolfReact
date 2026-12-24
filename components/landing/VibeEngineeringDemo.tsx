@@ -1,62 +1,69 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Check, Pause, Play, RotateCcw, SkipForward } from "lucide-react";
+import { Bot, Pause, Play, RotateCcw, Send, SkipForward, Trash2, X } from "lucide-react";
+import KatexSpan from "@/components/ui/KatexSpan";
+import { rawToLatex } from "@/utils/rawToLatex";
 
-// A self-playing demo: a prompt is typed, the assistant restates the problem, the solver fills the document
-// with solved equations, and the text around them is written. The example is the timber beam from
-// BuildTour.tsx, so the numbers match the rest of the page.
+// A self-playing demo built to look like the real app: a document page on the left (headers, serif text and
+// centered, typeset equations with their solved values) and the April chat panel in Build mode on the right.
+// The example is the timber beam from BuildTour.tsx, so the numbers match the rest of the page.
 //
 // Everything on screen is worked out from one clock, `t` in milliseconds. The server renders it at the end
 // (t = TOTAL), so visitors without JavaScript, and people who ask for reduced motion, see the finished result.
 // In a browser that allows motion it goes back to the start and plays when the demo scrolls into view.
 
 const PROMPT =
-  "Size a timber beam: 200 mm wide, simply supported over 6 m. It carries 12 kN/m over the whole span and a 20 kN point load 2 m from the left support. Keep bending stress under 12 MPa and shear under 1 MPa. Pick the depth in 25 mm steps.";
+  "Size a timber beam: 200 mm wide, simply supported over 6 m. It carries 12 kN/m over the whole span and a 20 kN point load 2 m from the left support. Keep bending stress under 12 MPa and shear stress under 1 MPa. Pick the depth in 25 mm steps.";
 
 const UNDERSTOOD =
   "Design the depth of a 200 mm wide timber beam, simply supported over 6 m. Find the support reactions, the maximum bending moment and the smallest depth that passes bending, rounded up to a 25 mm step. Then check bending and shear.";
 
-// The document, in the order it is written: headers, text and equations mixed, as in a real document.
-type Block =
-  | { kind: "h1" | "h2"; text: string }
-  | { kind: "text"; text: string }
-  | { kind: "formula"; expr: ReactNode }
-  | { kind: "eq"; label: string; expr: ReactNode; result: string; check?: boolean };
+// The same red as Build mode in the chat panel.
+const BUILD = { active: "#dc2626", border: "#fca5a5", text: "#7f1d1d" };
 
+// An equation as the document shows it: the formula, then the solved value, typeset in one line.
+const eq = (raw: string, value: string) => `${rawToLatex(raw)} = ${value}`;
+
+type Block =
+  | { kind: "h2" | "h3"; text: string }
+  | { kind: "text"; text: string }
+  | { kind: "eq"; tex: string };
+
+// In the order they are written: headers, text and equations mixed, as in a real document.
 const BLOCKS: Block[] = [
-  { kind: "h1", text: "Timber beam design" },
   {
     kind: "text",
     text: "A rectangular timber beam, 200 mm wide, spans 6 m between simple supports. It carries 12 kN/m over the whole span and a 20 kN point load 2 m from the left support. Bending stress must stay under 12 MPa and shear stress under 1 MPa.",
   },
   { kind: "h2", text: "Support reactions" },
   { kind: "text", text: "Taking moments about support A gives the reaction at B. The reaction at A follows from the total load." },
-  { kind: "eq", label: "Reaction at B", expr: <>R<sub>B</sub> = (w·L·L/2 + P·a) / L</>, result: "42.67 kN" },
-  { kind: "eq", label: "Reaction at A", expr: <>R<sub>A</sub> = w·L + P − R<sub>B</sub></>, result: "49.33 kN" },
+  { kind: "eq", tex: eq("R_B = (w*L*L/2 + P*a)/L", "42.67\\ \\mathrm{kN}") },
+  { kind: "eq", tex: eq("R_A = w*L + P - R_B", "49.33\\ \\mathrm{kN}") },
   { kind: "h2", text: "Maximum bending moment" },
   { kind: "text", text: "The moment is largest where the shear force passes through zero." },
-  { kind: "eq", label: "Where the shear is zero", expr: <>x = a + (R<sub>A</sub> − w·a − P) / w</>, result: "2.444 m" },
-  { kind: "eq", label: "Maximum moment", expr: <>M<sub>max</sub> = R<sub>A</sub>·x − w·x²/2 − P·(x − a)</>, result: "75.85 kN·m" },
+  { kind: "eq", tex: eq("x = a + (R_A - w*a - P)/w", "2.444\\ \\mathrm{m}") },
+  { kind: "eq", tex: eq("M_max = R_A*x - w*x^2/2 - P*(x-a)", "75.85\\ \\mathrm{kN \\cdot m}") },
   { kind: "h2", text: "Depth of the beam" },
   { kind: "text", text: "Dividing the moment by the allowable stress gives the section modulus the beam needs, and from it the smallest depth, rounded up to a 25 mm step." },
-  { kind: "formula", expr: <>σ = M / S</> },
-  { kind: "eq", label: "Section modulus needed", expr: <>S<sub>req</sub> = M<sub>max</sub> / σ<sub>allow</sub></>, result: "6.32 × 10⁶ mm³" },
-  { kind: "eq", label: "Smallest depth", expr: <>h<sub>min</sub> = √(6·S<sub>req</sub> / b)</>, result: "435.5 mm" },
-  { kind: "eq", label: "Depth chosen", expr: <>h = h<sub>min</sub> rounded up to 25 mm</>, result: "450 mm" },
+  { kind: "eq", tex: "\\sigma = \\frac{M}{S}" },
+  { kind: "eq", tex: eq("S_req = M_max/sigma_allow", "6.32 \\times 10^{6}\\ \\mathrm{mm^{3}}") },
+  { kind: "eq", tex: eq("h_min = sqrt(6*S_req/b)", "435.5\\ \\mathrm{mm}") },
+  { kind: "eq", tex: "h = \\left\\lceil \\frac{h_{min}}{25\\ \\mathrm{mm}} \\right\\rceil \\cdot 25\\ \\mathrm{mm} = 450\\ \\mathrm{mm}" },
   { kind: "h2", text: "Checks" },
-  { kind: "eq", label: "Bending check", expr: <>σ = M<sub>max</sub> / (b·h²/6) ≤ σ<sub>allow</sub></>, result: "11.24 MPa", check: true },
-  { kind: "eq", label: "Shear check", expr: <>τ = 1.5·R<sub>A</sub> / (b·h) ≤ τ<sub>allow</sub></>, result: "0.822 MPa", check: true },
+  { kind: "eq", tex: eq("sigma_b = M_max/(b*h^2/6)", "11.24\\ \\mathrm{MPa}") },
+  { kind: "eq", tex: eq("tau = 1.5*R_A/(b*h)", "0.822\\ \\mathrm{MPa}") },
   { kind: "text", text: "A 450 mm depth passes both checks: 11.24 MPa in bending against 12 MPa allowed, and 0.82 MPa in shear against 1 MPa." },
 ];
 
 // The timeline, in milliseconds.
-const TYPE_END = 3600;        // the prompt finishes typing
-const UNDERSTOOD_AT = 4200;   // the assistant restates the problem
-const DOC_START = 6000;       // the first block of the document appears
+const TYPE_END = 3600;        // the prompt finishes typing into the chat box
+const SEND_AT = 3900;         // it is sent: the box empties and the message moves up into the chat
+const UNDERSTOOD_AT = 4700;   // the assistant restates the problem
+const DOC_START = 6200;       // the first block of the document appears
 
 // How long each kind of block takes to appear after the one before it.
-const GAP: Record<Block["kind"], number> = { h1: 900, h2: 700, text: 1400, formula: 800, eq: 900 };
+const GAP: Record<Block["kind"], number> = { h2: 700, h3: 700, text: 1400, eq: 1000 };
 
 /** When each block appears. */
 const BLOCK_AT: number[] = [];
@@ -93,6 +100,25 @@ function Reveal({ t, at, className = "", children }: { t: number; at: number; cl
   return (
     <div className={`transition-all duration-500 ${on ? "opacity-100 translate-y-0" : "opacity-0 translate-y-1"} ${className}`}>
       {children}
+    </div>
+  );
+}
+
+const HEX_CLIP = "polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)";
+
+/** The assistant's small hexagon badge, as in the chat panel. */
+function HexBadge({ size, iconSize }: { size: number; iconSize: number }) {
+  return (
+    <div style={{ position: "relative", width: size, height: (size * 2) / Math.sqrt(3), flexShrink: 0 }}>
+      <div
+        style={{
+          position: "absolute", inset: 0, clipPath: HEX_CLIP,
+          background: "linear-gradient(145deg, #d1fae5 0%, #6ee7b7 100%)",
+          display: "flex", alignItems: "center", justifyContent: "center",
+        }}
+      >
+        <Bot size={iconSize} style={{ color: "#065f46", position: "relative" }} />
+      </div>
     </div>
   );
 }
@@ -149,7 +175,8 @@ export default function VibeEngineeringDemo() {
     pane.scrollTo({ top: Math.max(0, el.offsetTop - pane.clientHeight + el.offsetHeight + 24), behavior: "smooth" });
   }, [shown, playing]);
 
-  const typed = Math.min(PROMPT.length, Math.floor((Math.min(t, TYPE_END) / TYPE_END) * PROMPT.length));
+  const sent = t >= SEND_AT;
+  const typed = sent ? 0 : Math.min(PROMPT.length, Math.floor((Math.min(t, TYPE_END) / TYPE_END) * PROMPT.length));
   const done = t >= DONE_AT;
   const finished = t >= TOTAL;
 
@@ -157,7 +184,7 @@ export default function VibeEngineeringDemo() {
 
   return (
     <section id="vibe-engineering" className="py-24 bg-gray-50">
-      <div className="container mx-auto px-6 max-w-5xl">
+      <div className="container mx-auto px-6 max-w-6xl">
         <div className="mb-10">
           <h2 className="flex items-center gap-3 font-mono text-base font-semibold uppercase tracking-wider text-blue-600 before:h-[14px] before:w-[13px] before:shrink-0 before:bg-current before:content-[''] before:[clip-path:polygon(50%_0%,100%_25%,100%_75%,50%_100%,0%_75%,0%_25%)] after:h-px after:flex-1 after:bg-gradient-to-r after:from-gray-300 after:to-transparent after:content-['']">
             Vibe engineering
@@ -179,58 +206,121 @@ export default function VibeEngineeringDemo() {
           {captionAt(t)}
         </div>
 
-        {/* The app window */}
+        {/* The app: the document on the left, the assistant docked on the right, as in the real page */}
         <div ref={frame} className="overflow-hidden rounded-xl border border-gray-300 bg-white shadow-lg">
           <div className="flex items-center gap-1.5 border-b border-gray-200 bg-gray-100 px-4 py-2.5">
             <span className="h-2.5 w-2.5 rounded-full bg-red-400" />
             <span className="h-2.5 w-2.5 rounded-full bg-yellow-400" />
             <span className="h-2.5 w-2.5 rounded-full bg-green-400" />
-            <span className="ml-3 font-mono text-xs text-gray-500">Timber beam</span>
+            <span className="ml-3 font-mono text-xs text-gray-500">Engentic document - Timber Beam</span>
           </div>
 
-          <div className="grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:divide-x divide-gray-200">
-            {/* Chat */}
-            <div className="flex flex-col gap-4 bg-gray-50 p-5">
-              <div className="font-mono text-xs font-semibold uppercase tracking-wider text-blue-600">You write</div>
-              <p className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm leading-relaxed text-gray-800">
-                {PROMPT.slice(0, typed)}
-                <span className="invisible">{PROMPT.slice(typed)}</span>
-                {typed < PROMPT.length && motionOk && (
-                  <span className="ml-0.5 inline-block h-4 w-px translate-y-0.5 animate-pulse bg-gray-700 align-middle" />
-                )}
-              </p>
-              <Reveal t={t} at={UNDERSTOOD_AT}>
-                <div className="mb-2 font-mono text-xs font-semibold uppercase tracking-wider text-blue-600">What it understood</div>
-                <p className="rounded-lg border border-gray-200 bg-white p-3 text-sm leading-relaxed text-gray-700">{UNDERSTOOD}</p>
-              </Reveal>
+          <div className="grid md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            {/* Document page: a white column on a grey background */}
+            <div className="order-2 bg-gray-100 px-4 pt-5 md:order-1 md:px-8">
+              <div ref={docPane} className="h-[34rem] overflow-y-auto rounded-t-2xl bg-white px-5 pb-10 pt-6 md:h-[42rem]">
+                <div className="mb-6 border-b border-gray-200 pb-4">
+                  <h3 className="text-3xl font-semibold tracking-tight text-gray-800">Timber Beam</h3>
+                  <span className="mt-1 inline-block rounded bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600">
+                    Version 1 (current)
+                  </span>
+                </div>
+                <div className="space-y-1">
+                  {BLOCKS.map((b, i) => (
+                    <div key={i} ref={(el) => { blockEls.current[i] = el; }}>
+                      <Reveal t={t} at={BLOCK_AT[i]}>
+                        {b.kind === "h2" && <h4 className="mt-6 mb-3 text-2xl font-bold text-gray-900">{b.text}</h4>}
+                        {b.kind === "h3" && <h5 className="mt-5 mb-2 text-xl font-semibold text-gray-800">{b.text}</h5>}
+                        {b.kind === "text" && (
+                          <div className="rounded-md p-3">
+                            <p className="prose prose-gray max-w-none font-[family-name:var(--font-source-serif)]">{b.text}</p>
+                          </div>
+                        )}
+                        {b.kind === "eq" && (
+                          <div className="flex flex-col items-center rounded px-2 py-2">
+                            <KatexSpan tex={b.tex} />
+                          </div>
+                        )}
+                      </Reveal>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
 
-            {/* Document: scrolls along as it is written, like a page being filled in */}
-            <div ref={docPane} className="relative h-[34rem] overflow-y-auto p-5 md:h-[40rem]">
-              <div className="mb-3 font-mono text-xs font-semibold uppercase tracking-wider text-blue-600">Your document</div>
-              <div className="space-y-3">
-                {BLOCKS.map((b, i) => (
-                  <div key={i} ref={(el) => { blockEls.current[i] = el; }}>
-                    <Reveal t={t} at={BLOCK_AT[i]}>
-                      {b.kind === "h1" && <h3 className="font-serif text-2xl font-bold text-gray-900">{b.text}</h3>}
-                      {b.kind === "h2" && <h4 className="pt-2 font-serif text-lg font-bold text-gray-900">{b.text}</h4>}
-                      {b.kind === "text" && <p className="font-serif text-[15px] leading-relaxed text-gray-800">{b.text}</p>}
-                      {b.kind === "formula" && <p className="py-1 text-center font-serif text-lg italic text-gray-900">{b.expr}</p>}
-                      {b.kind === "eq" && (
-                        <div className="rounded-md border-l-4 border-blue-500 bg-blue-50/50 px-3 py-2">
-                          <div className="mb-0.5 text-xs text-gray-400">{b.label}</div>
-                          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-                            <span className="font-serif text-[15px] text-gray-900">{b.expr}</span>
-                            <span className="flex items-center gap-1.5 font-mono text-sm font-semibold text-blue-600">
-                              {b.result}
-                              {b.check && <Check className="h-4 w-4 text-green-600" aria-label="passes" />}
-                            </span>
+            {/* April, in Build mode */}
+            <div className="order-1 flex h-[30rem] flex-col border-gray-200 bg-white md:order-2 md:h-auto md:border-l">
+              <div className="flex shrink-0 items-center justify-between border-b border-gray-200 px-4 py-2">
+                <span
+                  className="rounded-md border bg-white px-2.5 py-1.5 text-sm font-medium"
+                  style={{ borderColor: BUILD.border, color: BUILD.text }}
+                >
+                  Build mode
+                </span>
+                <div className="flex items-center gap-1 text-gray-400">
+                  <Trash2 size={15} />
+                  <X size={15} />
+                </div>
+              </div>
+
+              {/* Conversation */}
+              <div className="flex-1 overflow-y-auto px-5 py-5">
+                <div className="flex flex-col gap-6">
+                  {sent && (
+                    <div className="max-w-[90%] self-end border-r-2 border-emerald-400 pr-3 text-right">
+                      <p className="text-sm text-gray-900">{PROMPT}</p>
+                    </div>
+                  )}
+                  {t >= UNDERSTOOD_AT && (
+                    <div className="flex gap-3">
+                      <HexBadge size={22} iconSize={11} />
+                      <div className="min-w-0 flex-1 pt-0.5 text-sm text-gray-800">
+                        <details open className="mb-3 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-700">
+                          <summary className="cursor-pointer font-semibold text-gray-800">What I understood</summary>
+                          <div className="mt-2 font-semibold text-gray-800">Problem statement</div>
+                          <p className="mt-1">{UNDERSTOOD}</p>
+                        </details>
+                        {shown > 0 && (
+                          <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs">
+                            <p className="font-semibold text-emerald-800">
+                              Added {shown} block{shown === 1 ? "" : "s"}
+                            </p>
+                            <span className="shrink-0 rounded border border-gray-300 px-2 py-0.5 text-gray-600">Undo all</span>
                           </div>
-                        </div>
-                      )}
-                    </Reveal>
-                  </div>
-                ))}
+                        )}
+                        {done && (
+                          <p className="mt-3">
+                            I added the beam design to your document: the reactions, the maximum moment, the depth
+                            and both checks. A 450 mm depth passes bending and shear.
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Input */}
+              <div className="flex shrink-0 items-end gap-2 border-t border-gray-200 px-4 py-4">
+                <div
+                  className="h-32 flex-1 overflow-hidden rounded-lg px-3 py-2.5 text-sm text-gray-900"
+                  style={{ border: `1.5px solid ${BUILD.border}` }}
+                >
+                  {typed === 0 ? (
+                    <span className="text-gray-400">{finished || sent ? "Ask a question or describe a structure..." : ""}</span>
+                  ) : (
+                    <>
+                      {PROMPT.slice(0, typed)}
+                      <span className="ml-0.5 inline-block h-4 w-px translate-y-0.5 animate-pulse bg-gray-700 align-middle" />
+                    </>
+                  )}
+                </div>
+                <div
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-white"
+                  style={{ background: BUILD.active, opacity: typed === 0 ? 0.4 : 1 }}
+                >
+                  <Send size={16} />
+                </div>
               </div>
             </div>
           </div>
