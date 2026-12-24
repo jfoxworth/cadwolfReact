@@ -120,7 +120,7 @@ const MODE_COLORS: Record<ChatMode, ModeColor> = {
 // (targetBlockId present/absent) — every tool added since is a one-shot action, so this set
 // is what gates showing that "· edit"/"· add" suffix at the render site below.
 const BLOCK_TOOLS = new Set<BlockProposal["tool"]>([
-  "equation_block", "symbolic_equation_block", "text_block", "header_block", "if_else_block",
+  "equation_block", "symbolic_equation_block", "text_block", "header_block", "if_else_block", "plot_block", "solve_block",
 ]);
 
 const MODE_LABELS: Record<ChatMode, string> = {
@@ -135,6 +135,8 @@ const PROPOSAL_LABELS: Record<BlockProposal["tool"], string> = {
   text_block: "Text",
   header_block: "Header",
   if_else_block: "If/Else",
+  plot_block: "Plot",
+  solve_block: "Solve",
   create_file: "New file",
   rename_file: "Rename",
   move_file: "Move",
@@ -155,6 +157,15 @@ function proposalPreview(p: BlockProposal): string {
         return `${cond}: ${(br.equations ?? []).join(", ") || "(no equations)"}`;
       })
       .join(" / ");
+  }
+  if (p.tool === "plot_block") {
+    const input = p.input as { plotType?: string; title?: string; series?: { x?: string; y?: string }[]; valuesVar?: string };
+    const what = input.series?.length ? input.series.map((x) => `${x.y} vs ${x.x}`).join(", ") : input.valuesVar ?? "";
+    return [input.plotType, input.title && `"${input.title}"`, what].filter(Boolean).join(" · ");
+  }
+  if (p.tool === "solve_block") {
+    const input = p.input as { equations?: string[]; unknowns?: { name?: string; guess?: string }[] };
+    return `${(input.equations ?? []).join("; ")} — find ${(input.unknowns ?? []).map((u) => u.name).join(", ")}`;
   }
   if (p.tool === "create_file") {
     const input = p.input as { fileTypeId?: string; name?: string };

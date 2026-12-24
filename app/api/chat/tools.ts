@@ -136,6 +136,78 @@ export const CHAT_TOOLS: Anthropic.Tool[] = [
       required: ["branches"],
     },
   },
+  {
+    name: "plot_block",
+    description:
+      "Propose adding a new plot (chart) block, or editing an existing one. A plot block draws variables that equation blocks above it already define: each series names an x variable and a y variable, and both must be row or column vectors of the same length (for example a linspace result and an expression of it, or two data vectors). The names are variable names only, never expressions: define a vector in an equation block first, then plot it. Place the plot after the equations that define every variable it uses. Does not save automatically — the user must press Save.",
+    input_schema: {
+      type: "object",
+      properties: {
+        plotType: {
+          type: "string",
+          enum: ["line", "scatter", "area", "bar", "pie", "donut"],
+          description: "Chart type. line, scatter, area and bar use `series`. pie and donut use `valuesVar` (and optionally `labels`).",
+        },
+        title: { type: "string", description: "Title above the chart." },
+        xLabel: { type: "string", description: "X axis label, with the unit, e.g. \"Elevation (ft)\"." },
+        yLabel: { type: "string", description: "Y axis label, with the unit, e.g. \"Pressure (psi)\"." },
+        series: {
+          type: "array",
+          description: "The data series, for line, scatter, area and bar charts.",
+          items: {
+            type: "object",
+            properties: {
+              x: { type: "string", description: "Name of the variable holding the x values." },
+              y: { type: "string", description: "Name of the variable holding the y values." },
+              label: { type: "string", description: "Legend label for this series." },
+              mode: {
+                type: "string",
+                enum: ["lines", "markers", "lines+markers"],
+                description: "How a line or scatter series is drawn. Defaults to lines (markers for a scatter chart). Use markers for measured data and lines for a fitted curve.",
+              },
+              color: { type: "string", description: "Optional color as a hex string, e.g. \"#2563eb\"." },
+              yAxis: { type: "string", enum: ["y1", "y2"], description: "y2 plots the series against a second axis on the right. Defaults to y1." },
+            },
+            required: ["x", "y"],
+          },
+        },
+        valuesVar: { type: "string", description: "Pie and donut only: the name of the vector variable whose values become the slice sizes." },
+        labels: { type: "string", description: "Pie and donut only: comma-separated slice labels, one per value." },
+        showLegend: { type: "boolean", description: "Show the legend. Defaults to true." },
+        ...targeting,
+      },
+      required: ["plotType"],
+    },
+  },
+  {
+    name: "solve_block",
+    description:
+      "Propose adding a new Solve block (Given / Find), or editing an existing one. A solve block finds the values that make a set of equations true together, using a numerical solver. Use it when the unknowns cannot be isolated on one side, or when several equations must hold at once. `equations` is the Given list: one equation per entry, written with a single \"=\" between the two sides (e.g. \"x^2 + y^2 = 25\" and \"x - y = 1\"). `unknowns` is the Find list: each unknown's name and a starting guess. There must be exactly one equation for each unknown. A starting guess carries the unit of its unknown (e.g. \"0.5 m\"), and the solver converges to the root nearest it, so choose a guess that is physically reasonable. Every unknown becomes a variable the blocks below can use. Everything the equations refer to must be defined above the block. Does not save automatically — the user must press Save.",
+    input_schema: {
+      type: "object",
+      properties: {
+        equations: {
+          type: "array",
+          items: { type: "string" },
+          description: "The Given equations, one per entry, e.g. [\"F_1 + F_2 = 100N\", \"2*F_1 = F_2\"].",
+        },
+        unknowns: {
+          type: "array",
+          description: "The Find list, with one entry per equation.",
+          items: {
+            type: "object",
+            properties: {
+              name: { type: "string", description: "Variable name of the unknown, e.g. \"F_1\"." },
+              guess: { type: "string", description: "Starting guess with its unit, e.g. \"30N\" or \"0.1 m\". Plain number if dimensionless." },
+            },
+            required: ["name", "guess"],
+          },
+        },
+        ...targeting,
+      },
+      required: ["equations", "unknowns"],
+    },
+  },
 ];
 
 // Unlike the document block tools, none of these have anything to anchor to (no selection
@@ -429,6 +501,8 @@ export type ProposalToolName =
   | "text_block"
   | "header_block"
   | "if_else_block"
+  | "plot_block"
+  | "solve_block"
   | "create_file"
   | "rename_file"
   | "move_file"

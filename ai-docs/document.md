@@ -16,8 +16,8 @@ given any editing tools, regardless of what's asked.
 
 ## Tools (Build mode)
 
-Five tools, one per block type: **`equation_block`**, **`symbolic_equation_block`**,
-**`text_block`**, **`header_block`**, **`if_else_block`**. Each one can either add a new block
+Seven tools, one per block type: **`equation_block`**, **`symbolic_equation_block`**,
+**`text_block`**, **`header_block`**, **`if_else_block`**, **`plot_block`**, **`solve_block`**. Each one can either add a new block
 or edit an existing one — which it does depends on whether a target block id is included, not
 on which tool is called.
 
@@ -26,13 +26,14 @@ the chat; edits can be undone from their card) — but **this is still a draft**
 actually saved until you click the document's own Save button, exactly as if you'd made the
 same edit by hand.
 
-**Not supported yet**: plots/charts, images, video, sliders, dropdowns, select blocks, for/while
-loops, or cards. If asked to add or change one of these, the assistant should say so plainly and
+**Not supported yet**: images, video, sliders, dropdowns, select blocks, for/while
+loops, or cards. (Plots and Solve blocks can be added in this mode, but not by the multi-step
+Build flow, which writes only headers, text, symbolic equations and equations.) If asked to add or change one of these, the assistant should say so plainly and
 point you to the document's own "Add" menu, rather than silently substituting something else.
 
 ## Searching beyond this document
 
-**`search_documents`** is separate from the five block tools above — it's a lookup, not a
+**`search_documents`** is separate from the block tools above — it's a lookup, not a
 proposal. Use it for anything that needs content from *other* documents ("which document talks
 about X," "what did I write about Y before"). It searches everything you have access to, not
 just the current page.

@@ -568,6 +568,66 @@ function mapProposedBranches(branches: ProposedBranch[]): BranchDef[] {
   }));
 }
 
+const VARIABLE_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
+const PROPOSED_PLOT_TYPES = ["line", "scatter", "area", "bar", "pie", "donut"];
+
+/** Turns plot_block's input into the plot's own definition fields. Only the fields the model gave are
+ *  returned, so an edit leaves the rest of the plot as it was. Throws on a proposal that could never draw:
+ *  an unknown chart type, a series with no x or y variable, or a name that is not a plain variable name
+ *  (a plot reads variables only, never an expression). */
+function plotFieldsFromProposal(input: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  const plotType = input.plotType as string | undefined;
+  if (plotType !== undefined) {
+    if (!PROPOSED_PLOT_TYPES.includes(plotType)) throw new Error(`A plot can be ${PROPOSED_PLOT_TYPES.join(", ")}, not "${plotType}".`);
+    out.plotType = plotType;
+  }
+  for (const key of ["title", "xLabel", "yLabel", "labels"] as const) {
+    if (typeof input[key] === "string") out[key] = input[key];
+  }
+  if (typeof input.showLegend === "boolean") out.showLegend = input.showLegend;
+  if (typeof input.valuesVar === "string") {
+    if (!VARIABLE_NAME.test(input.valuesVar)) throw new Error(`"${input.valuesVar}" is not a variable name. A plot reads variables, so define the values in an equation block first.`);
+    out.valuesVar = input.valuesVar;
+  }
+  if (Array.isArray(input.series)) {
+    const scatter = plotType === "scatter";
+    out.series = (input.series as Record<string, unknown>[]).map((s) => {
+      const x = typeof s.x === "string" ? s.x.trim() : "";
+      const y = typeof s.y === "string" ? s.y.trim() : "";
+      if (!x || !y) throw new Error("Every plot series needs an x variable and a y variable.");
+      for (const name of [x, y]) {
+        if (!VARIABLE_NAME.test(name)) throw new Error(`"${name}" is not a variable name. A plot reads variables, so define it in an equation block first.`);
+      }
+      return {
+        x, y,
+        label: typeof s.label === "string" ? s.label : "",
+        mode: s.mode === "lines" || s.mode === "markers" || s.mode === "lines+markers" ? s.mode : scatter ? "markers" : "lines",
+        lineWidth: 2,
+        markerSize: scatter ? 8 : 6,
+        ...(typeof s.color === "string" && s.color ? { color: s.color } : {}),
+        ...(s.yAxis === "y2" ? { yAxis: "y2" } : {}),
+      };
+    });
+  }
+  return out;
+}
+
+/** Turns solve_block's input into the block's definition fields, checked with the same rules the block itself
+ *  applies (one equation per unknown, valid names, a guess for each), so a malformed proposal fails with a reason
+ *  and does not leave an unsolvable block in the document. */
+function solveFieldsFromProposal(input: Record<string, unknown>): { equations: string[]; unknowns: { name: string; guess: string }[] } {
+  const equations = (Array.isArray(input.equations) ? input.equations : []).map((e) => String(e ?? "").trim()).filter(Boolean);
+  const unknowns = (Array.isArray(input.unknowns) ? input.unknowns : []).map((u) => ({
+    name: String((u as { name?: unknown })?.name ?? "").trim(),
+    guess: String((u as { guess?: unknown })?.guess ?? "").trim(),
+  }));
+  if (equations.length === 0 || unknowns.length === 0) throw new Error("A solve block needs at least one equation and one unknown.");
+  const plan = planSolveBlock({ equations, unknowns });
+  if (plan.problem) throw new Error(plan.problem);
+  return { equations, unknowns };
+}
+
 const BLOCK_TYPE_LABELS: Record<BlockType, string> = {
   TEXT: "Text",
   HEADER: "Header",
@@ -1592,6 +1652,8 @@ function DocumentWrapperInner({
             proposal.tool === "symbolic_equation_block" ? "SYMBOLIC_EQUATION" :
             proposal.tool === "header_block" ? "HEADER" :
             proposal.tool === "if_else_block" ? "IF_ELSE" :
+            proposal.tool === "plot_block" ? "PLOT" :
+            proposal.tool === "solve_block" ? "SOLVE_BLOCK" :
             proposal.tool === "text_block" ? "TEXT" : null;
           if (!blockType) throw new Error("Unsupported tool for this page.");
 
@@ -1620,6 +1682,10 @@ function DocumentWrapperInner({
               };
             } else if (blockType === "IF_ELSE") {
               newDefinition = { ...target.definition, branches: mapProposedBranches(proposal.input.branches as ProposedBranch[]) };
+            } else if (blockType === "PLOT") {
+              newDefinition = { ...target.definition, ...plotFieldsFromProposal(proposal.input) };
+            } else if (blockType === "SOLVE_BLOCK") {
+              newDefinition = { ...target.definition, mode: "find", ...solveFieldsFromProposal(proposal.input) };
             } else {
               newDefinition = { ...target.definition, text: proposal.input.text };
             }
@@ -1643,6 +1709,15 @@ function DocumentWrapperInner({
               definition = { text: proposal.input.text ?? "", level: (proposal.input.level as number | undefined) ?? 2, width: "full" };
             } else if (blockType === "IF_ELSE") {
               definition = { branches: mapProposedBranches(proposal.input.branches as ProposedBranch[]) };
+            } else if (blockType === "PLOT") {
+              const fields = plotFieldsFromProposal(proposal.input);
+              if (fields.plotType === undefined) throw new Error("A plot needs a chart type.");
+              const isPie = fields.plotType === "pie" || fields.plotType === "donut";
+              if (isPie && !fields.valuesVar) throw new Error("A pie or donut chart needs `valuesVar`, the vector of slice sizes.");
+              if (!isPie && !(fields.series as unknown[] | undefined)?.length) throw new Error("This chart type needs at least one series.");
+              definition = { showLegend: true, height: 400, colorScheme: "default", width: "full", ...(isPie ? { textInfo: "percent" } : {}), ...fields };
+            } else if (blockType === "SOLVE_BLOCK") {
+              definition = { mode: "find", ...solveFieldsFromProposal(proposal.input), width: "full" };
             } else {
               definition = { text: proposal.input.text ?? "", width: "full" };
             }
@@ -1710,7 +1785,10 @@ function DocumentWrapperInner({
       // equations); everything downstream re-solves too since solve() marks from that order on.
       const changedEquationIds = Object.values(appliedEntries)
         .map((e) => e.blockId)
-        .filter((id) => reordered.find((b) => b.id === id)?.type === "EQUATION");
+        .filter((id) => {
+          const t = reordered.find((b) => b.id === id)?.type;
+          return t === "EQUATION" || t === "SOLVE_BLOCK";
+        });
       if (changedEquationIds.length > 0) {
         const earliest = changedEquationIds
           .map((id) => reordered.find((b) => b.id === id)!)
@@ -1739,7 +1817,7 @@ function DocumentWrapperInner({
               : b,
           ),
         );
-        if (entry.proposal.tool === "equation_block") {
+        if (entry.proposal.tool === "equation_block" || entry.proposal.tool === "solve_block") {
           const updatedBlocks = virtualBlocks.map((b) =>
             b.id === entry.blockId ? { ...b, definition: entry.previousDefinition! } : b,
           );

@@ -233,7 +233,7 @@ export default function DocumentAiPage() {
               className="md:w-1/5"
               action={<PromptButton view={INSPECT_VIEW} />}
             >
-              Does the same as in Overview, with the same system prompt, but gives the model all five block tools as well as
+              Does the same as in Overview, with the same system prompt, but gives the model all seven block tools as well as
               search_documents. It puts the selection note in front of your message, and &ldquo;this&rdquo; then means the
               selected block.
             </Card>
@@ -305,7 +305,7 @@ export default function DocumentAiPage() {
             </InfoButton>
             <InfoButton label="What it cannot change">
               <p>
-                Plots, images, video, sliders, dropdowns, select blocks, for and while loops, and cards. If you ask for one,
+                Images, video, sliders, dropdowns, select blocks, for and while loops, and cards. If you ask for one,
                 it says it cannot and points you to the document&apos;s Add menu.
               </p>
             </InfoButton>
@@ -491,7 +491,7 @@ export default function DocumentAiPage() {
         {/* 4. What it can change */}
         <Section
           title="What it can change"
-          intro="In Inspect mode, five tools change the document. To change an existing block the tool names the block. To add one, it names a block to put the new one before or after. Build mode adds the same kinds of block (equations, symbolic equations, text and headers) through its writing step instead."
+          intro="In Inspect mode, seven tools change the document. To change an existing block the tool names the block. To add one, it names a block to put the new one before or after. Build mode adds the same kinds of block (equations, symbolic equations, text and headers) through its writing step instead."
         >
           <div className="flex flex-wrap gap-2">
             <Pill tone="blue">equation_block</Pill>
@@ -499,11 +499,13 @@ export default function DocumentAiPage() {
             <Pill tone="blue">text_block</Pill>
             <Pill tone="blue">header_block</Pill>
             <Pill tone="blue">if_else_block</Pill>
+            <Pill tone="blue">plot_block</Pill>
+            <Pill tone="blue">solve_block</Pill>
             <Pill tone="slate">search_documents (finds content in your other documents)</Pill>
           </div>
           <div className="mt-3">
             <Card title="What it cannot do" tone="slate">
-              Plots, images, video, sliders, dropdowns, select blocks, for and while loops, and cards. If you ask for one,
+              Images, video, sliders, dropdowns, select blocks, for and while loops, and cards. If you ask for one,
               it says it cannot and points you to the document&apos;s Add menu.
             </Card>
           </div>
@@ -545,7 +547,7 @@ export default function DocumentAiPage() {
         <Section title="Limits">
           <ul className="list-disc space-y-1 pl-5 text-sm text-slate-700">
             <li>The chat is limited to one allow-listed user for now.</li>
-            <li>It cannot add or change plots, images, video, sliders, dropdowns, select blocks, loops or cards.</li>
+            <li>It cannot add or change images, video, sliders, dropdowns, select blocks, loops or cards.</li>
             <li>In Inspect mode, an edit is only applied to the block that was selected when you sent the message, and only by a tool of the block&apos;s own kind. Adding new blocks is not limited to the selected block.</li>
             <li>In Inspect mode it cannot check an equation solves until the equation is in the document, so it only learns the result on your next message. Build mode checks first.</li>
             <li>In Build mode, new equations are solved after the equations already in the document. Variables that come from sliders, datasets, loops or CAD links are not passed to the server, so an equation using one will report it as undefined.</li>

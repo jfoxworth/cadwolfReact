@@ -22,6 +22,8 @@ export type ProposalToolName =
   | "text_block"
   | "header_block"
   | "if_else_block"
+  | "plot_block"
+  | "solve_block"
   | "create_file"
   | "rename_file"
   | "move_file"
@@ -37,7 +39,10 @@ export interface BlockProposal {
   /** Raw tool input, shape depends on `tool`: block tools take
    *  { raw | expression | text, level?, targetBlockId?, anchorBlockId?, position? };
    *  if_else_block takes { branches: {type,conditions?,equations}[], targetBlockId?,
-   *  anchorBlockId?, position? }; create_file takes { fileTypeId, name? }; rename_file takes
+   *  anchorBlockId?, position? }; plot_block takes { plotType, title?, xLabel?, yLabel?, series?,
+   *  valuesVar?, labels?, targetBlockId?, anchorBlockId?, position? }; solve_block takes
+   *  { equations: string[], unknowns: {name,guess}[], targetBlockId?, anchorBlockId?, position? };
+   *  create_file takes { fileTypeId, name? }; rename_file takes
    *  { targetId, name }; move_file takes { targetId, destinationId }; delete_file takes
    *  { targetId }; configure_dataset_parsers takes { parsers: {label,separator}[] };
    *  edit_dataset_content takes { rawText }; edit_dataset_metadata takes { name?, description? }. */
