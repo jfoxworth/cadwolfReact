@@ -24,7 +24,7 @@ for (let row = 0; row * ROW_H < H + R; row++) {
   }
 }
 
-export default function Hero() {
+export default function Hero({ cta }: { cta: { href: string; label: string } }) {
   return (
     <section
       className="relative min-h-screen overflow-hidden flex items-center justify-center text-white text-center"
@@ -72,10 +72,10 @@ export default function Hero() {
           ENGENTIC integrates AI into every aspect of the engineering process. Simultaneously solve and document any problem or build a complete system from requirements documents.
         </p>
         <a
-          href="/register"
+          href={cta.href}
           className="inline-block bg-blue-600 hover:bg-blue-500 text-white font-semibold px-10 py-4 rounded-full text-lg transition-colors"
         >
-          Create an Account
+          {cta.label}
         </a>
       </div>
     </section>

@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/utils/getSessionUser";
 import { db } from "@/utils/db";
+import LogoutButton from "@/components/LogoutButton";
 import ProfileForm from "@/components/profile/ProfileForm";
 import ProfileSideMenu, { type ProfileTab } from "@/components/profile/ProfileSideMenu";
 import { AiUsageTab, AiPurchasesTab } from "@/components/profile/AiHistoryTabs";
@@ -131,8 +132,15 @@ export default async function ProfilePage({
     <div className="relative z-10 min-h-screen py-12 flex justify-center">
       <div className="w-full max-w-6xl px-4">
         <ProfileSideMenu active={tab} />
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">{title}</h1>
-        <p className="text-gray-500 mb-8">{subtitle}</p>
+        <div className="mb-8 flex items-start justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900 mb-2">{title}</h1>
+            <p className="text-gray-500">{subtitle}</p>
+          </div>
+          <LogoutButton className="shrink-0 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:opacity-60">
+            Sign out
+          </LogoutButton>
+        </div>
         {body}
       </div>
     </div>

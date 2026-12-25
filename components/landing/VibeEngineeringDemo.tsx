@@ -123,7 +123,7 @@ function HexBadge({ size, iconSize }: { size: number; iconSize: number }) {
   );
 }
 
-export default function VibeEngineeringDemo() {
+export default function VibeEngineeringDemo({ cta }: { cta: { href: string; label: string } }) {
   const [t, setT] = useState(TOTAL);          // starts finished, which is what the server renders
   const [inView, setInView] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -372,11 +372,11 @@ export default function VibeEngineeringDemo() {
             Engineers become <span className="text-blue-600">super engineers</span>.
           </p>
           <a
-            href="/register"
+            href={cta.href}
             tabIndex={done ? 0 : -1}
             className="mt-8 inline-block rounded-full bg-blue-600 px-10 py-4 text-lg font-semibold text-white transition-colors hover:bg-blue-500"
           >
-            Create an Account
+            {cta.label}
           </a>
         </div>
 
