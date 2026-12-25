@@ -22,7 +22,7 @@ export default async function Landing() {
     : { href: "/register", label: "Create an Account" };
   return (
     <div className="flex flex-col min-h-screen font-sans bg-white">
-      <Nav />
+      <Nav workspaceHref={session ? cta.href : null} />
       <Hero cta={cta} />
       <VibeEngineeringDemo cta={cta} />
       <WhatIsEngentic />
