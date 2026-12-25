@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
+import { publicOrigin } from "@/utils/publicOrigin";
 
 export async function GET(req: NextRequest) {
   const clientId = process.env.GOOGLE_CLIENT_ID;
-  const appUrl = req.nextUrl.origin;
+  const appUrl = publicOrigin(req);
 
   if (!clientId) {
     return NextResponse.json({ error: "GOOGLE_CLIENT_ID not configured" }, { status: 500 });

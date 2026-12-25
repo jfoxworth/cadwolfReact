@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { publicOrigin } from "@/utils/publicOrigin";
 import { findOrCreateOAuthUser } from "@/utils/oauthLogin";
 
 interface GoogleTokenResponse {
@@ -16,7 +17,7 @@ interface GoogleUserInfo {
 }
 
 export async function GET(req: NextRequest) {
-  const appUrl = req.nextUrl.origin;
+  const appUrl = publicOrigin(req);
   const code = req.nextUrl.searchParams.get("code");
 
   if (!code) {
