@@ -9,13 +9,14 @@ import { sendVerificationEmail } from "@/utils/email";
 import { checkRateLimit, getClientIp } from "@/utils/rateLimit";
 import { isUsernameTaken } from "@/utils/username";
 import { ensureRootWorkspace } from "@/utils/ensureRootWorkspace";
+import { readJson } from "@/utils/inputChecks";
 
 const VALID_USERNAME = /^[a-zA-Z0-9_-]+$/;
 
 export async function POST(req: NextRequest) {
   const { limited } = checkRateLimit(`register:${getClientIp(req)}`, { limit: 5, windowMs: 60 * 60 * 1000 });
   if (limited) return NextResponse.json({ error: "Too many attempts. Please try again later." }, { status: 429 });
-  const { name, email, password, username, acceptedTerms } = await req.json() as {
+  const { name, email, password, username, acceptedTerms } = await readJson(req) as {
     name: string;
     email: string;
     password: string;

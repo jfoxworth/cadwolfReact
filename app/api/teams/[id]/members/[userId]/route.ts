@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/utils/db";
 import { getSessionUser } from "@/utils/getSessionUser";
 import { syncTeamSeats } from "@/utils/teamSeats";
+import { badRequest, positiveId } from "@/utils/inputChecks";
 
 // DELETE /api/teams/[id]/members/[userId] — remove a member
 export async function DELETE(
@@ -10,7 +11,8 @@ export async function DELETE(
 ) {
   const { id, userId: targetUserIdStr } = await params;
   const { userId } = await getSessionUser();
-  const targetUserId = Number(targetUserIdStr);
+  const targetUserId = positiveId(targetUserIdStr);
+  if (targetUserId === null) return badRequest("Invalid id");
 
   const team = await db.team.findUnique({ where: { id: Number(id) }, select: { ownerId: true } });
   if (!team) return NextResponse.json({ error: "Not found" }, { status: 404 });

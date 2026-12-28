@@ -3,6 +3,7 @@
 import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { safeRedirectPath } from "@/utils/safeRedirect";
 
 function GoogleIcon() {
   return (
@@ -34,7 +35,7 @@ export default function LoginPage() {
 function LoginPageInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const from = searchParams.get("from") ?? "/app";
+  const from = safeRedirectPath(searchParams.get("from"));
   const oauthError = searchParams.get("error");
 
   const [email, setEmail] = useState("");

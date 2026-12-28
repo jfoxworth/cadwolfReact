@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/utils/getSessionUser";
 import { db } from "@/utils/db";
-
+import { isAdminEmail } from "@/utils/isAdmin";
 // ─── Data fetching ────────────────────────────────────────────────────────────
 
 interface AdminStats {
@@ -255,12 +255,6 @@ function EmailIcon() {
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
-function isAdminEmail(email: string): boolean {
-  const raw = process.env.ADMIN_EMAILS ?? "";
-  const allowed = raw.split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
-  return allowed.includes(email.toLowerCase());
-}
-
 export const metadata = { title: "Admin - Engentic" };
 
 export default async function AdminPage() {
@@ -272,6 +266,11 @@ export default async function AdminPage() {
   }
 
   if (!isAdminEmail(session.userEmail)) {
+    redirect("/");
+  }
+  // The email on the session must also be one the person has verified.
+  const account = await db.user.findUnique({ where: { id: session.userId }, select: { emailVerifiedAt: true } });
+  if (!account?.emailVerifiedAt) {
     redirect("/");
   }
 

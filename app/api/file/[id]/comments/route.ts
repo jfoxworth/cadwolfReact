@@ -3,6 +3,7 @@ import { db } from "@/utils/db";
 import { getSessionUser } from "@/utils/getSessionUser";
 import { canComment } from "@/utils/checkPermission";
 import { cleanBody, listComments, MAX_COMMENTS_PER_USER_PER_FILE } from "@/utils/documentComments";
+import { badRequest, positiveId, readJson } from "@/utils/inputChecks";
 
 // GET /api/file/[id]/comments — every comment on this document (or version). Needs the comment level or edit.
 export async function GET(
@@ -11,7 +12,8 @@ export async function GET(
 ) {
   const { id } = await params;
   const { userId } = await getSessionUser();
-  const fileId = Number(id);
+  const fileId = positiveId(id);
+  if (fileId === null) return badRequest("Invalid id");
   if (!Number.isInteger(fileId)) return NextResponse.json({ error: "Not found" }, { status: 404 });
   if (!(await canComment(fileId, userId))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
@@ -27,7 +29,8 @@ export async function POST(
 ) {
   const { id } = await params;
   const { userId } = await getSessionUser();
-  const fileId = Number(id);
+  const fileId = positiveId(id);
+  if (fileId === null) return badRequest("Invalid id");
   if (!Number.isInteger(fileId)) return NextResponse.json({ error: "Not found" }, { status: 404 });
   if (!(await canComment(fileId, userId))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
@@ -36,7 +39,7 @@ export async function POST(
     return NextResponse.json({ error: "Comments are only for documents" }, { status: 400 });
   }
 
-  const input = await req.json().catch(() => ({})) as { body?: unknown; componentId?: unknown; parentId?: unknown };
+  const input = await readJson(req).catch(() => ({})) as { body?: unknown; componentId?: unknown; parentId?: unknown };
   const body = cleanBody(input.body);
   if (!body) return NextResponse.json({ error: "A comment must have text and be under 5000 characters." }, { status: 400 });
 

@@ -9,6 +9,7 @@ import { checkStorageQuota, incrementStorageUsed } from "@/utils/storage";
 import { fileToItem } from "@/utils/transformers";
 import { checkPermission } from "@/utils/checkPermission";
 import { positiveId } from "@/utils/inputChecks";
+import { tooManyRequests } from "@/utils/rateLimit";
 
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/gif", "image/webp"]);
 const MAX_BYTES = 10 * 1024 * 1024; // 10 MB
@@ -33,6 +34,9 @@ function extFromMime(mime: string): string {
 // multipart/form-data: file (Blob), parentId? (string → number)
 export async function POST(req: NextRequest) {
   const { userId } = await getSessionUser();
+  // Every upload costs storage and bandwidth: 30 a minute per person.
+  const limited = tooManyRequests(`upload:${userId}`, { limit: 30, windowMs: 60 * 1000 });
+  if (limited) return limited;
 
   let formData: FormData;
   try {

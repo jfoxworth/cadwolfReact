@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/utils/db";
 import { getSessionUser } from "@/utils/getSessionUser";
 import { checkPermission } from "@/utils/checkPermission";
+import { badRequest, positiveId } from "@/utils/inputChecks";
 
 // GET /api/workspace/browse
 // ?parentId=123  → children of that folder + whether current user can edit it
@@ -15,6 +16,7 @@ export async function GET(req: NextRequest) {
 
   // Resolve by slug — navigate directly to a folder via URL
   if (slug) {
+    if (slug.includes("\u0000")) return badRequest("Invalid slug");
     const file = await db.file.findFirst({
       where: { slug, deletedAt: null },
       select: { id: true, name: true, slug: true, fileTypeId: true },
@@ -39,7 +41,8 @@ export async function GET(req: NextRequest) {
 
   // Browse children of a specific folder
   if (parentId) {
-    const numericId = Number(parentId);
+    const numericId = positiveId(parentId);
+    if (numericId === null) return badRequest("Invalid parentId");
     const canEdit = await checkPermission(numericId, userId, "edit");
     const children = await db.file.findMany({
       where: {

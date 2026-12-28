@@ -7,7 +7,6 @@ import ItemIcon from "../ItemIcon";
 import type { Item, ItemType } from "@/types/item";
 import type { CadConn } from "../workspaceWrapper";
 
-const LOCK_TIMEOUT_MS = 24 * 60 * 60 * 1000;
 const DOUBLE_CLICK_MS = 300;
 
 const TYPE_ROUTE: Record<ItemType, string> = {
@@ -83,8 +82,7 @@ export default function WorkspaceView({ items, cadConns }: { items: Item[]; cadC
               {item.type === "DOCUMENT" && item.needsUpdate && (
                 <span className="w-2 h-2 rounded-full bg-orange-400 shrink-0" title="Import values out of date" />
               )}
-              {item.lockedBy && item.lockedAt &&
-                Date.now() - new Date(item.lockedAt).getTime() < LOCK_TIMEOUT_MS && (
+              {item.lockedBy && (
                 <Lock className="h-3.5 w-3.5 text-amber-500 shrink-0" aria-label="Checked out" />
               )}
               {cad?.href && (

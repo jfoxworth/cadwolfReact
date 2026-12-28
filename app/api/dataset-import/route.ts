@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/utils/db";
 import { getSessionUser } from "@/utils/getSessionUser";
 import { checkPermission } from "@/utils/checkPermission";
+import { readJson } from "@/utils/inputChecks";
 
 // GET /api/dataset-import?fileId=123
 export async function GET(req: NextRequest) {
@@ -23,7 +24,7 @@ export async function GET(req: NextRequest) {
 // POST /api/dataset-import — create a new dataset import
 export async function POST(req: NextRequest) {
   const { userId } = await getSessionUser();
-  const body = await req.json();
+  const body = await readJson(req);
   const { fileId, datasetId, datasetName, localAlias, cachedValues, datapointCount, matrixSize } = body;
 
   const canEdit = await checkPermission(Number(fileId), userId, "edit");

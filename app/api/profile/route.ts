@@ -9,7 +9,9 @@ import { availableProviders } from "@/lib/ai/models";
 import { savedChoice } from "@/utils/aiChoice";
 import { cancelSubscription } from "@/utils/cancelSubscription";
 import { planAccountDeletion, removeAccountWork } from "@/utils/deleteAccount";
+import { deleteUploads, unusedUploadKeys, uploadKeysIn } from "@/utils/uploadCleanup";
 import { syncTeamSeats } from "@/utils/teamSeats";
+import { readJson } from "@/utils/inputChecks";
 
 async function getSession() {
   return getIronSession<SessionData>(await cookies(), sessionOptions);
@@ -48,7 +50,7 @@ export async function PUT(req: NextRequest) {
   const session = await getSession();
   if (!session.userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const body = await req.json() as {
+  const body = await readJson(req) as {
     name?: string;
     username?: string;
     photoUrl?: string;
@@ -64,6 +66,11 @@ export async function PUT(req: NextRequest) {
     currentPassword?: string;
     newPassword?: string;
   };
+
+  // Every setting that is text must be text.
+  for (const key of ["name", "username", "photoUrl", "title", "bio", "organization", "location", "website", "phone", "aiProvider", "aiModel", "aiEffort", "currentPassword", "newPassword"] as const) {
+    if (body[key] !== undefined && typeof body[key] !== "string") return NextResponse.json({ error: `Invalid ${key}` }, { status: 400 });
+  }
 
   // If changing password, verify current one
   if (body.newPassword) {
@@ -149,7 +156,7 @@ export async function DELETE(req: NextRequest) {
   const session = await getSession();
   if (!session.userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { password } = await req.json() as { password?: string };
+  const { password } = await readJson(req) as { password?: string };
 
   const user = await db.user.findUnique({
     where: { id: session.userId },
@@ -188,6 +195,9 @@ export async function DELETE(req: NextRequest) {
   // Teams they belong to (not own): their seat is released after they are gone.
   const joinedTeamIds = (await db.teamMember.findMany({ where: { userId, team: { ownerId: { not: userId } } }, select: { teamId: true } })).map((m) => m.teamId);
 
+  // Their uploaded images, read now because the files that name them are about to be deleted.
+  const imageKeys = await unusedUploadKeys((await uploadKeysIn(plan.deleteIds)).filter((k) => k.startsWith(`uploads/${userId}/`)), plan.deleteIds);
+
   await db.$transaction(async (tx) => {
     // Tokens and sign-in links
     await tx.emailVerificationToken.deleteMany({ where: { userId } });
@@ -213,6 +223,9 @@ export async function DELETE(req: NextRequest) {
     // Finally, delete the user
     await tx.user.delete({ where: { id: userId } });
   });
+
+  // Their uploaded images go from S3 too (a failure is logged and does not undo the deletion).
+  await deleteUploads(imageKeys);
 
   // The teams they left are billed one seat less. Stripe trouble here must not undo the deletion.
   for (const teamId of joinedTeamIds) {

@@ -3,6 +3,7 @@ import { db } from "@/utils/db";
 import { getSessionUser } from "@/utils/getSessionUser";
 import { checkPermission } from "@/utils/checkPermission";
 import { createNextVersion, VersionError } from "@/utils/documentVersions";
+import { badRequest, positiveId } from "@/utils/inputChecks";
 
 // GET /api/file/[id]/versions — list the old saved copies (the clock button's history)
 export async function GET(
@@ -11,7 +12,8 @@ export async function GET(
 ) {
   const { id } = await params;
   const { userId } = await getSessionUser();
-  const fileId = Number(id);
+  const fileId = positiveId(id);
+  if (fileId === null) return badRequest("Invalid id");
 
   const canView = await checkPermission(fileId, userId, "view");
   if (!canView) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -50,7 +52,8 @@ export async function POST(
 ) {
   const { id } = await params;
   const { userId } = await getSessionUser();
-  const fileId = Number(id);
+  const fileId = positiveId(id);
+  if (fileId === null) return badRequest("Invalid id");
   if (!Number.isInteger(fileId)) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
   const canEdit = await checkPermission(fileId, userId, "edit");

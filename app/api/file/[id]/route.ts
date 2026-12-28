@@ -6,8 +6,8 @@ import { checkPermission } from "@/utils/checkPermission";
 import { decrementStorageUsed } from "@/utils/storage";
 import { resolveAncestors } from "@/utils/resolveAncestors";
 import { embedPartTree } from "@/utils/embedPartTree";
-import { FILE_NAME_MAX, badRequest, positiveId, validFileName } from "@/utils/inputChecks";
-
+import { FILE_NAME_MAX, badRequest, positiveId, validFileName, readJson } from "@/utils/inputChecks";
+import { removeUnusedUploads } from "@/utils/uploadCleanup";
 const PART_TREE_FILE_TYPES = new Set(["PartTree", "Part Tree"]);
 
 /** The itemData keys that decide who has access. Changed only by app/api/file/[id]/permissions/route.ts. */
@@ -48,7 +48,7 @@ export async function PUT(
   // the same lookup run again after the update below.
   const oldPartTreeId = await findEnclosingPartTreeId(fileId);
 
-  const body = await req.json();
+  const body = await readJson(req);
   const { itemData, description, quantity, isAnalysis, parentId, needsUpdate, clearImportNeedsUpdate } = body;
   let name: string | undefined;
   if (body.name !== undefined) {
@@ -238,6 +238,10 @@ export async function DELETE(
   if (enclosingPartTreeId !== null && enclosingPartTreeId !== fileId) {
     refreshPartTreeEmbeddings([enclosingPartTreeId]);
   }
+
+  // The pictures of the Image files deleted here (this file, or the ones inside a folder or workspace) go from S3.
+  // A document's own pictures are not touched. A failure here is logged and does not undo the deletion.
+  await removeUnusedUploads(allDeletedIds).catch((err) => console.error(`[file] could not clean up images of file ${fileId}:`, err));
 
   return NextResponse.json({ deleted: true });
 }

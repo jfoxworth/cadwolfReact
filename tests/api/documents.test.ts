@@ -8,10 +8,17 @@ import { PUT as putComponent, DELETE as deleteComponent } from "@/app/api/compon
 import { GET as listVersions, POST as makeVersion } from "@/app/api/file/[id]/versions/route";
 import { GET as getComments, POST as postComment } from "@/app/api/file/[id]/comments/route";
 import { DELETE as deleteAccount } from "@/app/api/profile/route";
+import { POST as checkout } from "@/app/api/file/[id]/checkout/route";
+import { POST as discard } from "@/app/api/file/[id]/discard/route";
+import { POST as createImport, GET as listImports } from "@/app/api/file-import/route";
+import { PUT as putImport, DELETE as deleteImport } from "@/app/api/file-import/[id]/route";
+import { resolveFileRoute } from "@/utils/resolveRoute";
+import { PUT as reorderFile } from "@/app/api/file/[id]/reorder/route";
 import { makeUser, makeFile, makeTeam, grant, setPerm } from "../helpers/factories";
 import { actAs, actAsAnon } from "../helpers/session";
 import { addSub, calls, failNextCall } from "../helpers/fakeStripe";
 import { req, run, ctx } from "../helpers/call";
+import { s3Objects, s3Calls } from "../helpers/mail";
 
 const block = (text = "hi") => JSON.stringify({ _v2: true, text: `<p>${text}</p>`, width: "full" });
 const addBlock = (fileId: number, order = 0, text = "hi") =>
@@ -232,6 +239,248 @@ describe("versions and comments", () => {
   });
 });
 
+describe("finding, moving and ordering documents", () => {
+  const move = (id: number, parentId: number) => run(() => putFile(req("/x", { method: "PUT", json: { parentId } }), ctx({ id })));
+  const reorder = (id: string | number, direction: string) => run(() => reorderFile(req("/x", { method: "PUT", json: { direction } }), ctx({ id })));
+
+  it("DOC-01d a document opens by its id, by its slug and by its name path (any letter case), and by nothing else", async () => {
+    const u = await makeUser({ username: "alice" });
+    const ws = await makeFile(u, { fileTypeId: "Workspace", name: "My Work", slug: "wsslug0001" });
+    const folder = await makeFile(u, { fileTypeId: "Folder", name: "Beams", parentId: ws.id, slug: "fslug00001" });
+    const doc = await makeFile(u, { name: "Span Check", parentId: folder.id, slug: "dslug00001" });
+    const found = async (segs: string[], who = u.id) => (await resolveFileRoute("document", segs, who))?.id ?? null;
+    expect(await found([String(doc.id)])).toBe(doc.id);
+    expect(await found(["dslug00001"])).toBe(doc.id);
+    expect(await found(["my work", "BEAMS", "span check"])).toBe(doc.id);
+    expect(await found(["My Work", "Beams", "No Such"])).toBeNull();
+    expect(await found(["dslug0000x"])).toBeNull();
+    expect(await found(["999999"])).toBeNull();
+  });
+
+  it("DOC-01e a name path starts in the signed-in user's own workspaces: another person's same-named workspace is not found", async () => {
+    const [a, b] = [await makeUser(), await makeUser()];
+    const wsA = await makeFile(a, { fileTypeId: "Workspace", name: "Shared Name" });
+    await makeFile(a, { name: "Doc", parentId: wsA.id });
+    expect(await resolveFileRoute("document", ["Shared Name", "Doc"], a.id)).not.toBeNull();
+    expect(await resolveFileRoute("document", ["Shared Name", "Doc"], b.id)).toBeNull();
+  });
+
+  it("DOC-01f a document deleted (soft) no longer resolves by its name path", async () => {
+    const u = await makeUser();
+    const ws = await makeFile(u, { fileTypeId: "Workspace", name: "W" });
+    const doc = await makeFile(u, { name: "Gone", parentId: ws.id });
+    await db.file.update({ where: { id: doc.id }, data: { deletedAt: new Date() } });
+    expect(await resolveFileRoute("document", ["W", "Gone"], u.id)).toBeNull();
+  });
+
+  it("DOC-02f moving a document into another folder keeps its blocks and owner; the new folder lists it and the old one does not", async () => {
+    const u = await makeUser();
+    const ws = await makeFile(u, { fileTypeId: "Workspace" });
+    const [f1, f2] = [await makeFile(u, { fileTypeId: "Folder", parentId: ws.id }), await makeFile(u, { fileTypeId: "Folder", parentId: ws.id })];
+    const doc = await makeFile(u, { parentId: f1.id });
+    await actAs(u);
+    await addBlock(doc.id, 0, "one"); await addBlock(doc.id, 1, "two");
+    expect((await move(doc.id, f2.id)).status).toBe(200);
+    expect((await db.file.findUniqueOrThrow({ where: { id: doc.id } })).parentId).toBe(f2.id);
+    expect(await db.file.count({ where: { parentId: f1.id, deletedAt: null } })).toBe(0);
+    expect(await db.file.count({ where: { parentId: f2.id, deletedAt: null } })).toBe(1);
+    expect((await db.component.findMany({ where: { fileId: doc.id }, orderBy: { order: "asc" } })).map((c) => JSON.parse(c.content!).text)).toEqual(["<p>one</p>", "<p>two</p>"]);
+  });
+
+  it("DOC-02g a document cannot be moved into a folder the person cannot edit, or one that does not exist, and stays where it was", async () => {
+    const [u, other] = [await makeUser(), await makeUser()];
+    const mine = await makeFile(u, { fileTypeId: "Workspace" });
+    const doc = await makeFile(u, { parentId: mine.id });
+    const theirs = await makeFile(other, { fileTypeId: "Workspace" });
+    await actAs(u);
+    expect((await move(doc.id, theirs.id)).status).toBe(403);
+    expect((await move(doc.id, 999999)).status).toBe(403);
+    expect((await db.file.findUniqueOrThrow({ where: { id: doc.id } })).parentId).toBe(mine.id);
+  });
+
+  it("DOC-02h new files in a folder get different positions, and move up / down swaps two neighbours; at the ends it is refused", async () => {
+    const u = await makeUser();
+    await actAs(u);
+    const ws = Number((await run(() => createFile(req("/x", { json: { fileTypeId: "Workspace", name: "W" } })))).body.id);
+    const ids: number[] = [];
+    for (const n of ["A", "B", "C"]) ids.push(Number((await run(() => createFile(req("/x", { json: { fileTypeId: "Document", name: n, parentId: ws } })))).body.id));
+    const names = async () => (await db.file.findMany({ where: { parentId: ws }, orderBy: { order: "asc" } })).map((f) => f.name);
+    expect(await names()).toEqual(["A", "B", "C"]);
+    expect((await reorder(ids[2], "up")).status).toBe(200);
+    expect(await names()).toEqual(["A", "C", "B"]);
+    expect((await reorder(ids[0], "up")).status).toBe(400);
+    expect((await reorder(ids[1], "down")).status).toBe(400);
+    expect((await reorder(ids[0], "sideways")).status).toBe(400);
+  });
+
+  it("DOC-02j a deleted document does not open by id or slug and takes no edits, comments or renames, from anyone including its owner; the same document before deletion does", async () => {
+    const u = await makeUser();
+    const ws = await makeFile(u, { fileTypeId: "Workspace" });
+    const doc = await makeFile(u, { parentId: ws.id, slug: "delslug001" });
+    await actAs(u);
+    const block1 = Number((await addBlock(doc.id, 0, "keep")).body.id);
+    expect(await resolveFileRoute("document", [String(doc.id)], u.id)).not.toBeNull();
+    expect(await resolveFileRoute("document", ["delslug001"], u.id)).not.toBeNull();
+
+    expect((await run(() => deleteFile(req("/x", { method: "DELETE" }), ctx({ id: doc.id })))).status).toBe(200);
+
+    expect(await resolveFileRoute("document", [String(doc.id)], u.id)).toBeNull();
+    expect(await resolveFileRoute("document", ["delslug001"], u.id)).toBeNull();
+    expect((await addBlock(doc.id, 1, "late")).status).toBe(403);
+    expect((await run(() => putComponent(req("/x", { method: "PUT", json: { content: block("changed") } }), ctx({ id: block1 })))).status).toBe(403);
+    expect((await run(() => putFile(req("/x", { method: "PUT", json: { name: "Renamed" } }), ctx({ id: doc.id })))).status).toBe(403);
+    expect(JSON.parse((await db.component.findUniqueOrThrow({ where: { id: block1 } })).content!).text).toBe("<p>keep</p>");
+    expect(await db.component.count({ where: { fileId: doc.id } })).toBe(1);
+  });
+
+  it("DOC-02k deleting a folder: the documents inside it also stop opening", async () => {
+    const u = await makeUser();
+    const folder = await makeFile(u, { fileTypeId: "Folder" });
+    const doc = await makeFile(u, { parentId: folder.id });
+    await actAs(u);
+    expect((await run(() => deleteFile(req("/x", { method: "DELETE" }), ctx({ id: folder.id })))).status).toBe(200);
+    expect(await resolveFileRoute("document", [String(doc.id)], u.id)).toBeNull();
+    expect((await addBlock(doc.id)).status).toBe(403);
+  });
+
+  it("DOC-02i a person who cannot edit the folder cannot reorder its files; an id that is not a number is a 400/404, not a server error", async () => {
+    const [u, other] = [await makeUser(), await makeUser()];
+    const ws = await makeFile(u, { fileTypeId: "Workspace" });
+    const doc = await makeFile(u, { parentId: ws.id });
+    await makeFile(u, { parentId: ws.id });
+    await actAs(other);
+    expect((await reorder(doc.id, "down")).status).toBe(403);
+    await actAs(u);
+    expect([400, 404]).toContain((await reorder("abc", "down")).status);
+  });
+});
+
+describe("checkout of a document", () => {
+  it("DOC-53 while one person holds the checkout, another person who may edit cannot add, change or delete blocks (409, naming the holder); the holder can, and so can anyone when nobody holds it", async () => {
+    const [alice, bob] = [await makeUser({ name: "Alice A" }), await makeUser()];
+    const doc = await makeFile(alice);
+    await setPerm(doc.id, { editPerm: "list" }); await grant(doc.id, "user", bob.id, "edit");
+    await actAs(bob);
+    const blockId = Number((await addBlock(doc.id, 0, "first")).body.id); // nobody holds it: allowed
+    await db.file.update({ where: { id: doc.id }, data: { lockedBy: alice.id, lockedAt: new Date() } });
+
+    const put = () => run(() => putComponent(req("/x", { method: "PUT", json: { content: block("bob's edit") } }), ctx({ id: blockId })));
+    const r = await addBlock(doc.id, 1, "late");
+    expect(r.status).toBe(409);
+    expect(r.body.error).toMatch(/checked out by Alice A/);
+    expect((await put()).status).toBe(409);
+    expect((await run(() => deleteComponent(req("/x", { method: "DELETE" }), ctx({ id: blockId })))).status).toBe(409);
+    const row = await db.component.findUniqueOrThrow({ where: { id: blockId } });
+    expect(JSON.parse(row.content!).text).toBe("<p>first</p>");
+    expect(row.deletedAt).toBeNull();
+    expect(await db.component.count({ where: { fileId: doc.id } })).toBe(1);
+
+    await actAs(alice);
+    expect((await put()).status).toBe(200);
+    expect((await addBlock(doc.id, 1, "alice's")).status).toBe(201);
+  });
+
+  it("DOC-53a a checkout never expires on its own: after days, nobody else can check the document out, make a version of it or save into it, and the holder still can", async () => {
+    const [alice, bob] = [await makeUser(), await makeUser()];
+    const doc = await makeFile(alice);
+    await setPerm(doc.id, { editPerm: "list" }); await grant(doc.id, "user", bob.id, "edit");
+    await actAs(alice);
+    const blockId = Number((await addBlock(doc.id, 0, "x")).body.id);
+    await db.file.update({ where: { id: doc.id }, data: { lockedBy: alice.id, lockedAt: new Date(Date.now() - 10 * 24 * 3600 * 1000) } });
+    await actAs(bob);
+    expect((await run(() => checkout(req("/x", { method: "POST" }), ctx({ id: doc.id })))).status).toBe(409);
+    expect((await run(() => makeVersion(req("/x", { method: "POST" }), ctx({ id: doc.id })))).status).toBe(409);
+    expect((await run(() => putComponent(req("/x", { method: "PUT", json: { content: block("bob") } }), ctx({ id: blockId })))).status).toBe(409);
+    expect((await db.file.findUniqueOrThrow({ where: { id: doc.id } })).lockedBy).toBe(alice.id);
+    await actAs(alice);
+    expect((await run(() => putComponent(req("/x", { method: "PUT", json: { content: block("alice") } }), ctx({ id: blockId })))).status).toBe(200);
+    expect((await run(() => checkout(req("/x", { method: "POST" }), ctx({ id: doc.id })))).status).toBe(200);
+  });
+});
+
+describe("releasing someone else's checkout", () => {
+  it("DOC-53d an admin of the document can release a checkout held by someone else, after which the document can be checked out again; an editor who is not the holder cannot", async () => {
+    const [owner, holder, editor] = [await makeUser(), await makeUser(), await makeUser()];
+    const doc = await makeFile(owner);
+    await setPerm(doc.id, { editPerm: "list" });
+    await grant(doc.id, "user", holder.id, "edit"); await grant(doc.id, "user", editor.id, "edit");
+    await db.file.update({ where: { id: doc.id }, data: { lockedBy: holder.id, lockedAt: new Date() } });
+    const release = () => run(() => discard(req("/x", { method: "POST" }), ctx({ id: doc.id })));
+    await actAs(editor);
+    expect((await release()).status).toBe(403);
+    expect((await db.file.findUniqueOrThrow({ where: { id: doc.id } })).lockedBy).toBe(holder.id);
+    await actAs(owner);
+    expect((await release()).status).toBe(200);
+    expect((await db.file.findUniqueOrThrow({ where: { id: doc.id } })).lockedBy).toBeNull();
+    await actAs(editor);
+    expect((await run(() => checkout(req("/x", { method: "POST" }), ctx({ id: doc.id })))).status).toBe(200);
+  });
+});
+
+describe("importing values from other documents", () => {
+  const imp = (fileId: number, sourceFileId: number, over: Record<string, unknown> = {}) =>
+    run(() => createImport(req("/api/file-import", { json: { fileId, sourceFileId, sourceFileName: "Src", sourceVariableName: "x", value: "1", ...over } })));
+
+  it("DOC-40 an import is created for a document you can edit from a document you can view; the list gives the source's link", async () => {
+    const u = await makeUser();
+    const [a, b] = [await makeFile(u), await makeFile(u)];
+    await actAs(u);
+    const r = await imp(a.id, b.id);
+    expect(r.status).toBe(201);
+    expect(r.body.sourceFileSlug).toBe(b.slug);
+    const list = await run(() => listImports(req(`/api/file-import?fileId=${a.id}`)));
+    expect(list.body).toHaveLength(1);
+  });
+
+  it("DOC-43 you cannot import from a document you cannot view: refused, nothing stored; and the list gives no link to a source you can no longer view", async () => {
+    const [u, other] = [await makeUser(), await makeUser()];
+    const mine = await makeFile(u);
+    const theirs = await makeFile(other);          // private
+    await actAs(u);
+    expect((await imp(mine.id, theirs.id)).status).toBe(403);
+    expect(await db.fileImport.count()).toBe(0);
+
+    await setPerm(theirs.id, { viewPerm: "everyone" });
+    expect((await imp(mine.id, theirs.id)).status).toBe(201);
+    await setPerm(theirs.id, { viewPerm: "list" });            // access is withdrawn later
+    const list = await run(() => listImports(req(`/api/file-import?fileId=${mine.id}`)));
+    expect(list.status).toBe(200);
+    expect(list.body[0].sourceFileSlug).toBeNull();
+  });
+
+  it("DOC-42 a document cannot import from itself, or in a circle (directly, or through other documents); a chain that is not a circle is fine", async () => {
+    const u = await makeUser();
+    const [a, b, c, d] = [await makeFile(u), await makeFile(u), await makeFile(u), await makeFile(u)];
+    await actAs(u);
+    expect((await imp(a.id, a.id)).status).toBe(409);
+    expect((await imp(a.id, b.id)).status).toBe(201);      // a uses b
+    expect((await imp(b.id, a.id)).status).toBe(409);      // b using a would close the circle
+    expect((await imp(b.id, c.id)).status).toBe(201);      // a uses b uses c
+    const r = await imp(c.id, a.id);                       // c using a: a -> b -> c -> a
+    expect(r.status).toBe(409);
+    expect(r.body.error).toMatch(/circular/);
+    expect((await imp(d.id, a.id)).status).toBe(201);      // d uses a: no circle
+    expect(await db.fileImport.count()).toBe(3);   // the refused ones were not stored
+  });
+
+  it("DOC-40b a bad id or a missing variable name is a 400; an import cannot be added to a document you cannot edit", async () => {
+    const [u, other] = [await makeUser(), await makeUser()];
+    const [a, b] = [await makeFile(u), await makeFile(u)];
+    const theirs = await makeFile(other);
+    await actAs(u);
+    expect((await imp(a.id, 0)).status).toBe(400);
+    expect((await imp(a.id, -4)).status).toBe(400);
+    expect((await imp(a.id, b.id, { sourceVariableName: "  " })).status).toBe(400);
+    expect((await imp(theirs.id, b.id)).status).toBe(403);
+    const made = await imp(a.id, b.id);
+    const id = Number(made.body.id);
+    expect((await run(() => putImport(req("/x", { method: "PUT", json: { localAlias: "y" } }), ctx({ id: "abc" })))).status).toBe(400);
+    expect((await run(() => deleteImport(req("/x", { method: "DELETE" }), ctx({ id: "abc" })))).status).toBe(400);
+    expect((await run(() => putImport(req("/x", { method: "PUT", json: { localAlias: "y" } }), ctx({ id })))).status).toBe(200);
+    expect((await run(() => deleteImport(req("/x", { method: "DELETE" }), ctx({ id })))).status).toBe(200);
+  });
+});
+
 describe("deleting an account", () => {
   const del = (json: object = { password: "password123" }) => run(() => deleteAccount(req("/api/profile", { method: "DELETE", json })));
 
@@ -266,6 +515,47 @@ describe("deleting an account", () => {
     expect(await db.filePermission.count({ where: { OR: [{ fileId: live.id }, { subjectType: "user", subjectId: u.id }] } })).toBe(0);
     expect(await db.file.findUnique({ where: { id: othersFile.id } })).not.toBeNull();
     expect(await db.user.findUnique({ where: { id: other.id } })).not.toBeNull();
+  });
+
+  it("ACCT-06h the images they uploaded are deleted from S3 with the account; another person's images and a handed-over file's image stay", async () => {
+    const [u, other] = [await makeUser(), await makeUser()];
+    const ws = await makeFile(u, { fileTypeId: "Workspace" });
+    const key = `uploads/${u.id}/abcdefghij.png`, otherKey = `uploads/${other.id}/klmnopqrst.png`, handedKey = `uploads/${u.id}/uvwxyzABCD.png`;
+    for (const k of [key, otherKey, handedKey]) s3Objects.set(k, new Uint8Array([1]));
+    await makeFile(u, { parentId: ws.id, fileTypeId: "Image", itemData: JSON.stringify({ imageSource: key }) });
+    await makeFile(other, { fileTypeId: "Image", itemData: JSON.stringify({ imageSource: otherKey }) });
+    const othersWs = await makeFile(other, { fileTypeId: "Workspace" });
+    await makeFile(u, { parentId: othersWs.id, fileTypeId: "Image", itemData: JSON.stringify({ imageSource: handedKey }) });
+    await actAs(u);
+    expect((await del()).status).toBe(200);
+    expect(s3Objects.has(key)).toBe(false);
+    expect(s3Objects.has(otherKey)).toBe(true);
+    expect(s3Objects.has(handedKey)).toBe(true);
+  });
+
+  it("ACCT-06i an image that a file we keep still uses is not deleted, and an S3 failure does not undo the deletion", async () => {
+    const u = await makeUser(); const other = await makeUser();
+    const ws = await makeFile(u, { fileTypeId: "Workspace" });
+    const key = `uploads/${u.id}/abcdefghij.png`;
+    s3Objects.set(key, new Uint8Array([1]));
+    await makeFile(u, { parentId: ws.id, fileTypeId: "Image", itemData: JSON.stringify({ imageSource: key }) });
+    await makeFile(other, { fileTypeId: "Image", itemData: JSON.stringify({ imageSource: key }) });
+    await actAs(u);
+    expect((await del()).status).toBe(200);
+    expect(s3Objects.has(key)).toBe(true);
+
+    const u2 = await makeUser();
+    const ws2 = await makeFile(u2, { fileTypeId: "Workspace" });
+    await makeFile(u2, { parentId: ws2.id, fileTypeId: "Image", itemData: JSON.stringify({ imageSource: `uploads/${u2.id}/zzzzzzzzzz.png` }) });
+    const send = (await import("@/utils/s3")).s3.send;
+    const before = s3Calls.length;
+    (await import("@/utils/s3")).s3.send = (async () => { throw new Error("AccessDenied"); }) as never;
+    await actAs(u2);
+    const r = await del();
+    (await import("@/utils/s3")).s3.send = send;
+    expect(r.status).toBe(200);
+    expect(await db.user.findUnique({ where: { id: u2.id } })).toBeNull();
+    expect(s3Calls.length).toBe(before);
   });
 
   it("ACCT-06d a member's files in someone else's workspace are handed to that workspace's owner, and their comments on it are removed", async () => {

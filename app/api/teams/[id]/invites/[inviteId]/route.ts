@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/utils/db";
 import { getSessionUser } from "@/utils/getSessionUser";
+import { badRequest, positiveId } from "@/utils/inputChecks";
 
 export async function DELETE(
   _req: NextRequest,
@@ -8,8 +9,10 @@ export async function DELETE(
 ) {
   const session = await getSessionUser();
   const { id, inviteId } = await params;
-  const teamId = parseInt(id);
-  const invId = parseInt(inviteId);
+  const teamId = positiveId(id);
+  if (teamId === null) return badRequest("Invalid id");
+  const invId = positiveId(inviteId);
+  if (invId === null) return badRequest("Invalid id");
 
   const team = await db.team.findUnique({
     where: { id: teamId },

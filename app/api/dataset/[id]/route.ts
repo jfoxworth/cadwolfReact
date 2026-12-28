@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/utils/db";
 import { getSessionUser } from "@/utils/getSessionUser";
+import { badRequest, positiveId, readJson } from "@/utils/inputChecks";
 
 // PUT /api/dataset/[id] — update name or description
 export async function PUT(
@@ -9,13 +10,14 @@ export async function PUT(
 ) {
   const { id } = await params;
   const { userId } = await getSessionUser();
-  const datasetId = Number(id);
+  const datasetId = positiveId(id);
+  if (datasetId === null) return badRequest("Invalid id");
 
   const existing = await db.dataset.findUnique({ where: { id: datasetId }, select: { userId: true } });
   if (!existing) return NextResponse.json({ error: "Not found" }, { status: 404 });
   if (existing.userId !== userId) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
-  const body = await req.json();
+  const body = await readJson(req);
   const { name, description } = body;
 
   const dataset = await db.dataset.update({
@@ -36,7 +38,8 @@ export async function DELETE(
 ) {
   const { id } = await params;
   const { userId } = await getSessionUser();
-  const datasetId = Number(id);
+  const datasetId = positiveId(id);
+  if (datasetId === null) return badRequest("Invalid id");
 
   const existing = await db.dataset.findUnique({ where: { id: datasetId }, select: { userId: true } });
   if (!existing) return NextResponse.json({ error: "Not found" }, { status: 404 });

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/utils/db";
 import { getSessionUser } from "@/utils/getSessionUser";
 import { checkPermission } from "@/utils/checkPermission";
+import { badRequest, positiveId } from "@/utils/inputChecks";
 
 // POST /api/file/[id]/discard — release lock without saving or bumping version
 export async function POST(
@@ -10,7 +11,8 @@ export async function POST(
 ) {
   const { id } = await params;
   const { userId } = await getSessionUser();
-  const fileId = Number(id);
+  const fileId = positiveId(id);
+  if (fileId === null) return badRequest("Invalid id");
 
   const file = await db.file.findUnique({
     where: { id: fileId },

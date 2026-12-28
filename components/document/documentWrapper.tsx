@@ -443,7 +443,6 @@ function renderBlock({
           isSelected={isSelected}
           onSelect={onSelect}
           onDefinitionChange={onDefinitionChange}
-          canUpload={canUpload}
         />
       );
       break;
@@ -662,6 +661,8 @@ interface LockInfo {
 interface DocumentWrapperProps {
   data: DocumentPageData;
   canEdit: boolean;
+  /** Admin of this document: may release a checkout held by someone else. */
+  canAdmin?: boolean;
   lockInfo?: LockInfo;
   canUpload?: boolean;
   versionInfo?: VersionInfo;
@@ -679,6 +680,7 @@ export interface VersionInfo {
 function DocumentWrapperInner({
   data,
   canEdit,
+  canAdmin = false,
   lockInfo: initialLockInfo,
   canUpload = false,
   versionInfo = { thisVersion: 1, currentVersion: 1, isLocked: false, currentSlug: "" },
@@ -714,8 +716,13 @@ function DocumentWrapperInner({
   };
 
   const handleCheckin = async () => {
-    // Save any dirty blocks first, then check in
-    await handlePersistRef.current();
+    // Save any dirty blocks first, then check in. If the save does not complete, stay checked out: checking in
+    // reloads the page, which would throw the unsaved edits away.
+    const saved = await handlePersistRef.current();
+    if (!saved) {
+      alert("Your changes could not be saved, so the document was not checked in. Fix the problem (see the save message) and try again.");
+      return;
+    }
     setLockLoading(true);
     try {
       const res = await fetch(`/api/file/${document.id}/checkin`, { method: "POST" });
@@ -730,13 +737,30 @@ function DocumentWrapperInner({
   };
 
   const handleDiscard = async () => {
-    if (!window.confirm("Discard your checkout? Any unsaved changes will remain but the lock will be released.")) return;
+    if (!window.confirm("Discard your changes? Everything you changed since your last Save is thrown away and the document is released. Changes you already saved stay.")) return;
     setLockLoading(true);
     try {
       const res = await fetch(`/api/file/${document.id}/discard`, { method: "POST" });
       if (res.ok) {
         setLockInfo({ lockedBy: null, lockedAt: null, lockedByName: null, isLockedByMe: false });
+        // Reloading brings the page back to what is saved, which drops the unsaved edits.
+        window.location.reload();
       }
+    } finally {
+      setLockLoading(false);
+    }
+  };
+
+  // An admin releases a checkout held by someone else (a holder who is away, or has left). Their unsaved edits
+  // are lost; what they saved stays.
+  const handleReleaseOthers = async () => {
+    const who = lockInfo.lockedByName ?? "another user";
+    if (!window.confirm(`Release the checkout held by ${who}? Anything ${who} changed but did not save is lost, and they will no longer hold the document.`)) return;
+    setLockLoading(true);
+    try {
+      const res = await fetch(`/api/file/${document.id}/discard`, { method: "POST" });
+      if (res.ok) window.location.reload();
+      else alert("The checkout could not be released. Please try again.");
     } finally {
       setLockLoading(false);
     }
@@ -768,31 +792,38 @@ function DocumentWrapperInner({
     let cancelled = false;
 
     (async () => {
+      type Exported = Record<string, { value: string; units: string | null }>;
       const fetchedMaps = await Promise.all(
-        uniqueSourceIds.map(async (srcId) => {
+        uniqueSourceIds.map(async (srcId): Promise<{ srcId: number; values: Exported; problem: string | null }> => {
           try {
             const res = await fetch(`/api/file/${srcId}/exported-values`);
-            if (!res.ok) return { srcId, values: {} as Record<string, { value: string; units: string | null }> };
-            return { srcId, values: await res.json() as Record<string, { value: string; units: string | null }> };
+            if (!res.ok) {
+              const gone = res.status === 403 || res.status === 404;
+              return { srcId, values: {}, problem: gone ? "The source document is no longer available to you (removed, deleted or no longer shared)." : "The source document could not be read." };
+            }
+            return { srcId, values: await res.json() as Exported, problem: null };
           } catch {
-            return { srcId, values: {} as Record<string, { value: string; units: string | null }> };
+            return { srcId, values: {}, problem: "The source document could not be reached." };
           }
         }),
       );
       if (cancelled) return;
 
-      const valuesBySource = new Map(fetchedMaps.map((m) => [m.srcId, m.values]));
+      const bySource = new Map(fetchedMaps.map((m) => [m.srcId, m]));
 
       setFileImports((prev) => {
         const updated = prev.map((fi) => {
-          const sourceValues = valuesBySource.get(fi.sourceFileId);
-          if (!sourceValues) return fi;
+          const source = bySource.get(fi.sourceFileId);
+          if (!source) return fi;
+          // The source could not be read: keep the stored value, but say so.
+          if (source.problem) return { ...fi, sourceProblem: source.problem };
+          const sourceValues = source.values;
 
           // Find the exported value case-insensitively
           const key = Object.keys(sourceValues).find(
             (k) => k.toLowerCase() === fi.sourceVariableName.toLowerCase(),
           );
-          if (!key) return fi;
+          if (!key) return { ...fi, sourceProblem: `The source document no longer has a variable named "${fi.sourceVariableName}".` };
 
           const fetched = sourceValues[key];
           return {
@@ -801,6 +832,7 @@ function DocumentWrapperInner({
             units: fetched.units,
             // Always clear in local state — values are refreshed now and will be re-solved.
             needsUpdate: false,
+            sourceProblem: null,
           };
         });
 
@@ -808,7 +840,7 @@ function DocumentWrapperInner({
         updated.forEach((fi, idx) => {
           const prev_fi = prev[idx];
           const changed = fi.value !== prev_fi.value || fi.units !== prev_fi.units;
-          if (changed || prev_fi.needsUpdate) {
+          if (!fi.sourceProblem && (changed || prev_fi.needsUpdate)) {
             fetch(`/api/file-import/${fi.id}`, {
               method: "PUT",
               headers: { "Content-Type": "application/json" },
@@ -1978,14 +2010,17 @@ function DocumentWrapperInner({
   const [cadPushNotifs, setCadPushNotifs] = useState<CadPushNotif[]>([]);
   const cadPushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const handlePersist = useCallback(async () => {
-    if (saveInProgressRef.current) return;
+  // Returns true when every change was saved, false when nothing was saved or a save failed or was already running.
+  const handlePersist = useCallback(async (): Promise<boolean> => {
+    if (saveInProgressRef.current) return false;
     saveInProgressRef.current = true;
     setSaving(true);
     setSaveStatus(null);
+    // Ids the server gave to blocks created during this save. Kept outside the try so that, if a later block
+    // fails, the blocks that were created are not created a second time by the next save.
+    const refIdUpdates: Record<string, string> = {};
     try {
       const dirty = virtualBlocks.filter((b) => b._status !== "clean");
-      const refIdUpdates: Record<string, string> = {};
 
       await Promise.all(
         dirty.map(async (block) => {
@@ -2008,11 +2043,12 @@ function DocumentWrapperInner({
               throw new Error(`Failed to save new block (order ${block.order}): ${res.status}`);
             }
           } else if (block._status === "modified" && block.refId) {
-            await fetch(`/api/component/${block.refId}`, {
+            const putRes = await fetch(`/api/component/${block.refId}`, {
               method: "PUT",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ content, order: block.order }),
             });
+            if (!putRes.ok) throw new Error(`Failed to save block ${block.refId}: ${putRes.status}`);
           } else if (block._status === "deleted" && block.refId) {
             const delRes = await fetch(`/api/component/${block.refId}`, { method: "DELETE" });
             if (!delRes.ok) throw new Error(`Failed to delete block ${block.refId}: ${delRes.status}`);
@@ -2132,8 +2168,15 @@ function DocumentWrapperInner({
               });
           });
       }
+      return true;
     } catch {
+      // Blocks the server did create keep their new ids and count as changed, so the next save updates them
+      // instead of adding them again. Everything else stays marked as unsaved.
+      setVirtualBlocks((prev) =>
+        prev.map((b) => (refIdUpdates[b.id] ? { ...b, refId: refIdUpdates[b.id], _status: "modified" as const } : b)),
+      );
       setSaveStatus("error");
+      return false;
     } finally {
       saveInProgressRef.current = false;
       setSaving(false);
@@ -2422,6 +2465,17 @@ function DocumentWrapperInner({
               <a href={`/document/${versionInfo.currentSlug}`} className="font-medium underline">Open the current version.</a>
             </div>
           )}
+          {fileImports.some((fi) => fi.sourceProblem) && (
+            <div className="mb-4 rounded border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+              <p className="font-medium">Some imported values could not be refreshed and may be out of date:</p>
+              <ul className="mt-1 list-disc pl-5">
+                {fileImports.filter((fi) => fi.sourceProblem).map((fi) => (
+                  <li key={fi.id}><span className="font-mono">{fi.localAlias}</span> from {fi.sourceFileName || `document ${fi.sourceFileId}`}: {fi.sourceProblem}</li>
+                ))}
+              </ul>
+              <button onClick={() => setShowFileInputs(true)} className="mt-1 font-medium underline">Open File Inputs</button>
+            </div>
+          )}
           <div className="mb-6 pb-4 border-b border-gray-200">
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -2471,6 +2525,16 @@ function DocumentWrapperInner({
                     <Lock size={12} />
                     Checked out by {lockInfo.lockedByName ?? "another user"}
                   </span>
+                )}
+                {lockInfo.lockedBy && !lockInfo.isLockedByMe && canAdmin && (
+                  <button
+                    onClick={handleReleaseOthers}
+                    disabled={lockLoading}
+                    className="flex items-center gap-1.5 rounded border border-amber-300 px-3 py-1 text-xs text-amber-700 hover:bg-amber-50 disabled:opacity-50"
+                  >
+                    <LockOpen size={12} />
+                    Release checkout
+                  </button>
                 )}
                 <button
                   onClick={() => setShowVersionHistory(true)}

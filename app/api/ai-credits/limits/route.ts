@@ -2,12 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser } from "@/utils/getSessionUser";
 import { db } from "@/utils/db";
 import { dollarsToUnits, CREDITS_PER_DOLLAR } from "@/utils/aiCredits";
+import { readJson } from "@/utils/inputChecks";
 
 // POST /api/ai-credits/limits { teamId, userId, monthlyCredits } — sets one team member's monthly cap on the
 // team's shared AI credits. monthlyCredits null (or empty) removes the cap. Team owner or admin only.
 export async function POST(req: NextRequest) {
   const session = await getSessionUser();
-  const { teamId, userId, monthlyCredits } = await req.json() as {
+  const { teamId, userId, monthlyCredits } = await readJson(req) as {
     teamId?: number; userId?: number; monthlyCredits?: number | null;
   };
   if (!Number.isInteger(teamId) || !Number.isInteger(userId)) {

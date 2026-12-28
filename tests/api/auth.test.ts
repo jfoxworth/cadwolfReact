@@ -97,9 +97,19 @@ describe("password login", () => {
   });
 
   it("AUTH-07b a server error on login does not send internal error text to the browser", async () => {
-    const r = await run(() => login(req("/api/auth/login", { text: "{not json", headers: { ...ip(), "content-type": "application/json" } })));
+    const { vi } = await import("vitest");
+    const bcrypt = (await import("bcryptjs")).default;
+    const u = await makeUser();
+    const spy = vi.spyOn(bcrypt, "compare").mockRejectedValueOnce(new Error("connection to 10.0.0.5 refused: secret internal detail") as never);
+    const r = await run(() => login(req("/api/auth/login", { json: { email: u.email, password: "password123" }, headers: ip() })));
+    spy.mockRestore();
     expect(r.status).toBe(500);
-    expect(JSON.stringify(r.body)).not.toMatch(/JSON|token|position/i);
+    expect(JSON.stringify(r.body)).not.toMatch(/10\.0\.0\.5|secret|connection|refused/i);
+  });
+
+  it("AUTH-07c unreadable JSON, or an email or password that is not text, is a 400, not a server error", async () => {
+    expect((await run(() => login(req("/api/auth/login", { text: "{not json", headers: { ...ip(), "content-type": "application/json" } })))).status).toBe(400);
+    expect((await run(() => login(req("/api/auth/login", { json: { email: 5, password: { a: 1 } }, headers: ip() })))).status).toBe(400);
   });
 
   it("AUTH-08 missing email or password is a 400", async () => {

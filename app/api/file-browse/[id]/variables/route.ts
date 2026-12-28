@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/utils/db";
 import { getSessionUser } from "@/utils/getSessionUser";
 import { checkPermission } from "@/utils/checkPermission";
+import { badRequest, positiveId } from "@/utils/inputChecks";
 
 // componentTypeId values that define variables
 const VARIABLE_TYPE_IDS = [3, 14, 15];
@@ -20,14 +21,16 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
+  const numId = positiveId(id);
+  if (numId === null) return badRequest("Invalid id");
   const { userId } = await getSessionUser();
 
-  const canView = await checkPermission(Number(id), userId, "view");
+  const canView = await checkPermission(numId, userId, "view");
   if (!canView) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const components = await db.component.findMany({
     where: {
-      fileId:          Number(id),
+      fileId:          numId,
       componentTypeId: { in: VARIABLE_TYPE_IDS },
       inEdit:          1,
       deletedAt:       null,

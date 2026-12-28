@@ -2,8 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/utils/db";
 import { getSessionUser } from "@/utils/getSessionUser";
 import { checkPermission } from "@/utils/checkPermission";
-
-const LOCK_TIMEOUT_MS = 24 * 60 * 60 * 1000; // 24 hours
+import { badRequest, positiveId } from "@/utils/inputChecks";
 
 // POST /api/file/[id]/checkout — lock a Document or Dataset for editing
 export async function POST(
@@ -12,7 +11,8 @@ export async function POST(
 ) {
   const { id } = await params;
   const { userId } = await getSessionUser();
-  const fileId = Number(id);
+  const fileId = positiveId(id);
+  if (fileId === null) return badRequest("Invalid id");
 
   const canEdit = await checkPermission(fileId, userId, "edit");
   if (!canEdit) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -31,16 +31,12 @@ export async function POST(
 
   // Check if lock is held by another user
   if (file.lockedBy !== null && file.lockedBy !== userId) {
-    const isStale = file.lockedAt && Date.now() - file.lockedAt.getTime() > LOCK_TIMEOUT_MS;
-    if (!isStale) {
-      // Return locker's name for the UI
-      const locker = await db.user.findUnique({ where: { id: file.lockedBy }, select: { name: true } });
-      return NextResponse.json(
-        { error: "File is checked out", lockedBy: file.lockedBy, lockedByName: locker?.name ?? "another user", lockedAt: file.lockedAt?.toISOString() },
-        { status: 409 },
-      );
-    }
-    // Stale lock — auto-release and fall through to checkout
+    // Return locker's name for the UI
+    const locker = await db.user.findUnique({ where: { id: file.lockedBy }, select: { name: true } });
+    return NextResponse.json(
+      { error: "File is checked out", lockedBy: file.lockedBy, lockedByName: locker?.name ?? "another user", lockedAt: file.lockedAt?.toISOString() },
+      { status: 409 },
+    );
   }
 
   const now = new Date();

@@ -5,12 +5,13 @@ import { getSessionUser } from "@/utils/getSessionUser";
 import { checkPermission } from "@/utils/checkPermission";
 import { embedComponent } from "@/utils/embedComponent";
 import { deriveIsRequirement } from "@/utils/requirementFlag";
-import { VALID_COMPONENT_TYPE_IDS, badRequest } from "@/utils/inputChecks";
+import { VALID_COMPONENT_TYPE_IDS, badRequest, readJson } from "@/utils/inputChecks";
+import { checkedOutByOther } from "@/utils/checkoutLock";
 
 // POST /api/component — add a block to a document
 export async function POST(req: NextRequest) {
   const { userId } = await getSessionUser();
-  const body = await req.json();
+  const body = await readJson(req);
   const { fileId, componentTypeId, content, order, itemid, name } = body;
 
   if (!VALID_COMPONENT_TYPE_IDS.has(componentTypeId)) return badRequest("Unknown block type");
@@ -19,6 +20,8 @@ export async function POST(req: NextRequest) {
 
   const canEdit = await checkPermission(Number(fileId), userId, "edit");
   if (!canEdit) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const locked = await checkedOutByOther(Number(fileId), userId);
+  if (locked) return locked;
 
   // The page has already set the position of every block and saves each one with its own order, so
   // the order is stored exactly as sent. Nothing is shifted here.

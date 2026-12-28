@@ -8,6 +8,7 @@ import { traceConfig, tracingOn } from "@/lib/ai/tracing";
 import { plainErrorMessage } from "@/lib/ai/models";
 import type { BuildEvent } from "@/agents/types";
 import { getBalanceCredits, newUsageTally, parseRequestedTeamId, recordUsage, resolveAccount, runBudgetDollars, spendBlock } from "@/utils/aiCredits";
+import { tooManyRequests } from "@/utils/rateLimit";
 
 // Entry point for the agentic part tree build (see PART_TREE_BUILD_PROCESS.md). The build runs
 // inside this one streaming request and reports progress as NDJSON events; the agents
@@ -24,6 +25,10 @@ export async function POST(req: NextRequest) {
   if (!allowedUserId || userId !== allowedUserId) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
+
+  // Every run spends AI credits: 10 starts a minute per person, the same allowance as the chat.
+  const limited = tooManyRequests(`ai:${userId}`, { limit: 10, windowMs: 60 * 1000 });
+  if (limited) return limited;
 
   const { partTreeId, prompt, provider, modelKey, effortKey, designOnly, teamId } = await req.json();
 

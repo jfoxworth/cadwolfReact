@@ -101,7 +101,8 @@ Session and logout
 - [ ] ACCT-03 A: Profile update: name, username (rules and uniqueness), AI company/model/effort (unknown or unavailable models refused).
 - [x] ACCT-04 A: Claim-username after OAuth: valid, taken, invalid.
 - [x] ACCT-05 A: Delete account needs the password and the word DELETE; wrong ones refused.
-- [~] ACCT-06 A: Delete account (decided by the owner): files the person made in someone else's workspace are handed to that workspace's owner; files in their own workspaces are deleted with their blocks, versions, comments, locks, sharing and CAD links; comments they wrote anywhere are deleted with the replies under them; their access to others' files is removed (ACCT-06, 06d). NOT DONE: images in S3 are not removed, and AI credit, usage and purchase records are kept (no foreign key; needs a decision on keeping billing records).
+- [~] ACCT-06 A: Delete account (decided by the owner): files the person made in someone else's workspace are handed to that workspace's owner; files in their own workspaces are deleted with their blocks, versions, comments, locks, sharing and CAD links; comments they wrote anywhere are deleted with the replies under them; their access to others' files is removed (ACCT-06, 06d); the pictures of their Image files are deleted from S3 (only under their own uploads/<id>/ folder, never one that another Image file which stays also names; an S3 failure is logged and does not undo the deletion) (ACCT-06h, 06i). The app's AWS user is allowed to delete under `uploads/*` (policy AccessCadwolfS3, checked 2026-12-28); a real delete on the live bucket is not yet tried. NOT DONE: AI credit, usage and purchase records are kept (no foreign key; needs a decision on keeping billing records).
+- [x] FILE-08 A: Deleting an Image file removes its picture from S3 (even if a document block shows it, which then shows nothing); deleting a folder or workspace removes the pictures of the Image files inside it, subfolders included; deleting a document removes nothing from S3 and does not touch Image files; a picture that another live Image file also names is kept; an S3 failure is logged and never undoes the deletion (FILE-08 to 08d). The image block's Upload tab was removed (2026-12-28): a block takes a URL or an Image file already in a workspace, so every uploaded picture has an Image file. Any picture uploaded through that tab before the change has no Image file and stays in S3; not yet counted.
 - [x] ACCT-07 A: Delete account cancels the user's Pro subscription in Stripe.
 - [x] ACCT-08 A: A team the person owns that nobody else is in is deleted with the account and its subscription cancelled (ACCT-08). If the team still has members, the deletion is refused with 409 and nothing is cancelled or deleted (ACCT-08b).
 - [x] ACCT-09 A: Delete account when the user is a member of another team: removed from it and the owner's seat count drops.
@@ -223,9 +224,12 @@ Not leaking
 ## DOC. Documents (everything except the math)
 
 Document lifecycle
-- [!] DOC-01 A: Create a document; open it by id, slug, and path.
-- [!] DOC-02 A: Rename, copy, move, delete, undelete.
-- [!] DOC-03 A: Save blocks: new, changed, reordered, and deleted blocks are all stored; reload shows the same document in the same order.
+- [x] DOC-01 A: Create a document; open it by id, slug, and path (DOC-01, 01b to 01f).
+- [~] DOC-02 A: Rename, copy, move, delete (DOC-02, 02b to 02i; a junk id on reorder gave a server error, fixed). NOT POSSIBLE: undelete does not exist in the app (deleted files are hidden for good), see DOC-02j.
+- [~] DOC-03 A: Save blocks: new, changed, reordered, and deleted blocks are all stored (DOC-03 to 03d, server side). The page's own save logic is not tested: see DOC-03e, 03f.
+- [x] DOC-02j A: A deleted (soft) document, or one inside a deleted folder, does not open by id or slug and refuses saves, renames and new blocks, for everyone including its owner (fixed 2026-12-28: `utils/resolveRoute.ts`, `utils/checkPermission.ts`; DOC-02j, 02k). Undelete itself does not exist: listed in `TODO.md`.
+- [~] DOC-03e E: Saving a changed block checks the server's answer; on a refusal or failure the page shows the save error and keeps the block marked unsaved (fixed 2026-12-28 in `components/document/documentWrapper.tsx`). Needs a hand check in the browser (block the request in the browser's Network tab, edit a block, save).
+- [~] DOC-03f E: If one block fails during a save, the blocks that were created keep their new ids and are updated, not created again, by the next save (fixed 2026-12-28, same place). Needs a hand check: add two blocks, make the second request fail, save, then save again: no duplicates.
 - [ ] DOC-04 A: Loading shows the last saved solutions and runs no solve ([x] `regression/no-solve-on-load` covers the solver side).
 - [x] DOC-05 A: Two saves in a row, and a save from an old copy of the page (stale): defined behavior, no silent data loss.
 - [ ] DOC-06 E: Two tabs open on one document: edit in one, the other updates or warns.
@@ -253,10 +257,10 @@ Blocks: for each type below the same set applies: create, edit, save and reload,
 - [ ] DOC-36 E: Delete a block that other blocks depend on: dependents show the error and recover when restored.
 
 Dependencies and imports
-- [ ] DOC-40 A: Import variables from another document: values arrive, a rename in the source is reported.
+- [~] DOC-40 A: Import variables from another document: created only from a document you can view, into one you can edit; bad ids and empty names are 400 (DOC-40, 40b). Values arrive on page load: needs a hand check. A rename in the source is reported on the page (banner and File Inputs dialog; needs a hand check).
 - [ ] DOC-41 A: Source changes mark dependents stale (`mark-dependents-stale`); re-solving refreshes them.
-- [ ] DOC-42 A: Circular imports are detected and reported.
-- [ ] DOC-43 A: Importing from a document the user cannot view is refused; losing access later shows an error, not stale data.
+- [x] DOC-42 A: Circular imports are refused when added, directly, through other documents, and to itself (409 with a plain message; shown in the File Inputs dialog). Circles that already existed before this check are not touched (DOC-42).
+- [~] DOC-43 A: Importing from a document the user cannot view is refused (403), and the import list gives no link to a source no longer viewable (DOC-43). Losing access, or deleting the source, later: the page keeps the last saved value and shows a warning banner and a warning in File Inputs (needs a hand check).
 - [ ] DOC-44 A: Function blocks and function settings (`function-blocks`, `function-settings`).
 - [ ] DOC-45 A: Exported values and series endpoints return the right data.
 
@@ -264,7 +268,7 @@ Versions and comments
 - [x] DOC-50 U: Version rules and comment rules (`lib/versions/__tests__`).
 - [x] DOC-51 A: Check in a version, list versions, view one, restore one (new content, history kept).
 - [ ] DOC-52 A: A version is read-only for everyone, including the owner (see PERM-09).
-- [ ] DOC-53 A: Check out / discard / checkin flow and conflicts.
+- [~] DOC-53 A: Check out / discard / checkin flow and conflicts. DONE 2026-12-28: while one person holds the checkout the server refuses block saves from anyone else (409, names the holder), also after an old checkout was taken over (DOC-53, 53a); a document nobody holds is not refused (the part tree page saves without a checkout). Page changes needing a hand check: Check in stops and stays checked out if the save fails (DOC-53b); Discard throws away unsaved edits (everything since the last Save; saved edits stay) and reloads (DOC-53c). REMOVED 2026-12-28 at the owner's request: the 24-hour automatic release of a checkout. A checkout now lasts until the holder checks in or discards, or an admin releases it (DOC-53a). An admin of the document sees a "Release checkout" button when someone else holds it (DOC-53d for the rule; the button needs a hand check).
 - [x] DOC-54 A: Comments: create on a block and on the document, reply, resolve, delete; comment-only user cannot edit; soft delete (`deletedAt`).
 - [ ] DOC-55 A: Comments on a version.
 - [ ] DOC-56 E: Comments and versions panels in the UI.
@@ -473,25 +477,25 @@ Limits
 
 ## SEC. Security (cross-cutting)
 
-- [!] SEC-01 A: Sweep of all routes (see PERM-60, PERM-61).
-- [ ] SEC-02 A: CSRF: state-changing routes reject cross-site requests (sameSite plus origin check).
-- [ ] SEC-03 M: Security headers: content security policy, frame options, content-type options, referrer policy, HSTS.
-- [ ] SEC-04 A: Admin page and admin actions allowed only for `ADMIN_EMAILS`; a user cannot add themselves.
-- [ ] SEC-10 A: SQL injection strings in every free-text and id parameter return validation errors, not server errors; review every raw query.
-- [ ] SEC-11 A: Path traversal in upload names and slugs.
-- [ ] SEC-12 A: Very large JSON bodies are refused.
-- [!] SEC-13 A: Ids as strings, negatives, floats, arrays: each route answers 400, not 500.
+- [x] SEC-01 A: Sweep of all routes: every route refuses a signed-out call unless it is on the named public list (`tests/api/routeSweep.test.ts`, PERM-60, PERM-61).
+- [x] SEC-02 A: CSRF: the session cookie is httpOnly, SameSite=Lax and secure in production, so a cross-site post carries no session; no GET route changes data (SEC-02, 02a in `tests/api/securityBasics.test.ts`). There is no separate Origin check.
+- [~] SEC-03 M: Security headers added in `next.config.mjs` (SEC-03): nosniff, X-Frame-Options SAMEORIGIN, Referrer-Policy, HSTS for one year, Permissions-Policy, and the framework header is off. NOT ADDED: a Content-Security-Policy: it needs a pass in a browser first (Google Analytics, Stripe, images from S3, web workers, the video block). After deploying, check the headers on the live site.
+- [x] SEC-04 A: Admin page allowed only for `ADMIN_EMAILS` (exact address, any letter case) and only on an account whose email is verified (SEC-04; list logic in `utils/isAdmin.ts`). The admin page has no actions, only statistics. The page gate itself needs a hand check.
+- [x] SEC-10 A: SQL injection text and `../` in every id, query and body field of every route: no server error (SEC-13 sweep, `junkInput.test.ts`); every raw query is a tagged template with values sent separately, and a test fails if an `*Unsafe` call or string-built SQL appears in `app/`, `utils/`, `lib/` or `graphs/` (SEC-10). `scripts/run-sql-file.ts` runs migration files and is not reachable from the web.
+- [x] SEC-11 A: Path traversal: the stored key of an upload is made by the server whatever the file name says (SEC-11); the image route accepts only the exact key shape (FILE-07g).
+- [~] SEC-12 A: Very large JSON bodies: a request announcing a body over 10 MB (11 MB for an upload) is refused with 413 before any route reads it (`middleware.ts`, SEC-12); the chat has its own, lower limit. A request sent without a length is not caught here.
+- [x] SEC-13 A: Ids as text, negatives, fractions, huge numbers; broken or wrong-type JSON; NUL characters; junk query values: no route answers 5xx. `tests/api/junkInput.test.ts` calls every route and method (about 400 pairs) with each of these as a signed-in user. Not swept (named in the test, with reasons): `chat`, `part-tree/build`, `part-tree/generate-document` (call AI models), `webhook` (needs a signed event), and the Onshape / Fusion / provider sign-in routes (reach the outside network; no fake yet). Shared helpers in `utils/inputChecks.ts` (`positiveId` caps ids at the database limit, `readJson` treats an unreadable body as empty and strips NUL characters). Fixed 2026-12-28: 72 route and method pairs answered 5xx.
 - [ ] SEC-20 E: Script tags and event handlers in text blocks, headers, comments, names, dataset cells, tooltips and plot labels do not run.
 - [ ] SEC-21 E: LaTeX and HTML in equations cannot inject script.
 - [ ] SEC-22 A: Imported files (CSV, CAD data) cannot inject formulas or scripts.
-- [ ] SEC-30 A: Open redirects: login and OAuth `redirect` parameters only accept our own paths.
-- [ ] SEC-31 A: Password hashing uses bcrypt with a sane cost; passwords never logged or returned.
-- [ ] SEC-32 M: Dependency audit (`pnpm audit`) has no high or critical issues.
-- [ ] SEC-33 M: Secrets scan of the repository and its history.
-- [ ] SEC-34 A: Rate limits exist on every route that costs money, sends email, or enumerates users (login, register, reset, verify, invite, chat, builds, upload, username check, search). [!]
+- [x] SEC-30 A: Open redirects: after sign-in only a path on this site is followed (`utils/safeRedirect.ts`, SEC-30; fixed 2026-12-28: `/login?from=https://other.site` used to send a signed-in or signing-in person there). The OAuth callbacks redirect only to the app's own origin.
+- [x] SEC-31 A: Passwords use bcrypt cost 10 and no answer (register, login, me, profile) carries a password or hash (SEC-31); no route logs a password.
+- [!] SEC-32 M: Dependency audit (`pnpm audit --prod`, 2026-12-28): 273 findings, 7 critical, 85 high. The ones that matter: Next.js 16.1.6 has 4 critical (remote code execution: image optimization API, `use cache`) and 14 high advisories, fixed in 16.4.1 or later; nodemailer, nanoid, tiptap have high ones with newer versions. The rest sit in dev or tooling packages (shadcn, prisma dev, langsmith, plotly). Needs the owner to upgrade (the lockfile must be changed with the owner's pnpm).
+- [x] SEC-33 M: Secrets scan 2026-12-28: no env, key or credential file is tracked or was ever committed, and a pattern scan of all 114 commits (Stripe, Anthropic, OpenAI, AWS, Google, GitHub, Slack, private keys, Resend, `SECRET="..."` forms) found nothing. Pattern-based, so it cannot see an oddly shaped secret.
+- [x] SEC-34 A: Rate limits: sign-in, register, reset, verify, username check, chat (already) and now team invites 20/hour, email change 5/hour, uploads 30/minute, Stripe checkout and credit packs 20/hour together, part tree build and document generation 10/minute (SEC-34a to 34f). The address used is the last `X-Forwarded-For` entry (the first can be forged; fixed 2026-12-28). The AI build limits were added and tested before any model is reached; their runs are otherwise untested.
 - [ ] SEC-35 M: The in-memory rate limiter is correct with more than one dyno, or we run one.
-- [ ] SEC-36 A: Webhook endpoint accepts only Stripe-signed requests.
-- [ ] SEC-37 A: Email sending cannot be abused to spam arbitrary addresses (invite and verification limits).
+- [x] SEC-36 A: Webhook endpoint accepts only Stripe-signed requests (BILL-20).
+- [x] SEC-37 A: Email cannot be used to spam: invites 20/hour per person, email change 5/hour, verification 5/hour, reset requests limited (SEC-34b, 34c, AUTH tests).
 
 ## DATA. Data safety, backups, import and export
 

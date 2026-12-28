@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/utils/db";
 import { getSessionUser } from "@/utils/getSessionUser";
 import { checkPermission } from "@/utils/checkPermission";
+import { badRequest, positiveId } from "@/utils/inputChecks";
 
 // POST /api/file/[id]/snapshot — create a point-in-time snapshot of a PART_TREE and all descendants
 export async function POST(
@@ -10,7 +11,8 @@ export async function POST(
 ) {
   const { id } = await params;
   const { userId } = await getSessionUser();
-  const partTreeId = Number(id);
+  const partTreeId = positiveId(id);
+  if (partTreeId === null) return badRequest("Invalid id");
 
   const canEdit = await checkPermission(partTreeId, userId, "edit");
   if (!canEdit) return NextResponse.json({ error: "Forbidden" }, { status: 403 });

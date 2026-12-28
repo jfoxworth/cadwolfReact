@@ -16,6 +16,8 @@ export async function checkPermission(
   userId: number,
   level: PermLevel,
 ): Promise<boolean> {
+  // An id that cannot be a file (missing, a fraction, negative, too large for the database) gives no access.
+  if (!Number.isInteger(fileId) || fileId < 1 || fileId > 2_147_483_647) return false;
   return _check(fileId, userId, level, new Set());
 }
 
@@ -40,9 +42,12 @@ async function _check(
 
   const file = await db.file.findUnique({
     where: { id: fileId },
-    select: { userId: true, parentId: true, itemData: true, fileTypeId: true },
+    select: { userId: true, parentId: true, itemData: true, fileTypeId: true, deletedAt: true },
   });
   if (!file) return false;
+
+  // A deleted file gives nobody any access, its owner included: it cannot be opened or saved into.
+  if (file.deletedAt) return false;
 
   // A stored version of a document is locked: it can be viewed (by the same people who can view the live
   // document, which it is a child of) and nothing else, whoever owns it. See utils/documentVersions.ts.

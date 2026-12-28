@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/utils/db";
 import { getSessionUser } from "@/utils/getSessionUser";
+import { readJson } from "@/utils/inputChecks";
 
 // POST /api/part-tree/equation-values
 // Body: { fileIds: number[], variableName: string }
@@ -8,7 +9,7 @@ import { getSessionUser } from "@/utils/getSessionUser";
 export async function POST(req: NextRequest) {
   await getSessionUser();
 
-  const { fileIds, variableName } = (await req.json()) as {
+  const { fileIds, variableName } = (await readJson(req)) as {
     fileIds: number[];
     variableName: string;
   };

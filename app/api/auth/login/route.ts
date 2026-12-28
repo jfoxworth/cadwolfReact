@@ -6,15 +6,16 @@ import { db } from "@/utils/db";
 import { sessionOptions, type SessionData } from "@/utils/session";
 import { checkRateLimit, getClientIp } from "@/utils/rateLimit";
 import { ensureRootWorkspace } from "@/utils/ensureRootWorkspace";
+import { readJson } from "@/utils/inputChecks";
 
 export async function POST(req: NextRequest) {
   const { limited } = checkRateLimit(`login:${getClientIp(req)}`, { limit: 5, windowMs: 15 * 60 * 1000 });
   if (limited) return NextResponse.json({ error: "Too many attempts. Please try again later." }, { status: 429 });
 
   try {
-    const { email, password } = await req.json() as { email: string; password: string };
+    const { email, password } = await readJson(req) as { email: string; password: string };
 
-    if (!email || !password) {
+    if (!email || !password || typeof email !== "string" || typeof password !== "string") {
       return NextResponse.json({ error: "Email and password are required" }, { status: 400 });
     }
 

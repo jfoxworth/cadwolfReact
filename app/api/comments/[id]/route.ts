@@ -3,10 +3,11 @@ import { db } from "@/utils/db";
 import { getSessionUser } from "@/utils/getSessionUser";
 import { canComment, checkPermission } from "@/utils/checkPermission";
 import { cleanBody } from "@/utils/documentComments";
+import { positiveId, readJson } from "@/utils/inputChecks";
 
 async function load(idParam: string) {
-  const id = Number(idParam);
-  if (!Number.isInteger(id)) return null;
+  const id = positiveId(idParam);
+  if (id === null) return null;
   const c = await db.documentComment.findUnique({ where: { id } });
   return c && !c.deletedAt ? c : null;
 }
@@ -23,7 +24,7 @@ export async function PATCH(
   if (!comment) return NextResponse.json({ error: "Not found" }, { status: 404 });
   if (!(await canComment(comment.fileId, userId))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
-  const input = await req.json().catch(() => ({})) as { body?: unknown; resolved?: unknown };
+  const input = await readJson(req).catch(() => ({})) as { body?: unknown; resolved?: unknown };
 
   if (input.body !== undefined) {
     if (comment.authorId !== userId) return NextResponse.json({ error: "Only the author can edit a comment." }, { status: 403 });

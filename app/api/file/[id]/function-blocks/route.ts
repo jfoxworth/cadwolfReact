@@ -3,6 +3,7 @@ import { db } from "@/utils/db";
 import { getSessionUser } from "@/utils/getSessionUser";
 import { checkPermission } from "@/utils/checkPermission";
 import { componentToBlock } from "@/utils/transformers";
+import { badRequest, positiveId } from "@/utils/inputChecks";
 
 // GET /api/file/[id]/function-blocks
 // Returns the equation blocks for a document so it can be used as a callable function.
@@ -12,7 +13,8 @@ export async function GET(
 ) {
   const { id } = await params;
   const { userId } = await getSessionUser();
-  const fileId = Number(id);
+  const fileId = positiveId(id);
+  if (fileId === null) return badRequest("Invalid id");
 
   const canView = await checkPermission(fileId, userId, "view");
   if (!canView) return NextResponse.json({ error: "Forbidden" }, { status: 403 });

@@ -6,6 +6,7 @@
 //  - The deletion is refused if it would take other people's work or access with it: they own a team that
 //    still has members, other people have files in their workspaces, or they have shared their files.
 //  - Comments they wrote anywhere are deleted, with the replies under them.
+//  - The pictures of the Image files being deleted are deleted from S3 too (utils/uploadCleanup.ts).
 import { db } from "@/utils/db";
 
 type Tx = Parameters<Parameters<typeof db.$transaction>[0]>[0];

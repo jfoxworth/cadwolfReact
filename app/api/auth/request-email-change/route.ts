@@ -4,11 +4,16 @@ import bcrypt from "bcryptjs";
 import { db } from "@/utils/db";
 import { getSessionUser } from "@/utils/getSessionUser";
 import { sendEmailChangeEmail } from "@/utils/email";
+import { readJson } from "@/utils/inputChecks";
+import { tooManyRequests } from "@/utils/rateLimit";
 
 export async function POST(req: NextRequest) {
   const session = await getSessionUser();
+  // Sends an email: 5 an hour per person.
+  const limited = tooManyRequests(`email-change:${session.userId}`, { limit: 5, windowMs: 60 * 60 * 1000 });
+  if (limited) return limited;
 
-  const { newEmail, currentPassword } = await req.json() as {
+  const { newEmail, currentPassword } = await readJson(req) as {
     newEmail?: string;
     currentPassword?: string;
   };

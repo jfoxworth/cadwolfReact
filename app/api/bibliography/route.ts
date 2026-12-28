@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/utils/db";
 import { getSessionUser } from "@/utils/getSessionUser";
 import { checkPermission } from "@/utils/checkPermission";
+import { readJson } from "@/utils/inputChecks";
 
 // GET /api/bibliography?fileId=123 — fetch all entries for a document
 export async function GET(req: NextRequest) {
@@ -23,7 +24,7 @@ export async function GET(req: NextRequest) {
 // POST /api/bibliography — create a new entry
 export async function POST(req: NextRequest) {
   const { userId } = await getSessionUser();
-  const body = await req.json();
+  const body = await readJson(req);
   const { fileId } = body;
 
   const canEdit = await checkPermission(Number(fileId), userId, "edit");

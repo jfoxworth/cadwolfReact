@@ -19,6 +19,9 @@ export interface FileImportEntry {
   units:              string | null;
   needsUpdate:        boolean;
   order:              number;
+  /** Set on the page (never saved) when the source could not be read or no longer has the variable: the stored
+   *  value is shown but may be out of date. */
+  sourceProblem?:     string | null;
 }
 
 interface BrowseFile {
@@ -87,6 +90,7 @@ export default function DocumentFileInputsModal({
 }: DocumentFileInputsModalProps) {
   const [entries, setEntries] = useState<FileImportEntry[]>(initialEntries);
   const [view,    setView]    = useState<View>("list");
+  const [addError, setAddError] = useState<string | null>(null);
   const backdropRef = React.useRef<HTMLDivElement>(null);
 
   // ── Alias inline-edit ─────────────────────────────────────────────────────
@@ -124,8 +128,14 @@ export default function DocumentFileInputsModal({
         units:              variable.units,
       }),
     });
-    const created: FileImportEntry = await res.json();
-    const next = [...entries, created];
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      // Refused (a document you cannot view, a circular import, ...): say why and add nothing.
+      setAddError((body as { error?: string }).error ?? "The import could not be added.");
+      return;
+    }
+    setAddError(null);
+    const next = [...entries, body as FileImportEntry];
     setEntries(next);
     onChanged(next);
     setView("list");
@@ -154,6 +164,10 @@ export default function DocumentFileInputsModal({
             <X size={18} />
           </button>
         </div>
+
+        {addError && (
+          <p className="px-6 py-2 text-sm text-red-700 bg-red-50 border-b border-red-200 shrink-0">{addError}</p>
+        )}
 
         {/* Body */}
         <div className="flex-1 min-h-0 flex flex-col">
@@ -281,6 +295,9 @@ function ImportRow({
           {entry.sourceFileName || `Document #${entry.sourceFileId}`}
           <ExternalLink size={11} className="opacity-60" />
         </a>
+        {entry.sourceProblem && (
+          <p className="mt-1 text-xs text-amber-700">⚠ {entry.sourceProblem} The value below is the last one saved and may be out of date.</p>
+        )}
       </td>
 
       {/* Source variable */}

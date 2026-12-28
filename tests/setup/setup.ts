@@ -86,6 +86,9 @@ vi.mock("@/utils/s3", async () => {
         s3Calls.push(cmd);
         const key = cmd.input?.Key ?? "";
         if (cmd.constructor.name === "PutObjectCommand" && cmd.input?.Body) s3Objects.set(key, cmd.input.Body);
+        if (cmd.constructor.name === "DeleteObjectsCommand") {
+          for (const o of (cmd as unknown as { input: { Delete: { Objects: { Key: string }[] } } }).input.Delete.Objects) s3Objects.delete(o.Key);
+        }
         if (cmd.constructor.name === "GetObjectCommand") {
           const bytes = s3Objects.get(key);
           if (!bytes) throw new Error("NoSuchKey");
@@ -125,6 +128,8 @@ beforeEach(async () => {
   s3Calls.length = 0;
   (await import("../helpers/mail")).s3Objects.clear();
   resetFakeStripe();
+  // Every test starts with a fresh database, so user ids repeat: the rate limit counts must not carry over either.
+  (await import("@/utils/rateLimit")).resetRateLimits();
 });
 
 // getSessionUser stops signed-out requests with `unauthorized()`, which Next only allows when this is on (next.config.mjs sets it).

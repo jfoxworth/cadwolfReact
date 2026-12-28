@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/utils/db";
+import { readJson } from "@/utils/inputChecks";
 
 export async function POST(req: NextRequest) {
-  const { token } = await req.json() as { token?: string };
+  const { token } = await readJson(req) as { token?: string };
 
-  if (!token) {
+  if (!token || typeof token !== "string") {
     return NextResponse.json({ error: "Token is required" }, { status: 400 });
   }
 

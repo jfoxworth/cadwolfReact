@@ -5,7 +5,8 @@ import { getSessionUser } from "@/utils/getSessionUser";
 import { checkPermission } from "@/utils/checkPermission";
 import { embedComponent, deleteComponentEmbeddings } from "@/utils/embedComponent";
 import { deriveIsRequirement } from "@/utils/requirementFlag";
-import { badRequest, positiveId } from "@/utils/inputChecks";
+import { badRequest, positiveId, readJson } from "@/utils/inputChecks";
+import { checkedOutByOther } from "@/utils/checkoutLock";
 
 // PUT /api/component/[id] — save block content/definition
 export async function PUT(
@@ -22,8 +23,10 @@ export async function PUT(
 
   const canEdit = await checkPermission(existing.fileId, userId, "edit");
   if (!canEdit) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const locked = await checkedOutByOther(existing.fileId, userId);
+  if (locked) return locked;
 
-  const body = await req.json();
+  const body = await readJson(req);
   const { content, name, order } = body;
   if (content !== undefined && typeof content !== "string") return badRequest("Block content must be text");
   if (order !== undefined && !Number.isInteger(order)) return badRequest("Invalid order");
@@ -62,6 +65,8 @@ export async function DELETE(
 
   const canEdit = await checkPermission(component.fileId, userId, "edit");
   if (!canEdit) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const locked = await checkedOutByOther(component.fileId, userId);
+  if (locked) return locked;
 
   await db.component.update({
     where: { id: numId },

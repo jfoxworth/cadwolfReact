@@ -87,9 +87,7 @@ export default async function DocumentPage({
     redirect(`/${correctRoute}/${slug[0]}`);
   }
 
-  const LOCK_TIMEOUT_MS = 24 * 60 * 60 * 1000;
-
-  const [file, allComponents, bibliographies, existingFileImports, datasetImports, canView, canEdit, currentUser] = await Promise.all([
+  const [file, allComponents, bibliographies, existingFileImports, datasetImports, canView, canEdit, canAdmin, currentUser] = await Promise.all([
     db.file.findUniqueOrThrow({ where: { id: resolved.id } }),
     db.component.findMany({
       where: { fileId: resolved.id, inEdit: 1, deletedAt: null },
@@ -110,6 +108,7 @@ export default async function DocumentPage({
     }),
     checkPermission(resolved.id, userId, "view"),
     checkPermission(resolved.id, userId, "edit"),
+    checkPermission(resolved.id, userId, "admin"),
     userId ? db.user.findUnique({ where: { id: userId }, select: { tier: true } }) : Promise.resolve(null),
   ]);
 
@@ -173,7 +172,10 @@ export default async function DocumentPage({
   const sourceFiles = sourceIds.length
     ? await db.file.findMany({ where: { id: { in: sourceIds } }, select: { id: true, slug: true } })
     : [];
-  const slugMap = new Map(sourceFiles.map((f) => [f.id, f.slug]));
+  // A source the person may not view gives no slug.
+  const viewableSources = new Set<number>();
+  for (const f of sourceFiles) if (await checkPermission(f.id, userId, "view")) viewableSources.add(f.id);
+  const slugMap = new Map(sourceFiles.filter((f) => viewableSources.has(f.id)).map((f) => [f.id, f.slug]));
 
   const data = {
     document: fileToItem(file),
@@ -214,15 +216,9 @@ export default async function DocumentPage({
     })),
   };
 
-  // Resolve lock info — auto-release stale locks
-  let lockedBy: number | null = file.lockedBy;
-  let lockedAt: Date | null = file.lockedAt;
-  if (lockedBy !== null && lockedAt && Date.now() - lockedAt.getTime() > LOCK_TIMEOUT_MS) {
-    // Stale lock — release it server-side so the page loads unlocked
-    await db.file.update({ where: { id: resolved.id }, data: { lockedBy: null, lockedAt: null } });
-    lockedBy = null;
-    lockedAt = null;
-  }
+  // Resolve lock info
+  const lockedBy: number | null = file.lockedBy;
+  const lockedAt: Date | null = file.lockedAt;
 
   let lockedByName: string | null = null;
   if (lockedBy !== null && lockedBy !== userId) {
@@ -251,5 +247,5 @@ export default async function DocumentPage({
   const comments = mayComment ? await listComments(resolved.id) : [];
 
   const canUpload = currentUser?.tier === "pro" || currentUser?.tier === "business";
-  return <DocumentWrapper data={data} canEdit={canEdit} lockInfo={lockInfo} canUpload={canUpload} versionInfo={versionInfo} comments={mayComment ? { initial: comments, userId } : undefined} />;
+  return <DocumentWrapper data={data} canEdit={canEdit} canAdmin={canAdmin} lockInfo={lockInfo} canUpload={canUpload} versionInfo={versionInfo} comments={mayComment ? { initial: comments, userId } : undefined} />;
 }

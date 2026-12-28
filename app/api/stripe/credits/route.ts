@@ -3,13 +3,18 @@ import { stripe, CREDIT_PACKS } from "@/utils/stripe";
 import { db } from "@/utils/db";
 import { getSessionUser } from "@/utils/getSessionUser";
 import { dollarsToUnits } from "@/utils/aiCredits";
+import { readJson } from "@/utils/inputChecks";
+import { tooManyRequests } from "@/utils/rateLimit";
 
 // POST /api/stripe/credits { packId, teamId? } — starts a one-time Stripe Checkout for an AI credit pack.
 // With teamId the credits go to that team's shared pool; only the team's owner or an admin may buy them.
 // The webhook (app/api/webhook/route.ts) adds the credits when the payment completes.
 export async function POST(req: NextRequest) {
   const session = await getSessionUser();
-  const { packId, teamId } = await req.json() as { packId?: string; teamId?: number };
+  // Each call creates a Stripe checkout session: 20 an hour per person (same allowance as the plan checkout).
+  const limited = tooManyRequests(`stripe:${session.userId}`, { limit: 20, windowMs: 60 * 60 * 1000 });
+  if (limited) return limited;
+  const { packId, teamId } = await readJson(req) as { packId?: string; teamId?: number };
   const pack = CREDIT_PACKS.find((p) => p.id === packId);
   if (!pack) return NextResponse.json({ error: "Unknown pack" }, { status: 400 });
 

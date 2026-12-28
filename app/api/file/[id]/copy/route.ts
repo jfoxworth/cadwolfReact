@@ -4,6 +4,7 @@ import { db } from "@/utils/db";
 import { fileToItem } from "@/utils/transformers";
 import { getSessionUser } from "@/utils/getSessionUser";
 import { checkPermission } from "@/utils/checkPermission";
+import { badRequest, positiveId } from "@/utils/inputChecks";
 
 // POST /api/file/[id]/copy — duplicate a Document into the same parent folder
 export async function POST(
@@ -12,7 +13,8 @@ export async function POST(
 ) {
   const { id } = await params;
   const { userId } = await getSessionUser();
-  const fileId = Number(id);
+  const fileId = positiveId(id);
+  if (fileId === null) return badRequest("Invalid id");
 
   const source = await db.file.findUnique({
     where: { id: fileId },

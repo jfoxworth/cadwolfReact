@@ -53,7 +53,7 @@ Matrices are represented sparsely everywhere in the solver: `{ "row-col": value 
 
 Workspaces, folders, documents, datasets, and part trees are all rows in the single `File` model (`prisma/schema.prisma`), distinguished by `fileTypeId` (`"Workspace"`, `"Folder"`, `"Document"`, `"Dataset"`, `"PartTree"`, `"Image"`, ...). The tree is stored as a nested set (`_lft`/`_rgt` columns, mapped to `lft`/`rgt`) plus `parentId`, so ancestor/descendant queries can use the lft/rgt range instead of recursive lookups. `FileVersion` holds JSON snapshots for check-ins and part-tree snapshots; `Component` holds the actual block/content data for a file, keyed by `componentTypeId`.
 
-`utils/resolveRoute.ts` resolves a URL's path segments to a `File` row for the four content routes (workspace/document/dataset/part-tree), trying in order: numeric id, nanoid slug, then username (for workspace root), then a case-insensitive name-path walk scoped to the owning user. `middleware.ts` is a no-op passthrough — auth for these routes is enforced per-page via `getSessionUserOrNull()`, which redirects to `/login` only when the resolved file is not public (see below).
+`utils/resolveRoute.ts` resolves a URL's path segments to a `File` row for the four content routes (workspace/document/dataset/part-tree), trying in order: numeric id, nanoid slug, then username (for workspace root), then a case-insensitive name-path walk scoped to the owning user. `middleware.ts` runs only for `/api/*` and only refuses a request that announces a body over 10 MB (11 MB for `/api/upload`) with a 413 — it does no auth. Auth for these routes is enforced per-page via `getSessionUserOrNull()`, which redirects to `/login` only when the resolved file is not public (see below).
 
 ### Permissions
 

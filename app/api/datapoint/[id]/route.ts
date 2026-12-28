@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/utils/db";
 import { getSessionUser } from "@/utils/getSessionUser";
+import { badRequest, positiveId, readJson } from "@/utils/inputChecks";
 
 // PUT /api/datapoint/[id] — update content
 export async function PUT(
@@ -8,19 +9,21 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
+  const numId = positiveId(id);
+  if (numId === null) return badRequest("Invalid id");
   const { userId } = await getSessionUser();
 
   const existing = await db.datapoint.findUnique({
-    where: { id: Number(id) },
+    where: { id: numId },
     select: { dataset: { select: { userId: true } } },
   });
   if (!existing) return NextResponse.json({ error: "Not found" }, { status: 404 });
   if (existing.dataset.userId !== userId) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
-  const { content } = await req.json();
+  const { content } = await readJson(req);
 
   const datapoint = await db.datapoint.update({
-    where: { id: Number(id) },
+    where: { id: numId },
     data: { content: String(content) },
   });
 
@@ -33,17 +36,19 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
+  const numId = positiveId(id);
+  if (numId === null) return badRequest("Invalid id");
   const { userId } = await getSessionUser();
 
   const existing = await db.datapoint.findUnique({
-    where: { id: Number(id) },
+    where: { id: numId },
     select: { dataset: { select: { userId: true } } },
   });
   if (!existing) return NextResponse.json({ error: "Not found" }, { status: 404 });
   if (existing.dataset.userId !== userId) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   await db.datapoint.update({
-    where: { id: Number(id) },
+    where: { id: numId },
     data: { deletedAt: new Date() },
   });
 

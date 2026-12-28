@@ -3,6 +3,8 @@ import { randomBytes } from "crypto";
 import { db } from "@/utils/db";
 import { getSessionUser } from "@/utils/getSessionUser";
 import { sendTeamInviteEmail } from "@/utils/email";
+import { badRequest, positiveId, readJson } from "@/utils/inputChecks";
+import { tooManyRequests } from "@/utils/rateLimit";
 
 async function getTeamAndCheckAdmin(teamId: number, userId: number) {
   const team = await db.team.findUnique({
@@ -19,7 +21,8 @@ async function getTeamAndCheckAdmin(teamId: number, userId: number) {
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getSessionUser();
   const { id } = await params;
-  const teamId = parseInt(id);
+  const teamId = positiveId(id);
+  if (teamId === null) return badRequest("Invalid id");
 
   const team = await getTeamAndCheckAdmin(teamId, session.userId);
   if (!team) return NextResponse.json({ error: "Not found or forbidden" }, { status: 403 });
@@ -38,13 +41,17 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getSessionUser();
+  // Each invite sends an email: 20 an hour per person.
+  const limited = tooManyRequests(`invite:${session.userId}`, { limit: 20, windowMs: 60 * 60 * 1000 });
+  if (limited) return limited;
   const { id } = await params;
-  const teamId = parseInt(id);
+  const teamId = positiveId(id);
+  if (teamId === null) return badRequest("Invalid id");
 
   const team = await getTeamAndCheckAdmin(teamId, session.userId);
   if (!team) return NextResponse.json({ error: "Not found or forbidden" }, { status: 403 });
 
-  const { email, role = "member" } = await req.json() as { email?: string; role?: string };
+  const { email, role = "member" } = await readJson(req) as { email?: string; role?: string };
   if (!email || !email.includes("@")) {
     return NextResponse.json({ error: "Valid email is required" }, { status: 400 });
   }

@@ -6,7 +6,7 @@ import { initRootWorkspacePermissions, checkPermission } from "@/utils/checkPerm
 import { getSessionUser } from "@/utils/getSessionUser";
 import { resolveAncestors } from "@/utils/resolveAncestors";
 import { embedPartTree } from "@/utils/embedPartTree";
-import { CREATABLE_FILE_TYPES, FILE_NAME_MAX, badRequest, positiveId, validFileName } from "@/utils/inputChecks";
+import { CREATABLE_FILE_TYPES, FILE_NAME_MAX, badRequest, positiveId, validFileName, readJson } from "@/utils/inputChecks";
 
 const PART_TREE_FILE_TYPES = new Set(["PartTree", "Part Tree"]);
 
@@ -27,7 +27,7 @@ function refreshEnclosingPartTreeEmbedding(parentId: number | null | undefined):
 // POST /api/file — create a new file (workspace, document, folder, part tree)
 export async function POST(req: NextRequest) {
   const { userId } = await getSessionUser();
-  const body = await req.json();
+  const body = await readJson(req);
   const { fileTypeId, parentId } = body;
 
   if (typeof fileTypeId !== "string" || !CREATABLE_FILE_TYPES.has(fileTypeId)) return badRequest("Unknown file type");

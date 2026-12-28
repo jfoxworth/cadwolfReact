@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/utils/db";
 import { getSessionUser } from "@/utils/getSessionUser";
 import { checkPermission } from "@/utils/checkPermission";
+import { badRequest, positiveId } from "@/utils/inputChecks";
 
 // GET /api/file/[id]/dependents
 // Returns a list of files that import variables from this file,
@@ -12,7 +13,8 @@ export async function GET(
 ) {
   const { id } = await params;
   const { userId } = await getSessionUser();
-  const sourceFileId = Number(id);
+  const sourceFileId = positiveId(id);
+  if (sourceFileId === null) return badRequest("Invalid id");
 
   const canView = await checkPermission(sourceFileId, userId, "view");
   if (!canView) return NextResponse.json({ error: "Forbidden" }, { status: 403 });

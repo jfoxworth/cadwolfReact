@@ -5,6 +5,7 @@ import { db } from "@/utils/db";
 import { sessionOptions, type SessionData } from "@/utils/session";
 import { isUsernameTaken } from "@/utils/username";
 import { ensureRootWorkspace } from "@/utils/ensureRootWorkspace";
+import { readJson } from "@/utils/inputChecks";
 
 const VALID_USERNAME = /^[a-zA-Z0-9_-]+$/;
 
@@ -14,7 +15,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { username } = await req.json() as { username?: string };
+  const { username } = await readJson(req) as { username?: string };
   const trimmed = username?.trim() ?? "";
 
   if (!trimmed) {

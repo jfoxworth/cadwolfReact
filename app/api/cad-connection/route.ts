@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/utils/db";
 import { getSessionUser, getSessionUserOrNull } from "@/utils/getSessionUser";
 import { checkPermission } from "@/utils/checkPermission";
+import { readJson } from "@/utils/inputChecks";
 
 // Normalize legacy info JSON (old Laravel format) to new format.
 // Old format: { cad_data: { id, defaultWorkspace, element_id, element_name, name }, equations: [{ eq_name, conn_id }] }
@@ -61,7 +62,7 @@ export async function GET(req: NextRequest) {
 // Body: { fileId: number, cadType: "onshape"|"fusion", info: object }
 export async function POST(req: NextRequest) {
   const { userId } = await getSessionUser();
-  const body = await req.json() as { fileId: number; cadType: string; info: Record<string, unknown> };
+  const body = await readJson(req) as { fileId: number; cadType: string; info: Record<string, unknown> };
   const documentId = String(body.fileId);
 
   const canEdit = await checkPermission(body.fileId, userId, "edit");

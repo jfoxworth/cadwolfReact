@@ -5,6 +5,7 @@ import { checkPermission } from "@/utils/checkPermission";
 import { isReauthError } from "@/utils/cadAuth";
 import { pushVariablesToOnshape } from "@/utils/onshape";
 import { pushParametersToFusion } from "@/utils/fusion";
+import { badRequest, positiveId, readJson } from "@/utils/inputChecks";
 
 interface ConnInfo {
   // Onshape
@@ -48,10 +49,12 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
+  const numId = positiveId(id);
+  if (numId === null) return badRequest("Invalid id");
   const { userId } = await getSessionUser();
-  const body = await req.json() as { results: Record<string, { value: number | string; units?: string }> };
+  const body = await readJson(req) as { results: Record<string, { value: number | string; units?: string }> };
 
-  const conn = await db.cadConnection.findUnique({ where: { id: Number(id) } });
+  const conn = await db.cadConnection.findUnique({ where: { id: numId } });
   if (!conn) return NextResponse.json({ error: "Not found" }, { status: 404 });
   // Writing to a CAD model needs edit permission on the document the connection belongs to.
   if (!(await checkPermission(Number(conn.documentId), userId, "edit"))) {

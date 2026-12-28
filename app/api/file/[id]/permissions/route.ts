@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/utils/db";
 import { getSessionUser } from "@/utils/getSessionUser";
 import { checkPermission } from "@/utils/checkPermission";
-import { PERMISSION_LEVELS, PERMISSION_MODES, badRequest, positiveId } from "@/utils/inputChecks";
+import { PERMISSION_LEVELS, PERMISSION_MODES, badRequest, positiveId, readJson } from "@/utils/inputChecks";
 
 // GET /api/file/[id]/permissions — return perm modes + explicit grants with user/team names
 export async function GET(
@@ -65,7 +65,7 @@ export async function PUT(
   const canAdmin = await checkPermission(fileId, userId, "admin");
   if (!canAdmin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
-  const body = await req.json() as {
+  const body = await readJson(req) as {
     viewPerm?: string;
     commentPerm?: string;
     editPerm?: string;

@@ -52,6 +52,7 @@
 
 - [ ] Version history UI — API exists (`/api/file/[id]/versions`) but never surfaced in the UI
 - [x] Public / shareable links — permissions work for named users/teams but no anonymous link sharing
+- [ ] **Undelete (trash and restore)** — deleting a file, folder or workspace only hides it (`deletedAt`, cascaded to everything inside) and no one can bring it back except by editing the database. Needs a trash view, a restore action (restoring a folder restores what its delete hid), a decision on how long deleted files are kept before they are removed for good (and their S3 pictures, which are already removed at delete time and so cannot come back), and what storage quota does meanwhile.
 
 ### Part Tree
 

@@ -4,6 +4,7 @@ import { getSessionUser } from "@/utils/getSessionUser";
 import { cancelSubscription } from "@/utils/cancelSubscription";
 import { teamJson } from "@/utils/teamJson";
 import { TEAM_NAME_MESSAGE, validTeamName } from "@/utils/teamName";
+import { badRequest, positiveId, readJson } from "@/utils/inputChecks";
 
 // GET /api/teams/[id] — team details + members with user info
 export async function GET(
@@ -11,10 +12,12 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
+  const numId = positiveId(id);
+  if (numId === null) return badRequest("Invalid id");
   const { userId } = await getSessionUser();
 
   const team = await db.team.findUnique({
-    where: { id: Number(id) },
+    where: { id: numId },
     include: { members: true },
   });
   if (!team) return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -46,11 +49,13 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
+  const numId = positiveId(id);
+  if (numId === null) return badRequest("Invalid id");
   const { userId } = await getSessionUser();
-  const body = await req.json() as { name?: unknown; description?: string };
+  const body = await readJson(req) as { name?: unknown; description?: string };
   const { description } = body;
 
-  const team = await db.team.findUnique({ where: { id: Number(id) }, select: { ownerId: true } });
+  const team = await db.team.findUnique({ where: { id: numId }, select: { ownerId: true } });
   if (!team) return NextResponse.json({ error: "Not found" }, { status: 404 });
   if (team.ownerId !== userId) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
@@ -62,7 +67,7 @@ export async function PATCH(
   }
 
   const updated = await db.team.update({
-    where: { id: Number(id) },
+    where: { id: numId },
     data: { ...(name !== undefined && { name }), ...(description !== undefined && { description }) },
     include: { members: true },
   });
@@ -76,9 +81,11 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
+  const numId = positiveId(id);
+  if (numId === null) return badRequest("Invalid id");
   const { userId } = await getSessionUser();
 
-  const team = await db.team.findUnique({ where: { id: Number(id) }, select: { ownerId: true, stripeSubscriptionId: true } });
+  const team = await db.team.findUnique({ where: { id: numId }, select: { ownerId: true, stripeSubscriptionId: true } });
   if (!team) return NextResponse.json({ error: "Not found" }, { status: 404 });
   if (team.ownerId !== userId) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
@@ -92,8 +99,8 @@ export async function DELETE(
 
   // Grants on files made to this team would otherwise be left pointing at a team that no longer exists.
   await db.$transaction([
-    db.filePermission.deleteMany({ where: { subjectType: "team", subjectId: Number(id) } }),
-    db.team.delete({ where: { id: Number(id) } }),
+    db.filePermission.deleteMany({ where: { subjectType: "team", subjectId: numId } }),
+    db.team.delete({ where: { id: numId } }),
   ]);
   return NextResponse.json({ deleted: true });
 }

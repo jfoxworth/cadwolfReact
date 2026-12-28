@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/utils/db";
 import { getSessionUser } from "@/utils/getSessionUser";
 import { checkPermission } from "@/utils/checkPermission";
+import { badRequest, positiveId } from "@/utils/inputChecks";
 
 // GET /api/file-browse/resolve?slug=<slug>
 // GET /api/file-browse/resolve?id=<id>
@@ -14,9 +15,12 @@ export async function GET(req: NextRequest) {
 
   let where: { slug?: string; id?: number } = {};
   if (slug) {
+    if (slug.includes("\u0000")) return badRequest("Invalid slug");
     where = { slug };
   } else if (idRaw) {
-    where = { id: Number(idRaw) };
+    const id = positiveId(idRaw);
+    if (id === null) return badRequest("Invalid id");
+    where = { id };
   } else {
     return NextResponse.json({ error: "slug or id required" }, { status: 400 });
   }

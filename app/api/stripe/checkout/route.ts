@@ -3,10 +3,15 @@ import { stripe, PRICE_IDS } from "@/utils/stripe";
 import { db } from "@/utils/db";
 import { getSessionUser } from "@/utils/getSessionUser";
 import { billedSeats } from "@/utils/teamSeats";
+import { readJson } from "@/utils/inputChecks";
+import { tooManyRequests } from "@/utils/rateLimit";
 
 export async function POST(req: NextRequest) {
   const session = await getSessionUser();
-  const body = await req.json() as {
+  // Each call creates a Stripe checkout session: 20 an hour per person.
+  const limited = tooManyRequests(`stripe:${session.userId}`, { limit: 20, windowMs: 60 * 60 * 1000 });
+  if (limited) return limited;
+  const body = await readJson(req) as {
     plan: "pro" | "business";
     interval: "monthly" | "yearly";
     teamId?: number;

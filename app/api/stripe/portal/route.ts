@@ -2,12 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { stripe } from "@/utils/stripe";
 import { db } from "@/utils/db";
 import { getSessionUser } from "@/utils/getSessionUser";
+import { readJson } from "@/utils/inputChecks";
 
 export async function POST(req: NextRequest) {
   const session = await getSessionUser();
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 
-  const body = await req.json().catch(() => ({})) as { teamId?: number };
+  const body = await readJson(req).catch(() => ({})) as { teamId?: number };
 
   let customerId: string | null = null;
 

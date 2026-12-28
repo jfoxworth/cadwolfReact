@@ -24,8 +24,9 @@ export async function resolveFileRoute(
 
   // 0. Single numeric segment → direct lookup by id (backwards compat + login fallback)
   if (single && /^\d+$/.test(single)) {
-    const file = await db.file.findUnique({
-      where: { id: Number(single) },
+    // A deleted file does not open (it is hidden everywhere else too).
+    const file = await db.file.findFirst({
+      where: { id: Number(single), deletedAt: null },
       select: { id: true, fileTypeId: true },
     });
     return file;
@@ -33,8 +34,8 @@ export async function resolveFileRoute(
 
   // 1. Single nanoid slug → direct lookup (caller redirects if type mismatches route)
   if (single && NANOID_RE.test(single)) {
-    const file = await db.file.findUnique({
-      where: { slug: single },
+    const file = await db.file.findFirst({
+      where: { slug: single, deletedAt: null },
       select: { id: true, fileTypeId: true },
     });
     if (file) return file;

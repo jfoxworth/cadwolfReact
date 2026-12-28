@@ -3,6 +3,7 @@ import { db } from "@/utils/db";
 import { fileToItem } from "@/utils/transformers";
 import { getSessionUser } from "@/utils/getSessionUser";
 import { checkPermission } from "@/utils/checkPermission";
+import { badRequest, positiveId, readJson } from "@/utils/inputChecks";
 
 // PUT /api/file/[id]/reorder — move a workspace item up or down one position
 // Body: { direction: "up" | "down" }
@@ -12,7 +13,8 @@ export async function PUT(
 ) {
   const { id } = await params;
   const { userId } = await getSessionUser();
-  const numId = Number(id);
+  const numId = positiveId(id);
+  if (numId === null) return badRequest("Invalid id");
 
   const file = await db.file.findUnique({ where: { id: numId, deletedAt: null } });
   if (!file) return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -20,7 +22,7 @@ export async function PUT(
   const canEdit = await checkPermission(file.parentId ?? numId, userId, "edit");
   if (!canEdit) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
-  const { direction } = await req.json() as { direction: "up" | "down" };
+  const { direction } = await readJson(req).catch(() => ({})) as { direction?: "up" | "down" };
   if (direction !== "up" && direction !== "down") {
     return NextResponse.json({ error: "direction must be 'up' or 'down'" }, { status: 400 });
   }

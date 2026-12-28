@@ -3,6 +3,7 @@ import { db } from "@/utils/db";
 import { getSessionUser } from "@/utils/getSessionUser";
 import { checkPermission } from "@/utils/checkPermission";
 import { componentToBlock } from "@/utils/transformers";
+import { badRequest, positiveId } from "@/utils/inputChecks";
 
 // GET /api/file/[id]/solve-data — returns blocks + file imports for client-side solving
 export async function GET(
@@ -11,7 +12,8 @@ export async function GET(
 ) {
   const { id } = await params;
   const { userId } = await getSessionUser();
-  const fileId = Number(id);
+  const fileId = positiveId(id);
+  if (fileId === null) return badRequest("Invalid id");
 
   const canEdit = await checkPermission(fileId, userId, "edit");
   if (!canEdit) return NextResponse.json({ error: "Forbidden" }, { status: 403 });

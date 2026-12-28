@@ -3,11 +3,12 @@ import { randomBytes } from "crypto";
 import { db } from "@/utils/db";
 import { sendPasswordResetEmail } from "@/utils/email";
 import { checkRateLimit, getClientIp } from "@/utils/rateLimit";
+import { readJson } from "@/utils/inputChecks";
 
 export async function POST(req: NextRequest) {
   const { limited } = checkRateLimit(`forgot-password:${getClientIp(req)}`, { limit: 3, windowMs: 60 * 60 * 1000 });
   if (limited) return NextResponse.json({ error: "Too many attempts. Please try again later." }, { status: 429 });
-  const { email } = await req.json() as { email?: string };
+  const { email } = await readJson(req) as { email?: string };
 
   if (!email || typeof email !== "string") {
     return NextResponse.json({ error: "Email is required" }, { status: 400 });

@@ -16,9 +16,6 @@ import { VERSION_FILE_TYPE, itemDataForVersion, markCurrent, remapComponentId } 
 
 export { VERSION_FILE_TYPE, COPIED_TABLES, NOT_COPIED_TABLES, itemDataForVersion, markCurrent } from "@/utils/documentVersionRules";
 
-/** Same rule as the checkout route: a lock this old no longer counts. */
-const LOCK_TIMEOUT_MS = 24 * 60 * 60 * 1000;
-
 // ── Reading a series ───────────────────────────────────────────────────────────
 
 export interface VersionEntry {
@@ -216,11 +213,8 @@ export async function createNextVersion(liveFileId: number, userId: number): Pro
 
     // Someone else's unsaved work would be missing from the copy.
     if (live.lockedBy !== null && live.lockedBy !== userId) {
-      const stale = live.lockedAt && Date.now() - live.lockedAt.getTime() > LOCK_TIMEOUT_MS;
-      if (!stale) {
-        const who = await tx.user.findUnique({ where: { id: live.lockedBy }, select: { name: true } });
-        throw new VersionError("checked-out", `This document is checked out by ${who?.name ?? "another user"}. A new version can be made once they check it in.`);
-      }
+      const who = await tx.user.findUnique({ where: { id: live.lockedBy }, select: { name: true } });
+      throw new VersionError("checked-out", `This document is checked out by ${who?.name ?? "another user"}. A new version can be made once they check it in.`);
     }
 
     const existing = await tx.documentVersion.findUnique({ where: { fileId: liveFileId } });

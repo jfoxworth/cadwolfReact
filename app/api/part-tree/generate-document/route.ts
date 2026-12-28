@@ -15,6 +15,7 @@ import { findSimilarPartTreeDocuments } from "@/utils/findSimilarPartTreeDocumen
 import { getSolvedDocumentVariables, type SolvedVariable } from "@/utils/getSolvedDocumentVariables";
 import { GENERATE_DOCUMENT_CONTENT_TOOL, GENERATE_DOCUMENT_CONTENT_TOOL_NAME } from "./tool";
 import type { Block } from "@/types/document";
+import { tooManyRequests } from "@/utils/rateLimit";
 
 interface GeneratedBlock {
   type: "header" | "text" | "equation" | "symbolic_equation";
@@ -75,6 +76,10 @@ export async function POST(req: NextRequest) {
   if (!allowedUserId || userId !== allowedUserId) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
+
+  // Every run spends AI credits: 10 starts a minute per person, the same allowance as the chat.
+  const limited = tooManyRequests(`ai:${userId}`, { limit: 10, windowMs: 60 * 1000 });
+  if (limited) return limited;
 
   const body = await req.json();
 
