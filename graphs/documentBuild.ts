@@ -27,7 +27,7 @@ import {
 import { SEARCH_TOOL, SEARCH_TOOL_NAME } from "@/app/api/chat/tools";
 import { createModel, prepareCall, providerTools, type ModelChoice } from "@/lib/ai/models";
 import { modelIdOf, replyEnd, stopReason, thinkingText } from "@/lib/ai/reply";
-import { addCall, fromLangChain, newUsageTally, type UsageTally } from "@/lib/ai/usage";
+import { addCall, checkBudget, fromLangChain, newUsageTally, type UsageTally } from "@/lib/ai/usage";
 import { PROVIDERS, findModel, nextEffort, runChoice, type EffortKey, type Provider } from "@/lib/ai/catalog";
 import { searchDocuments } from "@/utils/searchEmbeddings";
 import { withImages, withPageContext } from "./chatContext";
@@ -151,6 +151,7 @@ async function ask(
   traced(config, { type: "step", label, system, user: describeLast(state.work) });
 
   // The playground and the chat ask for the thinking.
+  checkBudget(ctx.usage);
   const showThinking = Boolean(ctx.trace || ctx.showThinking);
   const model = (ctx.makeModel ?? createModel)(choice, { maxTokens: MAX_TOKENS, showThinking });
   // Prompt caching: the retry rounds and the write step read the tools and system prompt at a

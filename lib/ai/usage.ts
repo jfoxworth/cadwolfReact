@@ -59,10 +59,30 @@ export interface UsageTally {
   output: number;
   cost: number;
   byModel: ModelUsage[];
+  /** The most this run may spend, in dollars: what the account has prepaid. Set by the route that
+   *  starts the run; `checkBudget` stops the run before the next model call once `cost` reaches it. */
+  budget?: number;
 }
 
-export function newUsageTally(): UsageTally {
-  return { input: 0, cacheRead: 0, cacheWrite: 0, output: 0, cost: 0, byModel: [] };
+export function newUsageTally(budget?: number): UsageTally {
+  const tally: UsageTally = { input: 0, cacheRead: 0, cacheWrite: 0, output: 0, cost: 0, byModel: [] };
+  if (budget !== undefined) tally.budget = budget;
+  return tally;
+}
+
+export const BUDGET_USED_MESSAGE = "This run used up your AI balance and was stopped. Add more on the Billing page to continue.";
+
+/** Thrown before a model call when the run has already spent its budget. */
+export class BudgetUsedError extends Error {
+  constructor() {
+    super(BUDGET_USED_MESSAGE);
+    this.name = "BudgetUsedError";
+  }
+}
+
+/** Call before every model call of a run: stops the run if it has spent what the account has. */
+export function checkBudget(tally: UsageTally | undefined): void {
+  if (tally && tally.budget !== undefined && tally.cost >= tally.budget) throw new BudgetUsedError();
 }
 
 /** Adds one finished model call to a tally. */

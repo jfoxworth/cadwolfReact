@@ -5,6 +5,7 @@ import { getSessionUser } from "@/utils/getSessionUser";
 import { checkPermission } from "@/utils/checkPermission";
 import { embedComponent, deleteComponentEmbeddings } from "@/utils/embedComponent";
 import { deriveIsRequirement } from "@/utils/requirementFlag";
+import { badRequest, positiveId } from "@/utils/inputChecks";
 
 // PUT /api/component/[id] — save block content/definition
 export async function PUT(
@@ -13,7 +14,8 @@ export async function PUT(
 ) {
   const { id } = await params;
   const { userId } = await getSessionUser();
-  const numId = Number(id);
+  const numId = positiveId(id);
+  if (numId === null) return badRequest("Invalid id");
 
   const existing = await db.component.findUnique({ where: { id: numId }, select: { fileId: true, componentTypeId: true } });
   if (!existing) return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -23,6 +25,8 @@ export async function PUT(
 
   const body = await req.json();
   const { content, name, order } = body;
+  if (content !== undefined && typeof content !== "string") return badRequest("Block content must be text");
+  if (order !== undefined && !Number.isInteger(order)) return badRequest("Invalid order");
 
   const component = await db.component.update({
     where: { id: numId },
@@ -50,9 +54,11 @@ export async function DELETE(
 ) {
   const { id } = await params;
   const { userId } = await getSessionUser();
-  const numId = Number(id);
+  const numId = positiveId(id);
+  if (numId === null) return badRequest("Invalid id");
 
-  const component = await db.component.findUniqueOrThrow({ where: { id: numId } });
+  const component = await db.component.findUnique({ where: { id: numId } });
+  if (!component) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
   const canEdit = await checkPermission(component.fileId, userId, "edit");
   if (!canEdit) return NextResponse.json({ error: "Forbidden" }, { status: 403 });

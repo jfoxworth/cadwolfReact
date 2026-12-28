@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { publicOrigin } from "@/utils/publicOrigin";
 import { findOrCreateOAuthUser } from "@/utils/oauthLogin";
+import { checkOAuthState } from "@/utils/oauthState";
 
 interface GoogleTokenResponse {
   access_token: string;
@@ -22,6 +23,11 @@ export async function GET(req: NextRequest) {
 
   if (!code) {
     return NextResponse.redirect(`${appUrl}/login?error=google_cancelled`);
+  }
+
+  // The sign-in must be one this browser started (see utils/oauthState.ts)
+  if (!(await checkOAuthState("google", req.nextUrl.searchParams.get("state")))) {
+    return NextResponse.redirect(`${appUrl}/login?error=google_state`);
   }
 
   // Exchange code for tokens

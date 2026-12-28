@@ -1,9 +1,11 @@
 import { redirect, notFound } from "next/navigation";
-import { getSessionUser } from "@/utils/getSessionUser";
+import { getSessionUserOrNull } from "@/utils/getSessionUser";
 import { db } from "@/utils/db";
 
 export default async function WorkspaceIndexPage() {
-  const { userId } = await getSessionUser();
+  const session = await getSessionUserOrNull();
+  if (!session) redirect("/login");
+  const { userId } = session;
 
   const ws = await db.file.findFirst({
     where: { userId, parentId: null, deletedAt: null, fileTypeId: "Workspace" },

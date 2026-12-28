@@ -6,6 +6,7 @@ import { initRootWorkspacePermissions, checkPermission } from "@/utils/checkPerm
 import { getSessionUser } from "@/utils/getSessionUser";
 import { resolveAncestors } from "@/utils/resolveAncestors";
 import { embedPartTree } from "@/utils/embedPartTree";
+import { CREATABLE_FILE_TYPES, FILE_NAME_MAX, badRequest, positiveId, validFileName } from "@/utils/inputChecks";
 
 const PART_TREE_FILE_TYPES = new Set(["PartTree", "Part Tree"]);
 
@@ -27,7 +28,12 @@ function refreshEnclosingPartTreeEmbedding(parentId: number | null | undefined):
 export async function POST(req: NextRequest) {
   const { userId } = await getSessionUser();
   const body = await req.json();
-  const { fileTypeId, name, parentId } = body;
+  const { fileTypeId, parentId } = body;
+
+  if (typeof fileTypeId !== "string" || !CREATABLE_FILE_TYPES.has(fileTypeId)) return badRequest("Unknown file type");
+  const name = validFileName(body.name);
+  if (name === null) return badRequest(`Name must be 1 to ${FILE_NAME_MAX} characters`);
+  if (parentId !== undefined && parentId !== null && positiveId(parentId) === null) return badRequest("Invalid parent");
 
   // For non-root files, require edit permission on the parent
   if (parentId) {

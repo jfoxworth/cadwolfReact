@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/utils/db";
+import { getSessionUser } from "@/utils/getSessionUser";
+import { checkPermission } from "@/utils/checkPermission";
 import { isReauthError } from "@/utils/cadAuth";
 import { pushVariablesToOnshape } from "@/utils/onshape";
 import { pushParametersToFusion } from "@/utils/fusion";
@@ -46,10 +48,15 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
+  const { userId } = await getSessionUser();
   const body = await req.json() as { results: Record<string, { value: number | string; units?: string }> };
 
   const conn = await db.cadConnection.findUnique({ where: { id: Number(id) } });
   if (!conn) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  // Writing to a CAD model needs edit permission on the document the connection belongs to.
+  if (!(await checkPermission(Number(conn.documentId), userId, "edit"))) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
 
   // A locked version of a document never writes to the CAD model.
   const owner = await db.file.findUnique({ where: { id: Number(conn.documentId) }, select: { fileTypeId: true } });

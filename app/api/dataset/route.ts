@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
   const dataset = await db.dataset.create({
     data: {
       name,
-      description: description ?? null,
+      description: description ?? "",
       userId,
       parentId: parentId ?? null,
       lft: 0,

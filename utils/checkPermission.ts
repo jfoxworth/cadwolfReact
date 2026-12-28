@@ -84,8 +84,9 @@ async function _hasExplicitGrant(
   });
   const teamIds = memberships.map((m) => m.teamId);
 
-  // Check for a permission record that grants at least the required level
-  const match = await db.filePermission.findFirst({
+  // The highest level among every grant that applies (the user's own and each of their teams'), so an
+  // admin grant through a team is not hidden by a lower grant to the user directly.
+  const matches = await db.filePermission.findMany({
     where: {
       fileId,
       OR: [
@@ -96,8 +97,7 @@ async function _hasExplicitGrant(
     select: { level: true },
   });
 
-  if (!match) return false;
-  return LEVEL_RANK[match.level as PermLevel] >= requiredRank;
+  return matches.some((m) => (LEVEL_RANK[m.level as PermLevel] ?? 0) >= requiredRank);
 }
 
 /**

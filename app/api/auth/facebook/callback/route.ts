@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { findOrCreateOAuthUser } from "@/utils/oauthLogin";
+import { checkOAuthState } from "@/utils/oauthState";
+import { publicOrigin } from "@/utils/publicOrigin";
 
 interface FacebookTokenResponse {
   access_token: string;
@@ -14,11 +16,16 @@ interface FacebookUserInfo {
 }
 
 export async function GET(req: NextRequest) {
-  const appUrl = req.nextUrl.origin;
+  const appUrl = publicOrigin(req);
   const code = req.nextUrl.searchParams.get("code");
 
   if (!code) {
     return NextResponse.redirect(`${appUrl}/login?error=facebook_cancelled`);
+  }
+
+  // The sign-in must be one this browser started (see utils/oauthState.ts)
+  if (!(await checkOAuthState("facebook", req.nextUrl.searchParams.get("state")))) {
+    return NextResponse.redirect(`${appUrl}/login?error=facebook_state`);
   }
 
   // Exchange code for tokens

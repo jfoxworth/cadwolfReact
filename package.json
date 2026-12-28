@@ -10,6 +10,7 @@
     "studio": "langgraphjs dev",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:api": "vitest run --config vitest.api.config.mts",
     "postinstall": "prisma generate",
     "heroku-postbuild": "next build"
   },

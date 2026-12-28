@@ -3,10 +3,23 @@ import { getSessionUser } from "@/utils/getSessionUser";
 import { chatGraph } from "@/graphs/chat";
 import { documentBuildGraph } from "@/graphs/documentBuild";
 import { derivePageType } from "@/graphs/chatContext";
-import { getBalanceCredits, newUsageTally, parseRequestedTeamId, recordUsage, resolveAccount, resolvePageFile, spendBlock } from "@/utils/aiCredits";
+import { getBalanceCredits, newUsageTally, parseRequestedTeamId, recordUsage, resolveAccount, resolvePageFile, runBudgetDollars, spendBlock } from "@/utils/aiCredits";
 import { traceConfig, tracingOn } from "@/lib/ai/tracing";
 import { plainErrorMessage } from "@/lib/ai/models";
 import { requestChoice } from "@/utils/aiChoice";
+import { imagesForAi } from "@/utils/imageAccess";
+import { checkRateLimit } from "@/utils/rateLimit";
+
+// What one chat request may carry and how fast one user may send them. Past a limit the route answers
+// before any model call is made.
+const MAX_REQUEST_BYTES = 1_500_000;
+const MAX_MESSAGES = 50;
+const MAX_MESSAGE_CHARS = 50_000;
+const MAX_PAGE_CONTEXT_CHARS = 500_000;
+const MAX_IMAGES = 5;
+const MAX_REQUESTS_PER_MINUTE = 10;
+
+const tooLarge = (error: string) => NextResponse.json({ error }, { status: 413 });
 
 export async function POST(req: NextRequest) {
   const { userId } = await getSessionUser();
@@ -19,11 +32,20 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
+  const { limited } = checkRateLimit(`chat:${userId}`, { limit: MAX_REQUESTS_PER_MINUTE, windowMs: 60_000 });
+  if (limited) return NextResponse.json({ error: "Too many requests. Please slow down." }, { status: 429 });
+
+  if (Number(req.headers.get("content-length") ?? 0) > MAX_REQUEST_BYTES) return tooLarge("Request too large");
+
   const { messages, pagePath, pageContext, pageImages, pageEquations, selectedBlockContext, mode, readOnly, provider, modelKey, effortKey, trace, teamId, solveMode } = await req.json();
 
   if (!messages || !Array.isArray(messages)) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
+  if (messages.length > MAX_MESSAGES) return tooLarge("Too many messages in this conversation");
+  if (messages.some((m: unknown) => JSON.stringify(m ?? "").length > MAX_MESSAGE_CHARS)) return tooLarge("A message is too long");
+  if (typeof pageContext === "string" && pageContext.length > MAX_PAGE_CONTEXT_CHARS) return tooLarge("This page is too large to send to the assistant");
+  if (Array.isArray(pageImages) && pageImages.length > MAX_IMAGES) return tooLarge("Too many images");
 
   // Which credits pay: the user's own or a team's. The client's teamId is only a request; the server
   // checks the user belongs to that team.
@@ -41,7 +63,7 @@ export async function POST(req: NextRequest) {
     pagePath: typeof pagePath === "string" ? pagePath : undefined,
     pageContext: typeof pageContext === "string" ? pageContext : undefined,
     selectedBlockContext: typeof selectedBlockContext === "string" ? selectedBlockContext : undefined,
-    pageImages: strings(pageImages),
+    pageImages: await imagesForAi(strings(pageImages)),
     mode: typeof mode === "string" ? mode : undefined,
     readOnly: readOnly === true,
   };
@@ -68,7 +90,7 @@ export async function POST(req: NextRequest) {
 
       // Summed across every underlying API call this request makes (tool-result rounds and
       // length-limit continuations each count) and reported once at the end as a "usage" event.
-      const totalUsage = newUsageTally();
+      const totalUsage = newUsageTally(await runBudgetDollars(account));
       const file = await resolvePageFile(page.pagePath, userId).catch(() => null);
 
       try {

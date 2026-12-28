@@ -8,6 +8,8 @@ import { findModel, isEffort, isProvider } from "@/lib/ai/catalog";
 import { availableProviders } from "@/lib/ai/models";
 import { savedChoice } from "@/utils/aiChoice";
 import { cancelSubscription } from "@/utils/cancelSubscription";
+import { planAccountDeletion, removeAccountWork } from "@/utils/deleteAccount";
+import { syncTeamSeats } from "@/utils/teamSeats";
 
 async function getSession() {
   return getIronSession<SessionData>(await cookies(), sessionOptions);
@@ -67,6 +69,9 @@ export async function PUT(req: NextRequest) {
   if (body.newPassword) {
     if (!body.currentPassword) {
       return NextResponse.json({ error: "Current password required" }, { status: 400 });
+    }
+    if (body.newPassword.length < 8) {
+      return NextResponse.json({ error: "Password must be at least 8 characters" }, { status: 400 });
     }
     const user = await db.user.findUnique({ where: { id: session.userId } });
     if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
@@ -163,11 +168,16 @@ export async function DELETE(req: NextRequest) {
 
   const userId = user.id;
 
-  // Stop all billing first: the user's own subscription and those of the teams they own (a team's owner
-  // pays for it, and owned teams are left behind when the account goes). If Stripe cannot cancel one,
-  // nothing is deleted, so no account is removed while still being charged.
+  // What happens to their work, and whether the account can go at all (utils/deleteAccount.ts). Checked
+  // before anything is cancelled or deleted.
+  const plan = await planAccountDeletion(userId);
+  if (plan.blocker) return NextResponse.json({ error: plan.blocker }, { status: 409 });
+
+  // Stop all billing first: the user's own subscription and those of the teams they own (these have no
+  // other members, or the deletion would have been refused above). If Stripe cannot cancel one, nothing is
+  // deleted, so no account is removed while still being charged.
   try {
-    const ownedTeams = await db.team.findMany({ where: { ownerId: userId }, select: { stripeSubscriptionId: true } });
+    const ownedTeams = await db.team.findMany({ where: { id: { in: plan.ownedTeamIds } }, select: { stripeSubscriptionId: true } });
     await cancelSubscription(user.stripeSubscriptionId);
     for (const t of ownedTeams) await cancelSubscription(t.stripeSubscriptionId);
   } catch (err) {
@@ -175,39 +185,25 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ error: "Could not cancel your subscription, so your account was not deleted. Please try again." }, { status: 502 });
   }
 
-  // Delete all user data
+  // Teams they belong to (not own): their seat is released after they are gone.
+  const joinedTeamIds = (await db.teamMember.findMany({ where: { userId, team: { ownerId: { not: userId } } }, select: { teamId: true } })).map((m) => m.teamId);
+
   await db.$transaction(async (tx) => {
-    // Tokens
+    // Tokens and sign-in links
     await tx.emailVerificationToken.deleteMany({ where: { userId } });
     await tx.passwordResetToken.deleteMany({ where: { userId } });
     await tx.emailChangeToken.deleteMany({ where: { userId } });
-
-    // OAuth accounts
     await tx.oAuthAccount.deleteMany({ where: { userId } });
 
-    // Team memberships (leave teams; owned teams persist with no owner)
+    // Team memberships and limits
     await tx.teamMember.deleteMany({ where: { userId } });
+    await tx.teamAiLimit.deleteMany({ where: { userId } });
 
-    // Files and their dependents
-    const files = await tx.file.findMany({
-      where: { userId, deletedAt: null },
-      select: { id: true },
-    });
-    const fileIds = files.map((f) => f.id);
-    if (fileIds.length > 0) {
-      await tx.fileImport.deleteMany({ where: { fileId: { in: fileIds } } });
-      await tx.datasetImport.deleteMany({ where: { fileId: { in: fileIds } } });
-      await tx.bibliography.deleteMany({ where: { fileId: { in: fileIds } } });
-      await tx.component.deleteMany({ where: { fileId: { in: fileIds } } });
-      await tx.fileVersion.deleteMany({ where: { fileId: { in: fileIds } } });
-      await tx.file.deleteMany({ where: { id: { in: fileIds } } });
-    }
+    // Their files, comments and sharing
+    await removeAccountWork(tx, userId, plan);
 
-    // Datasets and datapoints
-    const datasets = await tx.dataset.findMany({
-      where: { userId, deletedAt: null },
-      select: { id: true },
-    });
+    // Datasets and datapoints (older tables)
+    const datasets = await tx.dataset.findMany({ where: { userId, deletedAt: null }, select: { id: true } });
     const datasetIds = datasets.map((d) => d.id);
     if (datasetIds.length > 0) {
       await tx.datapoint.deleteMany({ where: { datasetId: { in: datasetIds } } });
@@ -217,6 +213,11 @@ export async function DELETE(req: NextRequest) {
     // Finally, delete the user
     await tx.user.delete({ where: { id: userId } });
   });
+
+  // The teams they left are billed one seat less. Stripe trouble here must not undo the deletion.
+  for (const teamId of joinedTeamIds) {
+    await syncTeamSeats(teamId).catch((err) => console.error(`[profile] could not update the seats of team ${teamId}:`, err));
+  }
 
   // Clear the session
   session.destroy();

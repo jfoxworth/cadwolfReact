@@ -76,11 +76,17 @@ export function withPageContext(prompt: string, page: PageInfo): string {
   return `${prefix}\n\nUser prompt:\n${prompt}`;
 }
 
-/** The message content: the text, followed by the page's images if it has any. Document images are
- *  already public, unauthenticated S3 URLs, so Claude can fetch them directly by URL. */
+/** The message content: the text, followed by the page's images if it has any. An image is either a
+ *  public URL, which the company fetches itself, or a `data:` address holding the picture, which the
+ *  server fills in for private uploads (app/api/chat/route.ts). */
 export function withImages(text: string, pageImages: string[] | undefined) {
   const images = (pageImages ?? [])
     .filter((url) => url.length > 0)
-    .map((url) => ({ type: "image" as const, source: { type: "url" as const, url } }));
+    .map((url) => {
+      const data = /^data:([^;,]+);base64,(.*)$/s.exec(url);
+      return data
+        ? { type: "image" as const, source: { type: "base64" as const, media_type: data[1], data: data[2] } }
+        : { type: "image" as const, source: { type: "url" as const, url } };
+    });
   return images.length > 0 ? [{ type: "text" as const, text }, ...images] : text;
 }

@@ -138,6 +138,22 @@ export async function spendBlock(account: Account): Promise<{ message: string } 
   return null;
 }
 
+/** The most one run may spend, in dollars: the account's balance, and for a team member the room left
+ *  under their monthly cap if one is set. Never negative. Set it as `newUsageTally(budget)`. */
+export async function runBudgetDollars(account: Account): Promise<number> {
+  let units = await getBalanceUnits(account);
+  if (account.teamId !== null) {
+    const limit = await db.teamAiLimit.findUnique({
+      where: { teamId_userId: { teamId: account.teamId, userId: account.userId } },
+    });
+    if (limit) {
+      const room = limit.monthlyUnits - (await getMemberMonthUnits(account.teamId, account.userId));
+      if (room < units) units = room;
+    }
+  }
+  return units > BigInt(0) ? Number(units) / UNITS_PER_DOLLAR : 0;
+}
+
 /** Records what an interaction cost (one usage row per company and model) and takes it from the
  *  account's purchases, oldest first.
  *  If the purchases do not cover it, the shortfall goes onto the newest purchase, which then

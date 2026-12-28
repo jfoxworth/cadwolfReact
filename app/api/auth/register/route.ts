@@ -30,8 +30,8 @@ export async function POST(req: NextRequest) {
   if (!name || !email || !password || !username) {
     return NextResponse.json({ error: "Name, email, username, and password are required" }, { status: 400 });
   }
-  if (password.length < 6) {
-    return NextResponse.json({ error: "Password must be at least 6 characters" }, { status: 400 });
+  if (password.length < 8) {
+    return NextResponse.json({ error: "Password must be at least 8 characters" }, { status: 400 });
   }
 
   const trimmedUsername = username.trim();
@@ -46,6 +46,10 @@ export async function POST(req: NextRequest) {
       { error: "Username may only contain letters, numbers, underscores, and hyphens — no spaces" },
       { status: 400 }
     );
+  }
+
+  if (typeof email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    return NextResponse.json({ error: "Please enter a valid email address" }, { status: 400 });
   }
 
   const existingEmail = await db.user.findUnique({ where: { email: email.toLowerCase().trim() } });

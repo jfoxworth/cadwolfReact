@@ -48,6 +48,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (!email || !email.includes("@")) {
     return NextResponse.json({ error: "Valid email is required" }, { status: 400 });
   }
+  if (role !== "member" && role !== "admin") {
+    return NextResponse.json({ error: "Role must be member or admin" }, { status: 400 });
+  }
   const normalizedEmail = email.toLowerCase().trim();
 
   // Check if already a member

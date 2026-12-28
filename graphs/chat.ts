@@ -17,7 +17,7 @@ import {
 import { getSystemPrompt } from "@/app/api/chat/systemPrompt";
 import { createModel, prepareCall, providerTools, type ModelChoice } from "@/lib/ai/models";
 import { modelIdOf, replyEnd } from "@/lib/ai/reply";
-import { addCall, fromLangChain, newUsageTally, type UsageTally } from "@/lib/ai/usage";
+import { addCall, checkBudget, fromLangChain, newUsageTally, type UsageTally } from "@/lib/ai/usage";
 import { PROVIDERS, findModel, runChoice, type EffortKey, type Provider } from "@/lib/ai/catalog";
 import { searchDocuments } from "@/utils/searchEmbeddings";
 import { readDocumentForChat } from "@/utils/readDocument";
@@ -107,6 +107,7 @@ function prepare(state: State) {
 
 async function callModel(state: State, config: Config) {
   const ctx = contextOf(config);
+  checkBudget(ctx.usage);
   const choice = runChoice(ctx);
   const pageType = derivePageType(state.pagePath);
   const model = (ctx.makeModel ?? createModel)(choice, { maxTokens: MAX_TOKENS });

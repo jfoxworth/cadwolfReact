@@ -65,9 +65,15 @@ export async function findOrCreateOAuthUser(opts: {
         },
       });
       isNewUser = true;
-    } else if (photoUrl && !user.photoUrl) {
-      // Backfill photo if they don't have one yet
-      await db.user.update({ where: { id: user.id }, data: { photoUrl } });
+    } else {
+      // Anyone can register an email address they do not own, and it stays unverified. Signing in with
+      // the provider proves the real owner has the address, so a password set on such an account (by
+      // whoever registered it) is removed, and the account now belongs to the person who signed in.
+      const clear = !user.emailVerifiedAt && user.password ? { password: null } : {};
+      const photo = photoUrl && !user.photoUrl ? { photoUrl } : {};
+      if (Object.keys(clear).length || Object.keys(photo).length) {
+        await db.user.update({ where: { id: user.id }, data: { ...clear, ...photo } });
+      }
     }
 
     userId = user.id;

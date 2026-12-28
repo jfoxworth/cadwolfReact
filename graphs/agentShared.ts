@@ -6,7 +6,7 @@ import { z } from "zod";
 import type { AgentContext } from "@/agents/types";
 import { createModel, plainErrorMessage, prepareCall, providerTools } from "@/lib/ai/models";
 import { modelIdOf } from "@/lib/ai/reply";
-import { addCall, fromLangChain, newUsageTally } from "@/lib/ai/usage";
+import { addCall, checkBudget, fromLangChain, newUsageTally } from "@/lib/ai/usage";
 import { PROVIDERS, findModel, runChoice, type EffortKey, type Provider } from "@/lib/ai/catalog";
 
 export const MAX_TOKENS = 16000;
@@ -70,6 +70,7 @@ type Tool = Parameters<ReturnType<typeof createModel>["bindTools"]>[0][number];
 export async function askModel(
   ctx: AgentContext, system: string, tools: Tool[], messages: BaseMessage[],
 ): Promise<AIMessageChunk> {
+  checkBudget(ctx.usage);
   const model = createModel({ provider: ctx.provider, model: ctx.modelKey, effort: ctx.effortKey }, { maxTokens: MAX_TOKENS });
   const call = prepareCall(ctx.provider, system, messages, { cache: false });
   let reply: AIMessageChunk | undefined;

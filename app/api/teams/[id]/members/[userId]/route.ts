@@ -14,6 +14,7 @@ export async function DELETE(
 
   const team = await db.team.findUnique({ where: { id: Number(id) }, select: { ownerId: true } });
   if (!team) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!Number.isSafeInteger(targetUserId)) return NextResponse.json({ error: "Invalid id" }, { status: 400 });
 
   const isAdmin = team.ownerId === userId || !!(await db.teamMember.findFirst({
     where: { teamId: Number(id), userId, role: "admin" },
@@ -23,9 +24,13 @@ export async function DELETE(
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  await db.teamMember.delete({
-    where: { teamId_userId: { teamId: Number(id), userId: targetUserId } },
-  });
+  // The owner is always a member of their own team; nobody, the owner included, can remove them.
+  if (targetUserId === team.ownerId) {
+    return NextResponse.json({ error: "The team owner cannot be removed" }, { status: 403 });
+  }
+
+  const removed = await db.teamMember.deleteMany({ where: { teamId: Number(id), userId: targetUserId } });
+  if (removed.count === 0) return NextResponse.json({ error: "Not a member of this team" }, { status: 404 });
 
   // The owner pays per member: lower the team's Stripe seats to match. A Stripe failure must not
   // undo the removal; the next add or remove recounts and fixes it.

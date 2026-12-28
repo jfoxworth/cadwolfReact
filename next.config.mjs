@@ -8,6 +8,8 @@ const nextConfig = {
     // real Host header the proxy forwarded — e.g. "https://localhost:45498" instead of
     // "https://www.engentic.tech" — which breaks any flow that needs the actual public origin.
     trustHostHeader: true,
+    // Lets getSessionUser answer a signed-out API call with 401 (unauthorized() from next/navigation).
+    authInterrupts: true,
   },
   images: {
     remotePatterns: [

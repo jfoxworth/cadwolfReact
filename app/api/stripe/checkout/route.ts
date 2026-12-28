@@ -12,12 +12,18 @@ export async function POST(req: NextRequest) {
     teamId?: number;
   };
   const { plan, interval, teamId } = body;
+  if ((plan !== "pro" && plan !== "business") || (interval !== "monthly" && interval !== "yearly")) {
+    return NextResponse.json({ error: "Unknown plan or interval" }, { status: 400 });
+  }
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 
   const priceId = PRICE_IDS[plan][interval];
 
   if (plan === "pro") {
     const user = await db.user.findUniqueOrThrow({ where: { id: session.userId } });
+    if (user.tier === "pro" && user.stripeSubscriptionId) {
+      return NextResponse.json({ error: "You already have a Pro subscription. Manage it on the Billing page." }, { status: 409 });
+    }
 
     // Get or create Stripe customer
     let customerId = user.stripeCustomerId;

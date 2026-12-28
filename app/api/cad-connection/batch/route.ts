@@ -1,13 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/utils/db";
-// No auth required — caller is responsible for only passing accessible fileIds.
+import { getSessionUserOrNull } from "@/utils/getSessionUser";
+import { viewableFileIds } from "@/utils/viewableIds";
 
 // POST /api/cad-connection/batch
 // Body: { fileIds: number[] }
-// Returns all CAD connections for the given file IDs.
+// Returns the CAD connections for the given file IDs, only for files the caller may view
+// (public files work signed out).
 export async function POST(req: NextRequest) {
+  const session = await getSessionUserOrNull();
   const body = await req.json() as { fileIds: number[] };
-  const ids = (body.fileIds ?? []).map(String);
+  const ids = (await viewableFileIds(body.fileIds, session?.userId ?? null)).map(String);
   if (ids.length === 0) return NextResponse.json([]);
 
   const connections = await db.cadConnection.findMany({

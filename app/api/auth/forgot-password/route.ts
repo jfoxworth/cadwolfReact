@@ -21,6 +21,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true });
   }
 
+  // A new link replaces any older one: the older links stop working.
+  await db.passwordResetToken.deleteMany({ where: { userId: user.id } });
+
   const token = randomBytes(32).toString("hex");
   const expiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
 

@@ -1,0 +1,9 @@
+{
+  "name": "engentic-test-support",
+  "private": true,
+  "description": "Packages used only by the API test harness (in-memory Postgres). Kept apart so the app's lockfile is untouched.",
+  "dependencies": {
+    "@electric-sql/pglite": "^0.3.0",
+    "@electric-sql/pglite-socket": "^0.0.20"
+  }
+}

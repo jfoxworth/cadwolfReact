@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { publicOrigin } from "@/utils/publicOrigin";
+import { startOAuthState } from "@/utils/oauthState";
 
 export async function GET(req: NextRequest) {
   const clientId = process.env.GOOGLE_CLIENT_ID;
@@ -16,6 +17,7 @@ export async function GET(req: NextRequest) {
     scope: "openid email profile",
     access_type: "offline",
     prompt: "select_account",
+    state: await startOAuthState("google"),
   });
 
   return NextResponse.redirect(

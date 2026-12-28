@@ -1,11 +1,14 @@
-import { getSessionUser } from "@/utils/getSessionUser";
+import { redirect } from "next/navigation";
+import { getSessionUserOrNull } from "@/utils/getSessionUser";
 import { db } from "@/utils/db";
 import TeamsPage from "@/components/teams/TeamsPage";
 
 export const metadata = { title: "Teams - Engentic" };
 
 export default async function TeamsRoute() {
-  const { userId, userName } = await getSessionUser();
+  const session = await getSessionUserOrNull();
+  if (!session) redirect("/login");
+  const { userId, userName } = session;
 
   const [owned, memberships] = await Promise.all([
     db.team.findMany({ where: { ownerId: userId }, include: { members: true } }),

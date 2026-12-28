@@ -3,12 +3,27 @@ import { PutObjectCommand } from "@aws-sdk/client-s3";
 import { nanoid } from "nanoid";
 import { db } from "@/utils/db";
 import { getSessionUser } from "@/utils/getSessionUser";
-import { s3, S3_BUCKET, S3_BASE_URL } from "@/utils/s3";
+import { s3, S3_BUCKET } from "@/utils/s3";
+import { imageUrlForKey } from "@/utils/imageUrl";
 import { checkStorageQuota, incrementStorageUsed } from "@/utils/storage";
 import { fileToItem } from "@/utils/transformers";
+import { checkPermission } from "@/utils/checkPermission";
+import { positiveId } from "@/utils/inputChecks";
 
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/gif", "image/webp"]);
 const MAX_BYTES = 10 * 1024 * 1024; // 10 MB
+
+/** True when the first bytes of the file are those of the image type it claims to be. */
+function looksLikeImage(mime: string, b: Uint8Array): boolean {
+  const at = (i: number, s: string) => [...s].every((c, k) => b[i + k] === c.charCodeAt(0));
+  switch (mime) {
+    case "image/jpeg": return b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
+    case "image/png": return b[0] === 0x89 && at(1, "PNG");
+    case "image/gif": return at(0, "GIF8");
+    case "image/webp": return at(0, "RIFF") && at(8, "WEBP");
+    default: return false;
+  }
+}
 
 function extFromMime(mime: string): string {
   return { "image/jpeg": "jpg", "image/png": "png", "image/gif": "gif", "image/webp": "webp" }[mime] ?? "jpg";
@@ -37,6 +52,19 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "File too large. Maximum size is 10 MB." }, { status: 413 });
   }
 
+  const bytes = await file.arrayBuffer();
+  if (!looksLikeImage(file.type, new Uint8Array(bytes, 0, Math.min(12, bytes.byteLength)))) {
+    return NextResponse.json({ error: "That file is not a valid image." }, { status: 415 });
+  }
+
+  // Putting the image into a workspace or folder needs edit permission there.
+  const rawParent = formData.get("parentId");
+  if (rawParent) {
+    const target = positiveId(String(rawParent));
+    if (target === null) return NextResponse.json({ error: "Invalid parent" }, { status: 400 });
+    if (!(await checkPermission(target, userId, "edit"))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
   // Tier + quota check
   const quota = await checkStorageQuota(userId);
   if (!quota.allowed) {
@@ -47,7 +75,6 @@ export async function POST(req: NextRequest) {
   // Upload to S3
   const ext = extFromMime(file.type);
   const key = `uploads/${userId}/${nanoid(10)}.${ext}`;
-  const bytes = await file.arrayBuffer();
 
   await s3.send(
     new PutObjectCommand({
@@ -55,11 +82,11 @@ export async function POST(req: NextRequest) {
       Key: key,
       Body: Buffer.from(bytes),
       ContentType: file.type,
-      ACL: "public-read",
     }),
   );
 
-  const url = `${S3_BASE_URL}/${key}`;
+  // The object is private in S3; this address serves it to whoever may see it (utils/imageAccess.ts).
+  const url = imageUrlForKey(key);
 
   // Optionally create a File record in the workspace
   const rawParentId = formData.get("parentId");

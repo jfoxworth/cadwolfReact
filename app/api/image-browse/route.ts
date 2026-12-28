@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/utils/db";
 import { getSessionUser } from "@/utils/getSessionUser";
+import { imageUrlForKey } from "@/utils/imageUrl";
 
 export interface ImageBrowseItem {
   id:         number;
@@ -40,7 +41,7 @@ export async function GET(req: NextRequest) {
           typeof data.imageSource === "string" && data.imageSource ? data.imageSource :
           null;
         if (raw) {
-          imageUrl = raw.startsWith("http") ? raw : `https://cadwolf.s3.amazonaws.com/${raw}`;
+          imageUrl = raw.startsWith("http") ? raw : raw.startsWith("uploads/") ? imageUrlForKey(raw) : `https://cadwolf.s3.amazonaws.com/${raw}`;
         }
       } catch { /* ignore */ }
     }

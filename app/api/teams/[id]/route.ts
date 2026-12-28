@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/utils/db";
 import { getSessionUser } from "@/utils/getSessionUser";
 import { cancelSubscription } from "@/utils/cancelSubscription";
+import { teamJson } from "@/utils/teamJson";
+import { TEAM_NAME_MESSAGE, validTeamName } from "@/utils/teamName";
 
 // GET /api/teams/[id] — team details + members with user info
 export async function GET(
@@ -45,11 +47,19 @@ export async function PATCH(
 ) {
   const { id } = await params;
   const { userId } = await getSessionUser();
-  const { name, description } = await req.json() as { name?: string; description?: string };
+  const body = await req.json() as { name?: unknown; description?: string };
+  const { description } = body;
 
   const team = await db.team.findUnique({ where: { id: Number(id) }, select: { ownerId: true } });
   if (!team) return NextResponse.json({ error: "Not found" }, { status: 404 });
   if (team.ownerId !== userId) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
+  let name: string | undefined;
+  if (body.name !== undefined) {
+    const valid = validTeamName(body.name);
+    if (!valid) return NextResponse.json({ error: TEAM_NAME_MESSAGE }, { status: 400 });
+    name = valid;
+  }
 
   const updated = await db.team.update({
     where: { id: Number(id) },
@@ -57,7 +67,7 @@ export async function PATCH(
     include: { members: true },
   });
 
-  return NextResponse.json(updated);
+  return NextResponse.json(teamJson(updated));
 }
 
 // DELETE /api/teams/[id] — delete team (owner only)
@@ -80,6 +90,10 @@ export async function DELETE(
     return NextResponse.json({ error: "Could not cancel the team's subscription, so the team was not deleted. Please try again." }, { status: 502 });
   }
 
-  await db.team.delete({ where: { id: Number(id) } });
+  // Grants on files made to this team would otherwise be left pointing at a team that no longer exists.
+  await db.$transaction([
+    db.filePermission.deleteMany({ where: { subjectType: "team", subjectId: Number(id) } }),
+    db.team.delete({ where: { id: Number(id) } }),
+  ]);
   return NextResponse.json({ deleted: true });
 }

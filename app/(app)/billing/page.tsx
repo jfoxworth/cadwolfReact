@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getSessionUser } from "@/utils/getSessionUser";
+import { getSessionUserOrNull } from "@/utils/getSessionUser";
 import { db } from "@/utils/db";
 import BillingPageClient from "@/components/billing/BillingPageClient";
 import { getBalanceCredits, getMemberMonthUnits, unitsToCredits } from "@/utils/aiCredits";
@@ -13,7 +13,8 @@ export default async function BillingPage({
 }: {
   searchParams: Promise<{ success?: string; teamId?: string; credits?: string }>;
 }) {
-  const session = await getSessionUser();
+  const session = await getSessionUserOrNull();
+  if (!session) redirect("/login");
   const params = await searchParams;
 
   const user = await db.user.findUniqueOrThrow({ where: { id: session.userId } });

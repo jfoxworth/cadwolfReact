@@ -20,14 +20,11 @@ export async function POST(req: NextRequest) {
 
     const user = await db.user.findUnique({ where: { email: email.toLowerCase().trim() } });
     if (!user) {
-      console.log("[login] no user found for email:", email.toLowerCase().trim());
       return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
     }
 
-    console.log("[login] found user id:", user.id, "password null?", user.password === null);
     const valid = await bcrypt.compare(password, user.password ?? "");
     if (!valid) {
-      console.log("[login] password mismatch for user id:", user.id);
       return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
     }
 
@@ -45,7 +42,7 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     console.error("[/api/auth/login]", err);
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Internal server error" },
+      { error: "Internal server error" },
       { status: 500 },
     );
   }

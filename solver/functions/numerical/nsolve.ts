@@ -7,8 +7,9 @@ import { evaluateWithComplex, type UnitInfo } from "./eval-with";
 // guess gives the unit of its unknown.
 //
 // Method: Newton's method for systems, in complex arithmetic so that real and complex problems use the same code. The
-// Jacobian comes from forward differences, each unknown is scaled by the size of its guess, each equation by its size at
-// the guess. A step must lower the residual: the Newton step is tried, halved a few times, and then Levenberg-Marquardt damping. The residual functions must be analytic in the unknowns
+// Jacobian comes from forward differences, each unknown is scaled by the size of its guess, each equation by how strongly it responds to the
+// unknowns at the guess (the largest entry of its Jacobian row). Scaling by an equation's own size at the guess is not used: an equation
+// the guess nearly satisfies has a tiny size there, and dividing by it made that equation dominate and the iteration crawl. A step must lower the residual: the Newton step is tried, halved a few times, and then Levenberg-Marquardt damping. The residual functions must be analytic in the unknowns
 // when the unknowns are complex (no abs, conj, ...).
 //
 // Returns the first unknown. The others come back through extraOutputs, so [D, V, Re, f] = nsolve(...) names all of them.
@@ -92,9 +93,22 @@ export async function nsolveImpl(
 
   let y: C[] = unknowns.map((u, j) => ({ re: u.re / scale[j], im: u.im / scale[j] }));
   let F = await residual(y);
-  // Each equation is measured against its own size at the starting guess, since the equations can have different units.
+  // Each equation gets its own scale, since the equations can have different units. Starts as its size at the guess and is
+  // replaced just below.
   const rowScale = F.map((f) => (cabs(f) > 0 ? cabs(f) : 1));
   const size = (f: C[]) => Math.sqrt(f.reduce((s, v, i) => s + (cabs(v) / rowScale[i]) ** 2, 0));
+  // Scale each equation by how strongly it responds to its unknowns (the largest entry of its Jacobian row at
+  // the guess), not by its own size at the guess. An equation that the guess nearly satisfies has a tiny size there, and
+  // dividing by that makes it dominate the error measure.
+  {
+    const h = 1e-7;
+    const rowMax = F.map(() => 0);
+    for (let j = 0; j < n; j++) {
+      const Fp = await residual(y.map((v, k) => (k === j ? { re: v.re + h, im: v.im } : v)));
+      for (let i = 0; i < n; i++) rowMax[i] = Math.max(rowMax[i], cabs({ re: (Fp[i].re - F[i].re) / h, im: (Fp[i].im - F[i].im) / h }));
+    }
+    for (let i = 0; i < n; i++) if (rowMax[i] > 0) rowScale[i] = rowMax[i];
+  }
   let norm = size(F);
 
   let iter = 0;

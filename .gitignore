@@ -48,3 +48,6 @@ next-env.d.ts
 
 # document build comparison runs
 /evals/document-build/results
+
+# test harness packages
+/test-support/node_modules

@@ -2,6 +2,7 @@ import type { File, Component, Dataset, Datapoint } from "@prisma/client";
 import type { Item, ItemType, SolverLocation, ItemPermission, TocSettings, FunctionSettings, FunctionPort, ImportedFunction } from "@/types/item";
 import type { EnergyUnit } from "@/solver/units/energy-form";
 import type { Block, BlockType } from "@/types/document";
+import { imageUrlForKey } from "@/utils/imageUrl";
 import type { Dataset as DatasetType, DatasetParser } from "@/types/dataset";
 
 // ─── File → Item ─────────────────────────────────────────────────────────────
@@ -137,7 +138,7 @@ export function fileToItem(f: File): Item {
           ? itemData.imageSource
           : null;
       if (!raw) return undefined;
-      return raw.startsWith("http") ? raw : `https://cadwolf.s3.amazonaws.com/${raw}`;
+      return raw.startsWith("http") ? raw : raw.startsWith("uploads/") ? imageUrlForKey(raw) : `https://cadwolf.s3.amazonaws.com/${raw}`;
     })(),
     isAnalysis:  typeof itemData.isAnalysis === "boolean" ? itemData.isAnalysis : undefined,
     isDesignDocument: itemData.isDesignDocument === true ? true : undefined,

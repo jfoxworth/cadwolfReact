@@ -1,15 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/utils/db";
-// No auth required — caller is responsible for only passing accessible fileIds, same
-// convention as /api/cad-connection/batch.
+import { getSessionUserOrNull } from "@/utils/getSessionUser";
+import { viewableFileIds } from "@/utils/viewableIds";
 
 // POST /api/file-import/batch
 // Body: { fileIds: number[] }
 // Returns every FileImport row whose fileId is in the given set, in one query — lets a page
 // with many items (e.g. a whole part tree) render the import graph without an N+1 fetch.
+// Only files the caller may view are included (public files work signed out).
 export async function POST(req: NextRequest) {
+  const session = await getSessionUserOrNull();
   const body = await req.json() as { fileIds: number[] };
-  const ids = body.fileIds ?? [];
+  const ids = await viewableFileIds(body.fileIds, session?.userId ?? null);
   if (ids.length === 0) return NextResponse.json([]);
 
   const imports = await db.fileImport.findMany({

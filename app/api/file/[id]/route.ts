@@ -6,8 +6,12 @@ import { checkPermission } from "@/utils/checkPermission";
 import { decrementStorageUsed } from "@/utils/storage";
 import { resolveAncestors } from "@/utils/resolveAncestors";
 import { embedPartTree } from "@/utils/embedPartTree";
+import { FILE_NAME_MAX, badRequest, positiveId, validFileName } from "@/utils/inputChecks";
 
 const PART_TREE_FILE_TYPES = new Set(["PartTree", "Part Tree"]);
+
+/** The itemData keys that decide who has access. Changed only by app/api/file/[id]/permissions/route.ts. */
+const PERMISSION_KEYS = ["viewPerm", "commentPerm", "editPerm", "adminPerm"];
 
 /** Which part tree (if any) `fileId` currently lives under, or is itself. Reflects whatever the
  *  DB says at the moment it's called — callers use this both before and after a mutation that
@@ -34,7 +38,8 @@ export async function PUT(
 ) {
   const { id } = await params;
   const { userId } = await getSessionUser();
-  const fileId = Number(id);
+  const fileId = positiveId(id);
+  if (fileId === null) return badRequest("Invalid id");
 
   const canEdit = await checkPermission(fileId, userId, "edit");
   if (!canEdit) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -44,16 +49,49 @@ export async function PUT(
   const oldPartTreeId = await findEnclosingPartTreeId(fileId);
 
   const body = await req.json();
-  const { name, itemData, description, quantity, isAnalysis, parentId, needsUpdate, clearImportNeedsUpdate } = body;
+  const { itemData, description, quantity, isAnalysis, parentId, needsUpdate, clearImportNeedsUpdate } = body;
+  let name: string | undefined;
+  if (body.name !== undefined) {
+    const valid = validFileName(body.name);
+    if (valid === null) return badRequest(`Name must be 1 to ${FILE_NAME_MAX} characters`);
+    name = valid;
+  }
+  if (parentId !== undefined && positiveId(parentId) === null) return badRequest("Invalid parent");
 
   // Moving to a new parent requires edit permission on the target
   if (parentId !== undefined) {
+    // A file may not be moved into itself or into anything inside it (the tree would loop).
+    const chain = await resolveAncestors(Number(parentId));
+    if (Number(parentId) === fileId || chain.some((a) => a.id === fileId)) {
+      return badRequest("A file cannot be moved into itself or into something inside it");
+    }
     const canEditTarget = await checkPermission(Number(parentId), userId, "edit");
     if (!canEditTarget) return NextResponse.json({ error: "No edit permission on destination" }, { status: 403 });
   }
 
+  // Who may view, comment on, edit or administer a file lives in its itemData, but only the permissions
+  // route (which needs admin) may change it. Whatever settings an editor sends here, the stored ones stay.
+  let safeItemData = itemData;
+  if (itemData !== undefined) {
+    let incoming: Record<string, unknown>;
+    try {
+      incoming = typeof itemData === "string" ? JSON.parse(itemData) : itemData;
+      if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) throw new Error("not an object");
+    } catch {
+      return NextResponse.json({ error: "itemData must be a JSON object" }, { status: 400 });
+    }
+    const stored = await db.file.findUnique({ where: { id: fileId }, select: { itemData: true } });
+    let current: Record<string, unknown> = {};
+    try { current = JSON.parse(stored?.itemData ?? "{}"); } catch { /* ignore */ }
+    const kept = { ...incoming };
+    for (const key of PERMISSION_KEYS) {
+      if (key in current) kept[key] = current[key]; else delete kept[key];
+    }
+    safeItemData = JSON.stringify(kept);
+  }
+
   // Merge patch fields (description, quantity, isAnalysis) into the existing itemData JSON
-  let mergedItemData = itemData;
+  let mergedItemData = safeItemData;
   if ((description !== undefined || quantity !== undefined || isAnalysis !== undefined) && mergedItemData === undefined) {
     const existing = await db.file.findUnique({ where: { id: fileId }, select: { itemData: true } });
     let parsed: Record<string, unknown> = {};
@@ -137,7 +175,8 @@ export async function DELETE(
 ) {
   const { id } = await params;
   const { userId } = await getSessionUser();
-  const fileId = Number(id);
+  const fileId = positiveId(id);
+  if (fileId === null) return badRequest("Invalid id");
 
   const canAdmin = await checkPermission(fileId, userId, "admin");
   if (!canAdmin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });

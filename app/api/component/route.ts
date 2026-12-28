@@ -5,12 +5,17 @@ import { getSessionUser } from "@/utils/getSessionUser";
 import { checkPermission } from "@/utils/checkPermission";
 import { embedComponent } from "@/utils/embedComponent";
 import { deriveIsRequirement } from "@/utils/requirementFlag";
+import { VALID_COMPONENT_TYPE_IDS, badRequest } from "@/utils/inputChecks";
 
 // POST /api/component — add a block to a document
 export async function POST(req: NextRequest) {
   const { userId } = await getSessionUser();
   const body = await req.json();
   const { fileId, componentTypeId, content, order, itemid, name } = body;
+
+  if (!VALID_COMPONENT_TYPE_IDS.has(componentTypeId)) return badRequest("Unknown block type");
+  if (content !== undefined && content !== null && typeof content !== "string") return badRequest("Block content must be text");
+  if (order !== undefined && !Number.isInteger(order)) return badRequest("Invalid order");
 
   const canEdit = await checkPermission(Number(fileId), userId, "edit");
   if (!canEdit) return NextResponse.json({ error: "Forbidden" }, { status: 403 });

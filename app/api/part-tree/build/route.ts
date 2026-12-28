@@ -7,7 +7,7 @@ import { runBuild } from "@/graphs/partTreeBuild";
 import { traceConfig, tracingOn } from "@/lib/ai/tracing";
 import { plainErrorMessage } from "@/lib/ai/models";
 import type { BuildEvent } from "@/agents/types";
-import { getBalanceCredits, newUsageTally, parseRequestedTeamId, recordUsage, resolveAccount, spendBlock } from "@/utils/aiCredits";
+import { getBalanceCredits, newUsageTally, parseRequestedTeamId, recordUsage, resolveAccount, runBudgetDollars, spendBlock } from "@/utils/aiCredits";
 
 // Entry point for the agentic part tree build (see PART_TREE_BUILD_PROCESS.md). The build runs
 // inside this one streaming request and reports progress as NDJSON events; the agents
@@ -58,7 +58,7 @@ export async function POST(req: NextRequest) {
           controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
         } catch { /* client already disconnected */ }
       };
-      const usage = newUsageTally();
+      const usage = newUsageTally(await runBudgetDollars(account));
       let failed = false;
       // The graph's run id is also its LangSmith trace id, saved with the charge.
       const runId = crypto.randomUUID();

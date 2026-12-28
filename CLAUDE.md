@@ -18,6 +18,7 @@ pnpm build                  # production build
 pnpm lint                   # eslint
 pnpm test                   # run the test suite once (vitest run)
 pnpm test:watch             # vitest watch mode
+pnpm test:api               # API tests: real route handlers against an in-memory Postgres (tests/api/, harness in tests/setup and tests/helpers)
 pnpm prisma migrate deploy  # apply DB migrations
 pnpm studio                 # LangGraph Studio: view and run the graphs in graphs/
 ```
@@ -29,7 +30,7 @@ pnpm vitest run solver/__tests__/basic/abs.test.ts
 pnpm vitest run -t "test name substring"
 ```
 
-Tests cover `solver/__tests__/`, `lib/**/__tests__/` and `graphs/**/__tests__/` (see `vitest.config.mts`) — there is no test suite for the Next.js app/API layer. When adding or changing a function in `solver/functions/`, update `solver/__tests__/TEST_CATALOG.md` to match (its own header says to keep it in sync). Likewise, when changing the part tree AI build flow (the step table, a build prompt in `prompts/`, the build tools in `app/api/chat/tools.ts`, the requirement flag, or the build data models), update `PART_TREE_BUILD_PROCESS.md` in the same change.
+Tests cover `solver/__tests__/`, `lib/**/__tests__/` and `graphs/**/__tests__/` (see `vitest.config.mts`) — the Next.js API layer is tested separately by `pnpm test:api` (`vitest.api.config.mts`; the in-memory Postgres packages live in `test-support/` with their own `package.json`, because the project's pnpm store is pnpm 11 and the lockfile must not change). When adding or changing a function in `solver/functions/`, update `solver/__tests__/TEST_CATALOG.md` to match (its own header says to keep it in sync). Likewise, when changing the part tree AI build flow (the step table, a build prompt in `prompts/`, the build tools in `app/api/chat/tools.ts`, the requirement flag, or the build data models), update `PART_TREE_BUILD_PROCESS.md` in the same change. `TEST_PLAN.md` is the single list of everything tested before launch (login, teams, permissions, documents, datasets, part trees, AI, billing and more): update it when you add a test or a feature in those areas.
 
 ## Architecture
 

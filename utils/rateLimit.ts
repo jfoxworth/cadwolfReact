@@ -47,3 +47,8 @@ export function getClientIp(req: Request): string {
   const forwarded = req.headers.get("x-forwarded-for");
   return (forwarded ? forwarded.split(",")[0] : "unknown").trim();
 }
+
+/** Forget every count. Used by tests, where each test starts a fresh database and so reuses user ids. */
+export function resetRateLimits(): void {
+  store.clear();
+}

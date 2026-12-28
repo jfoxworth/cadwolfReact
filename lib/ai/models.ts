@@ -99,8 +99,10 @@ export function providerTools<T>(provider: Provider, tools: T[]): T[] {
 /** The page's images are written in Claude's form; the others take LangChain's common one. */
 function commonImages(message: BaseMessage): BaseMessage {
   if (message.getType() !== "human" || typeof message.content === "string") return message;
-  const content = (message.content as { type: string; source?: { type?: string; url?: string } }[]).map((block) =>
-    block.type === "image" && block.source?.url ? { type: "image_url", image_url: { url: block.source.url } } : block,
+  const content = (message.content as { type: string; source?: { type?: string; url?: string; media_type?: string; data?: string } }[]).map((block) =>
+    block.type === "image" && block.source?.url ? { type: "image_url", image_url: { url: block.source.url } }
+    : block.type === "image" && block.source?.type === "base64" ? { type: "image_url", image_url: { url: `data:${block.source.media_type};base64,${block.source.data}` } }
+    : block,
   );
   return new HumanMessage({ id: message.id, content: content as HumanMessage["content"] });
 }

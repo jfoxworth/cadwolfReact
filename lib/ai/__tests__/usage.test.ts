@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { findModel } from "../catalog";
 import { callCost, hasRates, ratesFor } from "../rates";
-import { addCall, fromLangChain, newUsageTally } from "../usage";
+import { addCall, BudgetUsedError, checkBudget, fromLangChain, newUsageTally } from "../usage";
 import { replyEnd } from "../reply";
 import baseline from "./baseline.json";
 
@@ -97,5 +97,31 @@ describe("why a reply stopped", () => {
     ["refused", { response_metadata: { finish_reason: "SAFETY" } }],
   ])("%s", (end, message) => {
     expect(replyEnd(message)).toBe(end);
+  });
+});
+
+describe("run budget", () => {
+  const who = { provider: "anthropic" as const, model: "haiku", modelId: "claude-haiku-5-5" };
+  const call = { input: 1000, cacheRead: 0, cacheWrite: 0, output: 1000, reasoning: 0 };
+
+  it("a tally with no budget never stops a run", () => {
+    const t = newUsageTally();
+    addCall(t, who, call);
+    expect(() => checkBudget(t)).not.toThrow();
+    expect(() => checkBudget(undefined)).not.toThrow();
+  });
+
+  it("allows a call while the spend is under the budget and stops once it reaches it", () => {
+    const t = newUsageTally(1);
+    expect(() => checkBudget(t)).not.toThrow();
+    addCall(t, who, call);
+    expect(t.cost).toBeGreaterThan(0);
+    expect(() => checkBudget(t)).not.toThrow();
+    t.cost = 1;
+    expect(() => checkBudget(t)).toThrow(BudgetUsedError);
+  });
+
+  it("a budget of zero stops the run before its first call", () => {
+    expect(() => checkBudget(newUsageTally(0))).toThrow(BudgetUsedError);
   });
 });

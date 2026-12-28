@@ -37,9 +37,9 @@ function fakeModel(replies: Reply[]) {
   return { seen, makeModel: () => model as never };
 }
 
-async function run(replies: Reply[], input: Record<string, unknown> = {}, choice: { provider: "anthropic" | "openai"; model: string } = { provider: "anthropic", model: "haiku" }) {
+async function run(replies: Reply[], input: Record<string, unknown> = {}, choice: { provider: "anthropic" | "openai"; model: string } = { provider: "anthropic", model: "haiku" }, budget?: number) {
   const fake = fakeModel(replies);
-  const usage = newUsageTally();
+  const usage = newUsageTally(budget);
   const events: { type: string; text?: string; name?: string }[] = [];
   const stream = await chatGraph.stream(
     { messages: [{ role: "user", content: "hello" }], pagePath: "/document/x", mode: "inspect", ...input },
@@ -104,6 +104,27 @@ describe("chat graph", () => {
     const { calls, events } = await run([{ text: "more", stop: "max_tokens" }]);
     expect(calls).toHaveLength(MAX_CONTINUATIONS + 1);
     expect(events.at(-1)?.text).toContain("Ran out of room");
+  });
+
+  it("stops before the next model call once the run has spent its budget", async () => {
+    // One call costs a few thousandths of a cent; a budget of one millionth of a dollar is spent by the first.
+    await expect(run([{ call: { name: "read_document", args: { fileId: "7" } } }, { text: "done" }], {}, undefined, 0.000001)).rejects.toThrow(/used up your AI balance/);
+  });
+
+  it("makes only the one call that fits when the budget runs out during a lookup loop", async () => {
+    const fake = fakeModel([{ call: { name: "read_document", args: { fileId: "7" } } }]);
+    const usage = newUsageTally(0.000001);
+    const stream = await chatGraph.stream(
+      { messages: [{ role: "user", content: "hello" }], pagePath: "/document/x", mode: "inspect" },
+      { streamMode: "custom", context: { userId: 1, provider: "anthropic", model: "haiku", effort: "low", usage, makeModel: fake.makeModel } },
+    );
+    await expect((async () => { for await (const _ of stream) { /* drain */ } })()).rejects.toThrow();
+    expect(fake.seen).toHaveLength(1);
+  });
+
+  it("a run with room in its budget is not stopped", async () => {
+    const { calls } = await run([{ call: { name: "read_document", args: { fileId: "7" } } }, { text: "done" }], {}, undefined, 5);
+    expect(calls).toHaveLength(2);
   });
 
   it("ends after proposing edits, without calling the model again", async () => {

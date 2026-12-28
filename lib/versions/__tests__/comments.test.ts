@@ -9,8 +9,8 @@ vi.mock("@/utils/db", () => ({
     file: { findUnique: async ({ where }: { where: { id: number } }) => files.get(where.id) ?? null },
     teamMember: { findMany: async () => [] },
     filePermission: {
-      findFirst: async ({ where }: { where: { fileId: number; OR: { subjectId: number }[] } }) =>
-        grants.find((g) => g.fileId === where.fileId && where.OR.some((o) => o.subjectId === g.subjectId)) ?? null,
+      findMany: async ({ where }: { where: { fileId: number; OR: { subjectId: number }[] } }) =>
+        grants.filter((g) => g.fileId === where.fileId && where.OR.some((o) => o.subjectId === g.subjectId)),
     },
   },
 }));

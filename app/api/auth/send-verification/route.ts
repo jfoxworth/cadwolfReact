@@ -3,9 +3,12 @@ import { randomBytes } from "crypto";
 import { db } from "@/utils/db";
 import { getSessionUser } from "@/utils/getSessionUser";
 import { sendVerificationEmail } from "@/utils/email";
+import { checkRateLimit } from "@/utils/rateLimit";
 
 export async function POST() {
   const session = await getSessionUser();
+  const { limited } = checkRateLimit(`send-verification:${session.userId}`, { limit: 5, windowMs: 60 * 60 * 1000 });
+  if (limited) return NextResponse.json({ error: "Too many attempts. Please try again later." }, { status: 429 });
 
   const user = await db.user.findUnique({
     where: { id: session.userId },
