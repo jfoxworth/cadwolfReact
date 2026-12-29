@@ -161,9 +161,9 @@ Core rules (`utils/checkPermission.ts`)
 
 Grants
 - [x] PERM-20 A: Grant a person view/comment/edit/admin; each takes effect on the next request.
-- [ ] PERM-21 A: Grant a team; every current member gets it.
+- [x] PERM-21 A: Grant a team; every current member gets it, a member who joins later gets it, a person outside the team does not (`workspaces.test.ts`).
 - [x] PERM-22 A: Change a grant's level up and down.
-- [ ] PERM-23 A: Remove a grant; access ends.
+- [x] PERM-23 A: Remove a grant; access ends (PERM-22 and `workspaces.test.ts`).
 - [x] PERM-24 A: The highest grant wins (decided by the owner): a person with a "view" user grant and an "admin" team grant gets admin, whichever row is read first.
 - [x] PERM-25 A: Two grants for the same subject on one file are impossible or merge.
 - [x] PERM-26 A: Only an admin (or the owner) can read or change the permissions of a file; Editor, Commenter, Viewer, Outsider, Anon cannot. The ordinary file save (`PUT /api/file/[id]`) keeps the stored view, comment, edit and admin settings whatever it is sent, so only the permissions route (admin needed) changes them; this also stops the document properties and dataset saves from wiping them (PERM-26b to 26e).
@@ -179,44 +179,44 @@ Team access applied to each file type (run each case on Workspace, Folder, Docum
 - [x] PERM-44 A: Member removed from the team loses access immediately; their own files remain theirs.
 - [x] PERM-45 A: Member added to the team gains access immediately.
 - [x] PERM-46 A: Grant on a workspace is inherited by folders and files under it when their mode is `inherit`, and not by those set to `list`.
-- [ ] PERM-47 A: A file moved to another workspace takes the new parent's access.
-- [ ] PERM-48 A: A copy of a file is owned by the person who copied it.
+- [x] PERM-47 A: A file moved to another workspace takes the new parent's access, and takes the old one back when moved back.
+- [x] PERM-48 A: A copy of a file is owned by the person who copied it (WS-09).
 - [x] PERM-49 A (datasets and datapoints): the same cases PERM-40 to 43 on dataset and datapoint routes. [!] (owner-only today)
 
 Per-route enforcement (each route, called as Anon, Outsider, Viewer, Commenter, Editor, Admin, Owner; expected result listed in the route table to be written)
 - [x] PERM-60 A: Sweep: every route under `app/api` called as Anon returns 401 (or is on an explicit public list). [!] (debug route, batch routes, CAD routes)
-- [ ] PERM-61 A: Sweep: every route that takes a file id called as Outsider returns 403/404 and leaks nothing.
+- [x] PERM-61 A: Sweep: every route under `file/[id]/`, and `file-browse/[id]/`, called by a stranger on a private file answers 403 or 404, leaks no name or value, and does not crash; signed out answers 401/403/404. A new route in those folders is swept automatically.
 - [x] PERM-62 A: File read, update, delete, reorder, copy, rollup, series, solve-data, exported-values, function-blocks, function-settings, snapshot, checkin, checkout, discard, refresh-cad-properties, mark-dependents-stale, dependents: each checked at the right level.
-- [ ] PERM-63 A: Component create, update, delete: edit level.
+- [x] PERM-63 A: Block create, update, delete: edit and admin may; comment, view, stranger, signed out may not.
 - [x] PERM-64 A: Comments: create at comment level, edit and delete own comment only, delete any as admin.
-- [ ] PERM-65 A: Versions: list at view, create at edit, restore at edit; versions never editable.
-- [ ] PERM-66 A: `file-browse`, `dataset-browse`, `image-browse`, `file-browse-functions`, `breadcrumb`, search: return only files the user can view.
-- [ ] PERM-67 A: `playground/*`: removed or admin only. (`debug/document/[slug]` was removed.)
-- [ ] PERM-68 A: `file-import/batch` and `cad-connection/batch`: return rows only for files the user can view. [!]
-- [ ] PERM-69 A: Public ("everyone" view) files can be read by Anon through the page and the read APIs, and written by no one but permitted users.
+- [x] PERM-65 A: Versions: list at view, create at edit (DOC-51); versions never editable (PERM-09). There is no "restore" route: a version opens as its own read-only document.
+- [x] PERM-66 A: `file-browse`, `image-browse`, `workspace/browse`, `breadcrumb`, `rollup` return only what the person may view (found and fixed 2026-12-28: they listed the names inside any folder to any logged-in user, and the rollup added up values of documents the person could not view). `dataset-browse` and `file-browse-functions` list only the person's own files, so they cannot leak. Search is PERM-81.
+- [x] PERM-67 A: `playground/*` needs login and view permission (swept in SEC-01 and PERM-61 style tests); `debug/document/[slug]` was removed.
+- [x] PERM-68 A: `file-import/batch` and `cad-connection/batch` return rows only for files the caller may view (SEC-20, `batchRoutes.test.ts`).
+- [x] PERM-69 A: A public ("everyone" view) file can be read by a signed-out visitor (permission check, breadcrumb) and changed by nobody without edit: rename, delete and block create are refused.
 
 Not leaking
 - [x] PERM-80 A: Denied and missing files give the same response (no hint a private file exists).
-- [ ] PERM-81 A: Search and similar-document lookups never return titles or text of files the user cannot view.
-- [ ] PERM-82 A: AI context (page content, imports, part-tree text) is built only from files the user can view.
+- [x] PERM-81 A: Document search, similar part trees and similar documents inside a tree return only what the person may view and never deleted files (`searchAndTree.test.ts`; the embedding model is faked, rows are stored by hand).
+- [x] PERM-82 A: What the AI chat can read: `read_document` refuses private, deleted and missing documents and no longer shows deleted blocks; `read_part_tree` refuses private trees and leaves out items under the tree the person may not view (both fixed 2026-12-28). The open page's text is sent by the browser from a page the person already opened. NOT TESTED: the document and part tree build graphs reading other files (needs the AI build tests, PT-09 onward).
 - [ ] PERM-83 E: Permission UI: add a person, add a team, change a level, remove, set "everyone", and see the result as the other user.
 
 ## WS. Workspaces and folders
 
-- [ ] WS-01 A: Create a root workspace: owner admin grant, `viewPerm` everyone, edit/admin `list`.
-- [ ] WS-02 A: Create folders and nested folders; the tree columns (`lft`, `rgt`, `parentId`) stay consistent.
-- [ ] WS-04 A: Names and slugs: unicode, spaces, slashes, very long, empty refused.
-- [ ] WS-05 A: Route resolving: by numeric id, nanoid slug, username, and case-insensitive name path scoped to the owner; unknown path returns not-found.
-- [ ] WS-06 A: Rename updates the path and keeps the slug link working.
-- [ ] WS-07 A: Move a file or folder: tree stays consistent; cannot move a folder into itself or its descendants.
-- [ ] WS-08 A: Reorder siblings.
-- [ ] WS-09 A: Copy a folder with contents: every child copied with new ids, owner is the copier.
+- [x] WS-01 A: Create a root workspace: owner admin grant, `viewPerm` everyone, edit/admin `list`; a stranger can view and cannot edit.
+- [x] WS-02 A: Create folders and nested folders: parent set, position is the next one, edit needed on the parent, a deleted or missing parent is refused. (`lft`/`rgt` are always 0 and never read; the tree is `parentId`.)
+- [x] WS-04 A: Names: unicode, spaces (trimmed), slashes and HTML kept as text; empty, blank, over the length limit and non-text refused.
+- [x] WS-05 A: Route resolving: by id, slug, username and case-insensitive name path scoped to the person; unknown and deleted not found.
+- [x] WS-06 A: Rename keeps the id and slug (old links work); the new name resolves and the old one does not.
+- [x] WS-07 A: Move a file or folder: not into itself or inside itself (400), edit needed on the destination (403, also for an editor of the file).
+- [x] WS-08 A: Reorder siblings up and down; stops at the ends.
+- [x] WS-09 A: Copy: only documents can be copied (a folder answers 400, as built); the copy is owned by the copier with new ids for the file and its blocks; needs view on the document and edit on its folder. Copying a whole folder is not a feature today.
 - [x] WS-10 A: Delete a folder with contents: soft delete of the subtree; undelete restores it.
-- [ ] WS-11 A: Concurrent create and delete leave a valid tree.
-- [ ] WS-12 A: Rollup values and counts are right after changes.
-- [ ] WS-13 A: Breadcrumb for a deep file, and for a file the user may view inside a folder they may not.
-- [ ] WS-14 A: File browser listing shows only viewable children; sorting; pagination for large folders.
-- [ ] WS-15 A: Storage counted for a workspace and its children.
+- [x] WS-11 A: Many files created at once in one folder all land under the right parent and get different positions (fixed 2026-12-28: they all got the same position; creation is now one at a time per folder); a delete in the middle leaves no live file under a deleted parent. Copy takes turns the same way (WS-11c).
+- [x] WS-12 A: Rollup totals add the documents under a folder, drop deleted blocks and deleted documents, and leave out documents the person cannot view (fixed 2026-12-28).
+- [x] WS-13 A: Breadcrumb: nothing for a file the person cannot view; only the viewable parts of the path for a person who can view the file but not its folders (fixed 2026-12-28, it showed every name to any logged-in user).
+- [~] WS-14 A: File browser listing shows only viewable children (PERM-66). Sorting by type then name; there is no paging, so a folder with thousands of items is not tested (see WS-18).
+- [x] WS-15 A: Pictures in a folder count toward the uploader; deleting the folder or the workspace gives the space back; deleting a document in it does not.
 - [ ] WS-16 E: Create, rename, move (drag), delete, restore in the UI.
 - [ ] WS-17 E: A workspace shared with a team shows in the Member's list.
 - [ ] WS-18 M: A workspace with 1,000+ files loads in reasonable time.
@@ -303,17 +303,19 @@ Other
 ## DS. Datasets
 
 - [x] DS-01 A: Create, rename, delete a dataset; owner set.
-- [ ] DS-02 A: Add, edit, delete a datapoint; edit a column; reorder.
+- [x] DS-02 A: Cells added, changed, removed (also a whole column or row) are stored exactly as sent; a save that is not a JSON object is refused (DS-02b). The dataset page saves the whole data through `PUT /api/file/[id]`; the old `/api/dataset` and `/api/datapoint` routes are used by no screen (see DS-L1).
 - [x] DS-03 A: Editor (granted person or team Member) can edit; Viewer cannot; Outsider and Anon cannot read a private one. [!]
 - [x] DS-04 A: CSV import: valid, quoted fields, empty cells, wrong delimiter, bad encoding, header only, 100,000 rows, over the size limit.
-- [ ] DS-05 A: Types: numbers, text, units in headers, dates.
-- [ ] DS-06 A: Dataset used in a document card and in equations; values update after the dataset changes.
-- [ ] DS-07 A: Deleting a dataset used by documents: documents show a clear error.
-- [ ] DS-08 A: Copy and move a dataset.
+- [~] DS-05 A: The server keeps whatever text was typed (numbers, text, units, dates, empty cells); the sharing settings cannot be changed by a save. How the page and the solver read units and dates is checked in the browser (DS-10) and in the solver tests.
+- [x] DS-06 A: A document keeps the values it copied when the dataset was imported. When the dataset's data is changed, the copies in live documents are marked stale (the "stale" label in Dataset Inputs); locked versions are not; re-saving the same data or renaming does not flag; importing again gives a fresh copy; a person with edit on the document can clear the flag (DS-06b). Decided by the owner 2026-12-29 (flag, not auto-refresh). The page shows the label only in the Dataset Inputs dialog; there is no refresh button, you import it again. Needs a hand check.
+- [x] DS-07 A: Deleting a dataset leaves the document's copy as it was; the deleted dataset cannot be imported again (404).
+- [x] DS-08 A: A dataset moves like any file (edit needed on the destination); copy is not offered for datasets (only documents can be copied: 400).
 - [x] DS-09 A: Browse and search return only viewable datasets.
 - [ ] DS-10 E: Dataset page: grid editing, add row/column, paste from a spreadsheet, undo.
-- [ ] DS-11 A: Storage counted for dataset size.
-- [!] DS-12 A: Dataset import status and errors are reported (`dataset-import`).
+- [x] DS-13 A: Two people saving the same dataset: the later save replaces the earlier whole, with no warning and no lock (the dataset page does not use checkout). Recorded as today's behaviour; see Known problems.
+- [x] DS-14 A: `file-browse/resolve` (by id or slug) gives name, cells and size to someone who may view the dataset; 403 to others, 401 signed out, 404 for a document, a missing or a deleted one.
+- [x] DS-11 A: Dataset size (the saved data in bytes) is counted toward storage for the person who made the dataset, in their Business team's pool if they are on one (the pool is remembered on the file and cannot be set from a save); it follows each save up and down and is given back when the dataset, its folder or its workspace is deleted. Not blocked over the limit, as for pictures (extra is billed). Datasets saved before 2026-12-29 are counted from their next save; an old one deleted before then gives back nothing. For the invoice and the banner, documents, datasets and versions were already counted by `measureStorage` (datasets added 2026-12-29, BILL-65); the billing page's bar now shows that same total (BILL-66).
+- [x] DS-12 A: Dataset import: missing or wrong-typed fields are a plain 400, never a server error (fixed 2026-12-29: a missing dataset id or a number sent as text gave a server error); the dataset must exist, not be deleted, and be viewable by the person; changing or deleting an import needs edit on the document (DS-12, 12b, 12c).
 
 ## PT. Part trees
 
@@ -414,16 +416,16 @@ Misuse
 
 Plans and access
 - [x] BILL-01 A: New users are Free with the Free storage quota.
-- [ ] BILL-02 A: Plans unlock nothing: a Free user can use every feature except image upload (documents, datasets, part trees, teams, sharing, CAD links, comments, versions, AI with credit). Test each feature as a Free user.
-- [ ] BILL-02b A: Free is refused image upload with the right message; Pro and Business can upload (same as FILE-01).
-- [ ] BILL-03 A: A Business team member's own storage and AI are unaffected by the team's plan except through the shared storage pool; a person removed from the team goes back to their own pool.
-- [ ] BILL-04 A: The billing page shows the right plan, seats, balance, next invoice for a user, a team owner, a team admin and a team member (members see no payment controls).
+- [x] BILL-02 A: A Free account can make workspaces, folders, documents, datasets and part trees, add blocks, save a dataset, make a version, comment, share by email and make a team; only pictures need a paid plan (`billingPlans.test.ts`). AI with credit is in the AI section.
+- [x] BILL-02b A: Free is refused picture upload with the right message; Pro and Business can upload (FILE-01).
+- [x] BILL-03 A: While a person is on a Business team their storage counts to the team's pool; after they leave it counts to their own again (also BILL-52).
+- [~] BILL-04 A: The billing page's data is right for a Free user, a Pro user, a team owner (plan, seats, subscription), a team admin (manages the team's AI credits, sees no team payment) and a member (nothing to manage, no subscription id) (`billingPlans.test.ts`, reads what the page hands the screen). The page has no "next invoice" line today. How it looks needs the browser.
 
 Checkout
-- [!] BILL-10 A: Pro checkout (monthly and yearly) creates a session with the right price, customer and metadata.
+- [x] BILL-10 A: Pro checkout (monthly and yearly) creates a session with the right price, customer and metadata.
 - [x] BILL-11 A: Business checkout: for an existing team the user owns, for a new auto-created team; the quantity equals billed seats; only the owner can buy.
-- [!] BILL-12 A: A user who already has a subscription cannot start a second one for the same plan.
-- [!] BILL-13 A: Checkout requires login and a verified email.
+- [x] BILL-12 A: A user who already has a subscription cannot start a second one for the same plan (409).
+- [x] BILL-13 A: Checkout (plans and AI packs) needs a login and a verified email: an unverified account gets 403 "Verify your email address before buying…", which the pricing page and the billing page show; Stripe is not called, no team is made (decided by the owner 2026-12-29).
 - [x] BILL-14 A: Customer portal opens for the right customer only.
 - [ ] BILL-15 E (Stripe test mode): buy Pro with a test card; plan shows Pro after the webhook; storage quota is Pro.
 - [ ] BILL-16 E (test mode): buy Business with 1, then 3 seats; plan shows Business.
@@ -439,7 +441,7 @@ Webhook
 - [x] BILL-26 A: Events arriving out of order (updated before checkout completed) end in the right state.
 - [x] BILL-27 A: A processing error returns 500 so Stripe retries.
 - [x] BILL-28 A: Welcome credit: $5 once per user on first payment, never again on renewals or upgrades; for Business it goes to the team owner.
-- [!] BILL-29 A: Credit-pack checkout completed: correct units, personal or team pool, once even if repeated; unpaid sessions grant nothing.
+- [x] BILL-29 A: Credit-pack checkout completed: correct units, personal or team pool, once even if repeated; unpaid sessions grant nothing.
 
 Seats (the owner pays, not the added person)
 - [x] BILL-40 U: `billedSeats`: owner alone is 1; owner plus 3 members is 3; owner is never counted; minimum 1.
@@ -448,28 +450,30 @@ Seats (the owner pays, not the added person)
 - [x] BILL-43 A: The added person gets no subscription, no invoice and no charge of their own; their own Pro subscription, if any, is untouched.
 - [x] BILL-44 A: Proration is created for the seat change (`create_prorations`).
 - [x] BILL-45 A: A team with no subscription changes nothing in Stripe.
-- [x] BILL-46 A: A Stripe failure during accept or remove does not undo the join or removal and is corrected by the next sync; add a nightly or admin "reconcile seats" check. [!]
+- [~] BILL-46 A: A Stripe failure during accept or remove does not undo the join or removal and is corrected by the next seat change. There is no separate reconcile job or admin button (not built, no scheduler).
 - [x] BILL-47 A: Adding and removing the same person quickly leaves the right count.
-- [ ] BILL-48 A: The seat count in the database never differs from Stripe after any flow (reconcile test against a mocked Stripe).
+- [x] BILL-48 A: After people join, leave on their own and are removed, the seat count in the database equals the quantity Stripe holds (`billingPlans.test.ts`). It can drift only after a Stripe failure (BILL-46) until the next change.
 - [ ] BILL-49 E (test mode): add two people to a Business team and see the seat count and next invoice amount change on the billing page and in Stripe.
 
 Cancel, downgrade, failure
-- [ ] BILL-50 A: Cancel at period end keeps access until the end, then Free; data stays.
-- [ ] BILL-51 A: On downgrade to Free: nothing is locked and stored data stays; a team's shared pool ends and members' files count to their own storage again.
-- [x] BILL-52 A: Team downgrade sets `storageQuota` to 0; members fall back to their own plan rules. [!]
-- [ ] BILL-53 A: Failed payment (past_due) keeps access; after Stripe gives up (unpaid or canceled) access ends; paying later restores it.
+- [x] BILL-50 A: Cancel at period end keeps Pro until Stripe ends the subscription, then Free; files stay.
+- [x] BILL-51 A: Back to Free locks nothing: files, blocks, datasets stay and can still be edited; quota is the Free one; no "at your limit" banner. (A team's pool ending: BILL-52.)
+- [x] BILL-52 A: Team downgrade sets `storageQuota` to 0; members fall back to their own plan rules.
+- [x] BILL-53 A: Failed payment (past_due) keeps access; unpaid ends it but keeps the subscription id; paying later restores it (also BILL-22b, 22c).
 - [ ] BILL-54 M: Refund and dispute handling: what the user keeps and what we do.
-- [ ] BILL-55 A: Account deletion cancels the subscription (ACCT-07).
+- [x] BILL-55 A: Account deletion cancels the subscription; if Stripe cannot, nothing is deleted (ACCT-07, 08).
 
 Storage overage
 - [x] BILL-60 A: At or under the included amount: no line added.
 - [x] BILL-61 A: Over: image and document lines added to the draft invoice, in cents, rounded as designed.
-- [ ] BILL-62 A: The first invoice of a subscription is skipped; only renewals count.
-- [ ] BILL-63 A: A repeated `invoice.created` event adds the line once (idempotency key).
-- [ ] BILL-64 A: Business counts the whole team pool; Pro counts the user.
+- [x] BILL-62 A: The first invoice of a subscription is skipped; only renewals count (BILL-60/62).
+- [x] BILL-63 A: A repeated `invoice.created` event adds the line with the same idempotency key, so Stripe keeps one.
+- [x] BILL-64 A: Business counts the whole team pool (owner and members together); Pro counts the user only.
 
 Limits
-- [ ] BILL-70 A: The only limits that exist are storage (billed above the included amount) and prepaid AI; nothing else is gated by plan. Pricing page says so.
+- [x] BILL-70 A: Nothing but picture upload is gated by plan: the plan is read in a fixed short list of files (a test fails if a new file starts reading it). Whether the pricing page says so is BILL-71.
+- [x] BILL-65 A: What counts for the invoice and the "at your limit" banner (`measureStorage`): pictures, document blocks, dataset data and saved versions; deleted ones do not. (Found 2026-12-29: dataset data was missing; fixed.)
+- [x] BILL-66 A: The billing page's storage bar shows the same total as the invoice and the banner (pictures, blocks, datasets, versions), for the person and for a team they own (fixed 2026-12-29).
 - [ ] BILL-71 M: The pricing page and terms match how it works: honor system, storage charged, AI prepaid.
 - [ ] BILL-72 M: Invoices and receipts show the right company name, address, taxes.
 - [ ] BILL-73 M: Live mode: one real purchase and refund before launch.
@@ -687,5 +691,10 @@ Billing and AI
 19. FIXED: a user who already has Pro gets a 409 on a second Pro checkout; an unknown plan or interval is a 400. (BILL-12b, 10b)
 20. FIXED: the chat route refuses requests over 1.5 MB, over 50 messages, a message over 50,000 characters, page text over 500,000 characters, or more than 5 images (413), and allows 10 requests a minute per user (429). (AI-45, 45c, 45d, 46) (The overspend problem is fixed: AI-40.)
 21. FIXED: creating a legacy dataset without a description works. (DS-L2)
+22. (Fixed 2026-12-29, owner chose flagging) Datasets copied into a document go stale without warning (DS-06): now the copy is marked stale when the dataset's data changes. No refresh button: import it again.
+23. Two people saving the same dataset overwrite each other with no warning (DS-13): the dataset page has no checkout and saves the whole data.
+
+24. (Fixed 2026-12-29) The billing page's storage bar used a different count from the invoice and the banner. It now uses the same total (BILL-66).
+25. (Fixed 2026-12-29) Checkout now requires a verified email (BILL-13). Still open: a refund or dispute changes nothing in the app, so credits already granted stay (BILL-54).
 
 Not yet checked here, still `[ ]` in the plan: Onshape/Fusion data routes with a mocked provider, versions restore, comments edit/delete, workspace tree moves, part trees and the AI part-tree build, browser tests of every screen and block, load, emails in real inboxes, and the live Stripe test.

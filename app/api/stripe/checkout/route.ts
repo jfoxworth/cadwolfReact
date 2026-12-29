@@ -11,6 +11,11 @@ export async function POST(req: NextRequest) {
   // Each call creates a Stripe checkout session: 20 an hour per person.
   const limited = tooManyRequests(`stripe:${session.userId}`, { limit: 20, windowMs: 60 * 60 * 1000 });
   if (limited) return limited;
+  // Paying needs a verified email, so receipts and billing notices reach the person.
+  const buyer = await db.user.findUnique({ where: { id: session.userId }, select: { emailVerifiedAt: true } });
+  if (!buyer?.emailVerifiedAt) {
+    return NextResponse.json({ error: "Verify your email address before buying a plan. We sent you a link when you signed up." }, { status: 403 });
+  }
   const body = await readJson(req) as {
     plan: "pro" | "business";
     interval: "monthly" | "yearly";

@@ -8,6 +8,7 @@ import { resolveAncestors } from "@/utils/resolveAncestors";
 import { embedPartTree } from "@/utils/embedPartTree";
 import { FILE_NAME_MAX, badRequest, positiveId, validFileName, readJson } from "@/utils/inputChecks";
 import { removeUnusedUploads } from "@/utils/uploadCleanup";
+import { afterDatasetSave } from "@/utils/datasetSave";
 const PART_TREE_FILE_TYPES = new Set(["PartTree", "Part Tree"]);
 
 /** The itemData keys that decide who has access. Changed only by app/api/file/[id]/permissions/route.ts. */
@@ -84,7 +85,8 @@ export async function PUT(
     let current: Record<string, unknown> = {};
     try { current = JSON.parse(stored?.itemData ?? "{}"); } catch { /* ignore */ }
     const kept = { ...incoming };
-    for (const key of PERMISSION_KEYS) {
+    // The sharing settings, and which storage pool the file is counted in, are not changed through this route.
+    for (const key of [...PERMISSION_KEYS, "storageTeamId"]) {
       if (key in current) kept[key] = current[key]; else delete kept[key];
     }
     safeItemData = JSON.stringify(kept);
@@ -102,6 +104,11 @@ export async function PUT(
     mergedItemData = JSON.stringify(parsed);
   }
 
+  // For a dataset: its data before this save, to see whether it changed.
+  const beforeItemData = mergedItemData !== undefined
+    ? (await db.file.findUnique({ where: { id: fileId }, select: { itemData: true } }))?.itemData ?? null
+    : null;
+
   const file = await db.file.update({
     where: { id: fileId },
     data: {
@@ -111,6 +118,9 @@ export async function PUT(
       ...(needsUpdate !== undefined && { needsUpdate }),
     },
   });
+
+  // A dataset whose data was saved: its copies in documents become stale, and its size is counted toward storage.
+  if (file.fileTypeId === "Dataset" && mergedItemData !== undefined) await afterDatasetSave(fileId, beforeItemData);
 
   // When resolving a document, also clear stale flags on its imports.
   if (clearImportNeedsUpdate) {
@@ -217,15 +227,15 @@ export async function DELETE(
   await db.blockEmbedding.deleteMany({ where: { fileId: { in: allDeletedIds } } });
   await db.partTreeEmbedding.deleteMany({ where: { fileId: { in: allDeletedIds } } });
 
-  // Decrement storage for the root file if it's an Image
-  if (file?.fileTypeId === "Image" && file.storageBytes > 0n) {
+  // Decrement storage for the root file if it's an Image or a Dataset
+  if ((file?.fileTypeId === "Image" || file?.fileTypeId === "Dataset") && file.storageBytes > 0n) {
     await decrementStorageUsed(file.userId, Number(file.storageBytes), storageTeamOf(file.itemData));
   }
 
-  // Decrement storage for any Image descendants
+  // Decrement storage for any Image or Dataset descendants
   if (descendantIds.length > 0) {
     const imageDescendants = await db.file.findMany({
-      where: { id: { in: descendantIds }, fileTypeId: "Image" },
+      where: { id: { in: descendantIds }, fileTypeId: { in: ["Image", "Dataset"] } },
       select: { userId: true, storageBytes: true, itemData: true },
     });
     for (const img of imageDescendants) {

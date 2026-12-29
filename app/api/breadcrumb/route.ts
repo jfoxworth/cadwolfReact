@@ -21,12 +21,11 @@ export async function GET(req: NextRequest) {
 
   let ancestors = await resolveAncestors(file.id);
 
-  // Logged-out visitors only get names of files that are publicly viewable
-  if (!session) {
-    if (!(await checkPermission(file.id, 0, "view"))) return NextResponse.json([]);
-    const visible = await Promise.all(ancestors.map((a) => checkPermission(a.id, 0, "view")));
-    ancestors = ancestors.filter((_, i) => visible[i]);
-  }
+  // Only names of files the person may view: nothing at all if they may not view this one
+  const viewer = session?.userId ?? 0;
+  if (!(await checkPermission(file.id, viewer, "view"))) return NextResponse.json([]);
+  const visible = await Promise.all(ancestors.map((a) => checkPermission(a.id, viewer, "view")));
+  ancestors = ancestors.filter((_, i) => visible[i]);
 
   return NextResponse.json(
     ancestors.map((a) => ({

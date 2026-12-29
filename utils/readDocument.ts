@@ -16,7 +16,7 @@ export async function readDocumentForChat(fileId: number, userId: number): Promi
   const file = await db.file.findUnique({ where: { id: fileId }, select: { name: true } });
   if (!file) return "That document doesn't exist (or was deleted).";
 
-  const components = await db.component.findMany({ where: { fileId }, orderBy: { order: "asc" } });
+  const components = await db.component.findMany({ where: { fileId, deletedAt: null }, orderBy: { order: "asc" } });
   const contentLines = components
     .map((c) => blockToContextLine(componentToBlock(c)))
     .filter((line): line is string => Boolean(line));

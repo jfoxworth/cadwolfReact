@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/utils/db";
 import { getSessionUser } from "@/utils/getSessionUser";
 import { checkPermission } from "@/utils/checkPermission";
+import { filterViewable } from "@/utils/filterViewable";
 import { badRequest, positiveId } from "@/utils/inputChecks";
 
 // GET /api/workspace/browse
@@ -21,7 +22,8 @@ export async function GET(req: NextRequest) {
       where: { slug, deletedAt: null },
       select: { id: true, name: true, slug: true, fileTypeId: true },
     });
-    if (!file) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    // A file the person may not view answers the same as one that does not exist.
+    if (!file || !(await checkPermission(file.id, userId, "view"))) return NextResponse.json({ error: "Not found" }, { status: 404 });
     const canEdit = await checkPermission(file.id, userId, "edit");
     const children = await db.file.findMany({
       where: {
@@ -34,7 +36,7 @@ export async function GET(req: NextRequest) {
     });
     return NextResponse.json({
       resolved: { id: String(file.id), name: file.name, slug: file.slug },
-      items: children.map((f) => ({ id: String(f.id), name: f.name, slug: f.slug, type: f.fileTypeId })),
+      items: (await filterViewable(children, userId)).map((f) => ({ id: String(f.id), name: f.name, slug: f.slug, type: f.fileTypeId })),
       canEdit,
     });
   }
@@ -43,6 +45,7 @@ export async function GET(req: NextRequest) {
   if (parentId) {
     const numericId = positiveId(parentId);
     if (numericId === null) return badRequest("Invalid parentId");
+    if (!(await checkPermission(numericId, userId, "view"))) return NextResponse.json({ error: "Not found" }, { status: 404 });
     const canEdit = await checkPermission(numericId, userId, "edit");
     const children = await db.file.findMany({
       where: {
@@ -54,7 +57,7 @@ export async function GET(req: NextRequest) {
       orderBy: { name: "asc" },
     });
     return NextResponse.json({
-      items: children.map((f) => ({ id: String(f.id), name: f.name, slug: f.slug, type: f.fileTypeId })),
+      items: (await filterViewable(children, userId)).map((f) => ({ id: String(f.id), name: f.name, slug: f.slug, type: f.fileTypeId })),
       canEdit,
     });
   }

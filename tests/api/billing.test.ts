@@ -10,6 +10,7 @@ import { actAs, actAsAnon } from "../helpers/session";
 import { addSub, calls, signedWebhook } from "../helpers/fakeStripe";
 import { req, run } from "../helpers/call";
 import { getBalanceUnits } from "@/utils/aiCredits";
+import { measureStorage } from "@/utils/storageUsage";
 
 const send = (event: { id?: string; type: string; data: { object: unknown } }, header?: string) => {
   const { payload, header: good } = signedWebhook(event);
@@ -186,6 +187,21 @@ describe("webhook: storage overage line on the invoice", () => {
     expect(lines.length).toBeGreaterThan(0);
     const total = lines.reduce((s, c) => s + (c.args[0] as { amount: number }).amount, 0);
     expect(total).toBe(50); // 2 GB over, images at $0.25/GB
+  });
+});
+
+describe("what counts as storage for the invoice and the banner", () => {
+  it("BILL-65 pictures, document blocks, dataset data and saved versions all count; deleted ones do not", async () => {
+    const u = await makeUser();
+    const doc = await db.file.create({ data: { userId: u.id, fileTypeId: "Document", name: "d", itemData: "{}", lft: 1, rgt: 2, slug: "msdoc0001" } });
+    await db.component.create({ data: { fileId: doc.id, componentTypeId: 1, content: "x".repeat(1000), order: 0, itemid: "m1" } });
+    await db.component.create({ data: { fileId: doc.id, componentTypeId: 1, content: "x".repeat(500), order: 1, itemid: "m2", deletedAt: new Date() } });
+    await db.file.create({ data: { userId: u.id, fileTypeId: "Dataset", name: "ds", itemData: "y".repeat(2000), lft: 1, rgt: 2, slug: "msdata001" } });
+    await db.file.create({ data: { userId: u.id, fileTypeId: "Dataset", name: "gone", itemData: "y".repeat(700), lft: 1, rgt: 2, slug: "msdata002", deletedAt: new Date() } });
+    await db.file.create({ data: { userId: u.id, fileTypeId: "Image", name: "pic", itemData: "{}", lft: 1, rgt: 2, slug: "msimg0001", storageBytes: BigInt(4000) } });
+    const m = await measureStorage([u.id]);
+    expect(Number(m.imageBytes)).toBe(4000);
+    expect(Number(m.contentBytes)).toBe(3000);
   });
 });
 

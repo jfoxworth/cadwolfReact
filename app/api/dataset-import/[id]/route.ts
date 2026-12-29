@@ -3,6 +3,7 @@ import { db } from "@/utils/db";
 import { getSessionUser } from "@/utils/getSessionUser";
 import { checkPermission } from "@/utils/checkPermission";
 import { badRequest, positiveId, readJson } from "@/utils/inputChecks";
+import { importFieldsProblem } from "@/utils/datasetImportChecks";
 
 // PUT /api/dataset-import/[id]
 export async function PUT(
@@ -21,6 +22,8 @@ export async function PUT(
   if (!canEdit) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const body = await readJson(req);
+  const problem = importFieldsProblem(body);
+  if (problem) return badRequest(problem);
 
   const entry = await db.datasetImport.update({
     where: { id: numId },

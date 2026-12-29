@@ -11,7 +11,7 @@ export async function readPartTreeForChat(rootId: number, userId: number): Promi
   const canView = await checkPermission(rootId, userId, "view");
   if (!canView) return "You don't have access to that part tree.";
 
-  const graph = await buildPartTreeGraphData(rootId);
+  const graph = await buildPartTreeGraphData(rootId, userId);
   if (!graph) return "That id isn't a part tree.";
 
   // No rollup values here — this is a structural/wiring comparison, not this tree's live numbers.

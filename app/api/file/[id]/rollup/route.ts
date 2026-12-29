@@ -4,6 +4,7 @@ import { db } from "@/utils/db";
 import { getSessionUser } from "@/utils/getSessionUser";
 import { checkPermission } from "@/utils/checkPermission";
 import { badRequest, positiveId } from "@/utils/inputChecks";
+import { filterViewable } from "@/utils/filterViewable";
 
 async function fetchDescendantDocumentIds(rootId: number): Promise<{ id: number; name: string }[]> {
   const docs: { id: number; name: string }[] = [];
@@ -57,7 +58,8 @@ export async function GET(
   if (file?.fileTypeId === "Document") {
     docIds = [{ id: fileId, name: file.name }];
   } else {
-    docIds = await fetchDescendantDocumentIds(fileId);
+    // Only documents the person may view add to the totals.
+    docIds = await filterViewable(await fetchDescendantDocumentIds(fileId), userId);
   }
 
   if (docIds.length === 0) {
@@ -68,6 +70,7 @@ export async function GET(
   const components = await db.component.findMany({
     where: {
       fileId: { in: docIds.map((d) => d.id) },
+      deletedAt: null,
       componentTypeId: { in: [3, 4] }, // EQUATION, SYMBOLIC_EQUATION
     },
     select: { id: true, fileId: true, name: true, content: true },

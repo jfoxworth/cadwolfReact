@@ -5,6 +5,7 @@ import BillingPageClient from "@/components/billing/BillingPageClient";
 import { getBalanceCredits, getMemberMonthUnits, unitsToCredits } from "@/utils/aiCredits";
 import { brandLabel } from "@/lib/ai/catalog";
 import { CREDIT_PACKS } from "@/utils/stripe";
+import { measureStorage, teamPoolUserIds } from "@/utils/storageUsage";
 
 export const metadata = { title: "Billing - Engentic" };
 
@@ -88,22 +89,27 @@ export default async function BillingPage({
     };
   }));
 
+  // Storage shown is the same total the invoice and the "at your limit" banner use (pictures, blocks, datasets, versions).
+  const measured = async (userIds: number[]) => { const m = await measureStorage(userIds); return Number(m.imageBytes + m.contentBytes); };
+  const userStorageUsed = await measured([user.id]);
+  const teamStorageUsed = await Promise.all(ownedTeams.map(async (t) => measured(await teamPoolUserIds(t.id))));
+
   const userData = {
     id: user.id,
     name: user.name,
     email: user.email,
     tier: user.tier,
-    storageUsed: Number(user.storageUsed),
+    storageUsed: userStorageUsed,
     storageQuota: Number(user.storageQuota),
     stripeSubscriptionId: user.stripeSubscriptionId ?? null,
   };
 
-  const teamsData = ownedTeams.map(t => ({
+  const teamsData = ownedTeams.map((t, i) => ({
     id: t.id,
     name: t.name,
     tier: t.tier,
     seatCount: t.seatCount,
-    storageUsed: Number(t.storageUsed),
+    storageUsed: teamStorageUsed[i],
     storageQuota: Number(t.storageQuota),
     stripeSubscriptionId: t.stripeSubscriptionId ?? null,
   }));

@@ -41,22 +41,24 @@ export async function POST(req: NextRequest) {
     if (!canEdit) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const siblingCount = await db.file.count({
-    where: { parentId: parentId ?? null, deletedAt: null },
-  });
-
-  const file = await db.file.create({
-    data: {
-      fileTypeId,
-      name,
-      parentId: parentId ?? null,
-      userId,
-      order: siblingCount,
-      slug: nanoid(10),
-      itemData: "{}",
-      lft: 0,
-      rgt: 0,
-    },
+  // Counting the siblings and creating the file happen together, one at a time per folder, so two
+  // files made at the same moment do not get the same position.
+  const file = await db.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(${parentId ? Number(parentId) : 0})`;
+    const siblingCount = await tx.file.count({ where: { parentId: parentId ?? null, deletedAt: null } });
+    return tx.file.create({
+      data: {
+        fileTypeId,
+        name,
+        parentId: parentId ?? null,
+        userId,
+        order: siblingCount,
+        slug: nanoid(10),
+        itemData: "{}",
+        lft: 0,
+        rgt: 0,
+      },
+    });
   });
 
   // Root workspaces get default permissions: view=everyone, edit/admin=list (owner only)

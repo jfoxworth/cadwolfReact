@@ -35,23 +35,24 @@ export async function POST(
     if (!canEdit) return NextResponse.json({ error: "No edit permission on parent folder" }, { status: 403 });
   }
 
-  const siblingCount = await db.file.count({
-    where: { parentId: source.parentId ?? null, deletedAt: null },
-  });
-
-  // Create the new file record
-  const newFile = await db.file.create({
-    data: {
-      fileTypeId: source.fileTypeId,
-      name:       `${source.name} (Copy)`,
-      parentId:   source.parentId ?? null,
-      userId,
-      order:      siblingCount,
-      slug:       nanoid(10),
-      itemData:   source.itemData ?? "{}",
-      lft:        0,
-      rgt:        0,
-    },
+  // Counting the siblings and creating the copy happen together, one at a time per folder, so two files
+  // made at the same moment do not get the same position.
+  const newFile = await db.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(${source.parentId ?? 0})`;
+    const siblingCount = await tx.file.count({ where: { parentId: source.parentId ?? null, deletedAt: null } });
+    return tx.file.create({
+      data: {
+        fileTypeId: source.fileTypeId,
+        name:       `${source.name} (Copy)`,
+        parentId:   source.parentId ?? null,
+        userId,
+        order:      siblingCount,
+        slug:       nanoid(10),
+        itemData:   source.itemData ?? "{}",
+        lft:        0,
+        rgt:        0,
+      },
+    });
   });
 
   // Copy all non-deleted components to the new file

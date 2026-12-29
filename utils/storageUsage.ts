@@ -4,7 +4,7 @@ import { INCLUDED_STORAGE_BYTES } from "@/lib/billing/storageOverage";
 /** What a group of users stores, in bytes, split the way storage is billed:
  *  - imageBytes: uploaded pictures (stored in S3), from the size saved on each image file.
  *  - contentBytes: documents, datasets and saved versions (stored in our database): the size of every
- *    block of their documents plus every saved version snapshot. Deleted files and blocks are not counted.
+ *    block of their documents, the saved data of every dataset, plus every saved version snapshot. Deleted files and blocks are not counted.
  *  Our own search index (block_embeddings) is never counted. */
 export interface StorageMeasure {
   imageBytes: bigint;
@@ -14,7 +14,7 @@ export interface StorageMeasure {
 export async function measureStorage(userIds: number[]): Promise<StorageMeasure> {
   if (userIds.length === 0) return { imageBytes: BigInt(0), contentBytes: BigInt(0) };
 
-  const [images, blocks, versions] = await Promise.all([
+  const [images, blocks, datasets, versions] = await Promise.all([
     db.$queryRaw<{ n: bigint | null }[]>`
       SELECT SUM(storage_bytes)::bigint AS n FROM files
       WHERE user_id = ANY(${userIds}) AND file_type_id = 'Image' AND deleted_at IS NULL`,
@@ -23,6 +23,9 @@ export async function measureStorage(userIds: number[]): Promise<StorageMeasure>
       JOIN files f ON f.id = c.file_id
       WHERE f.user_id = ANY(${userIds}) AND f.deleted_at IS NULL AND c.deleted_at IS NULL`,
     db.$queryRaw<{ n: bigint | null }[]>`
+      SELECT SUM(octet_length(item_data))::bigint AS n FROM files
+      WHERE user_id = ANY(${userIds}) AND file_type_id = 'Dataset' AND deleted_at IS NULL`,
+    db.$queryRaw<{ n: bigint | null }[]>`
       SELECT SUM(octet_length(v.snapshot_data))::bigint AS n FROM file_versions v
       JOIN files f ON f.id = v.file_id
       WHERE f.user_id = ANY(${userIds}) AND f.deleted_at IS NULL`,
@@ -30,7 +33,7 @@ export async function measureStorage(userIds: number[]): Promise<StorageMeasure>
 
   return {
     imageBytes: images[0]?.n ?? BigInt(0),
-    contentBytes: (blocks[0]?.n ?? BigInt(0)) + (versions[0]?.n ?? BigInt(0)),
+    contentBytes: (blocks[0]?.n ?? BigInt(0)) + (datasets[0]?.n ?? BigInt(0)) + (versions[0]?.n ?? BigInt(0)),
   };
 }
 
