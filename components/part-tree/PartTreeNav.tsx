@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, createContext, useContext } from "react";
 import {
   ChevronRight,
   ChevronDown,
@@ -13,6 +13,54 @@ import {
 } from "lucide-react";
 import ItemIcon from "@/components/workspace/ItemIcon";
 import type { Item } from "@/types/item";
+import BuildLight from "./BuildLight";
+import type { ItemStatus } from "@/utils/buildState";
+
+/** What Build mode adds to the tree: a tick box on every system and part, and a status light. */
+export interface BuildUi {
+  showLights: boolean;
+  selecting: boolean;
+  /** Status lights by item id. */
+  status: Map<string, ItemStatus>;
+  checked: Set<string>;
+  disabled: Set<string>;
+  onToggle: (id: string) => void;
+  /** Ticks this item and everything beneath it, and opens the build panel. Absent when the person cannot edit. */
+  onRebuild?: (id: string) => void;
+}
+const BuildUiContext = createContext<BuildUi | null>(null);
+
+/** A system, or a plain part: not a requirements or design document. */
+function isBuildable(item: Item): boolean {
+  return item.type === "WORKSPACE" || item.type === "PART_TREE" || (item.type === "DOCUMENT" && !item.isAnalysis && !item.isDesignDocument);
+}
+
+function BuildCheck({ item }: { item: Item }) {
+  const ui = useContext(BuildUiContext);
+  if (!ui?.selecting || !isBuildable(item)) return null;
+  const disabled = ui.disabled.has(item.id);
+  return (
+    <input
+      type="checkbox"
+      checked={ui.checked.has(item.id)}
+      disabled={disabled}
+      onChange={() => ui.onToggle(item.id)}
+      onClick={(e) => e.stopPropagation()}
+      title={disabled ? "Only one connected branch can be built in one run. Untick the others to choose this." : "Include in the next build (everything beneath it is included)"}
+      aria-label={`Include ${item.name} in the next build`}
+      className="shrink-0 mr-0.5"
+    />
+  );
+}
+
+function BuildLightFor({ item }: { item: Item }) {
+  const ui = useContext(BuildUiContext);
+  if (!ui?.showLights || !isBuildable(item)) return null;
+  const status = ui.status.get(item.id);
+  if (!status) return null;
+  return <BuildLight status={status} designSlug={status.designDocumentSlug} onRebuild={ui.onRebuild ? () => ui.onRebuild!(item.id) : undefined} />;
+}
+
 
 interface EqValue {
   value: number | null;
@@ -49,6 +97,7 @@ interface Props {
   refreshingCadId?: string | null;
   onRefreshCad?: (item: Item) => void;
   onEditDescription: () => void;
+  build?: BuildUi;
 }
 
 interface TreeNodeProps {
@@ -113,6 +162,7 @@ function EllipsisMenu({
   }
 
   const isWorkspace = item.type === "WORKSPACE" || item.type === "PART_TREE";
+  const buildUi = useContext(BuildUiContext);
 
   return (
     <div
@@ -167,6 +217,15 @@ function EllipsisMenu({
             >
               Open design document
             </a>
+          )}
+
+          {buildUi?.onRebuild && isBuildable(item) && (
+            <button
+              className="block w-full text-left px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-100 whitespace-nowrap"
+              onClick={() => { buildUi.onRebuild!(item.id); close(); }}
+            >
+              {isWorkspace ? "Rebuild this system and what is beneath it…" : "Rebuild this part…"}
+            </button>
           )}
 
           {/* Workspace-only actions */}
@@ -455,6 +514,7 @@ function TreeNode({
           ) : null}
         </span>
 
+        <BuildCheck item={item} />
         <ItemIcon type={item.type} isAnalysis={item.isAnalysis} isDesignDocument={item.isDesignDocument} />
 
         {isEditingTitle ? (
@@ -478,6 +538,7 @@ function TreeNode({
           <div className="flex items-center gap-1 flex-1 min-w-0">
             <span className={`text-base truncate ${item.isDesignDocument ? "text-gray-400" : ""}`}>{item.name}</span>
             {designDoc && <DesignDocLink doc={designDoc} />}
+            <BuildLightFor item={item} />
           </div>
         )}
 
@@ -656,6 +717,7 @@ export default function PartTreeNav({
   refreshingCadId,
   onRefreshCad,
   onEditDescription,
+  build,
 }: Props) {
   const [expandedIds, setExpandedIds] = useState<Set<string>>(
     () => new Set(childrenMap.keys()),
@@ -713,6 +775,7 @@ export default function PartTreeNav({
   const rootChildren = visibleChildren(childrenMap.get(root.id) ?? [], designDocs);
 
   return (
+    <BuildUiContext.Provider value={build ?? null}>
     <div className="flex-1">
       {/* Root node */}
       <div
@@ -747,6 +810,7 @@ export default function PartTreeNav({
           <div className="flex items-center gap-1 flex-1 min-w-0">
             <span className="text-base font-semibold truncate">{root.name}</span>
             {rootDesignDoc && <DesignDocLink doc={rootDesignDoc} />}
+            <BuildLightFor item={root} />
           </div>
         )}
 
@@ -851,5 +915,6 @@ export default function PartTreeNav({
         ))}
       </div>
     </div>
+    </BuildUiContext.Provider>
   );
 }

@@ -80,8 +80,8 @@ Facebook
 - [ ] AUTH-51 M: Facebook sign-in works on staging and live.
 
 CAD connections (not login, but OAuth)
-- [ ] AUTH-55 A: Onshape and Fusion start/callback/disconnect: state checked, tokens stored, disconnect removes them, origin correct behind Heroku. [!]
-- [ ] AUTH-56 A: Disconnect works for the owner only.
+- [x] AUTH-55 A: Onshape and Fusion start/callback: FIXED 2026-12-29 (`tests/api/cadAuth.test.ts`): they did not use the `state` check the Google and Facebook sign-ins use, built the return address from the server's own address (wrong behind Heroku) and crashed with no login. Now: a random state kept in this browser, the public address, a signed-in person required, the provider's refusal gives the error page and stores nothing. Both the live callbacks (`/cadAuth`, `/CAD`) and the older ones under `/api/auth/*/callback`.
+- [x] AUTH-56 A: Disconnect works for the signed-in person only and removes only their own tokens (AUTH-56).
 
 Session and logout
 - [x] AUTH-60 A: `/api/auth/me` returns the user when signed in and 401 when not.
@@ -91,14 +91,14 @@ Session and logout
 - [x] AUTH-64 A: Cookie is httpOnly, secure in production, sameSite set.
 - [x] AUTH-65 A: A session for a deleted user is rejected.
 - [ ] AUTH-66 E: Visiting a private page signed out redirects to login; a public page does not.
-- [ ] AUTH-67 A: Session expires after the configured time.
+- [x] AUTH-67 A: A session past its lifetime, or sealed with another secret, is not a login (AUTH-67). The lifetime is the library default (14 days); no setting of ours.
 - [x] AUTH-68 A: A protected route called with no login answers 401 (checked in a real running server for four routes, and for every route by the route sweep). `getSessionUser` stops the request with `unauthorized()`, enabled by `experimental.authInterrupts` in `next.config.mjs`. A page that calls it signed out now shows Next's plain 401 page instead of an error page.
 
 ## ACCT. Account and profile
 
 - [x] ACCT-01 A: Request email change sends a link to the new address; the old address still works until confirmed.
 - [x] ACCT-02 A: Confirm-email-change token works once and expires; email already in use is refused.
-- [ ] ACCT-03 A: Profile update: name, username (rules and uniqueness), AI company/model/effort (unknown or unavailable models refused).
+- [x] ACCT-03 A: Profile update (`tests/api/profile.test.ts`): fields saved and cleared, login needed, extra fields (plan, email, storage) ignored, AI company/model/effort checked as a set. FIXED 2026-12-29: the username rules on the profile were weaker than at registration (no 3 to 30 limit, and a name equal to another once case, `_` and `-` are ignored was accepted, so two people could own the same workspace address). Limits set 2026-12-29 (ACCT-03j): name 100, title 100, organization 150, location 150, phone 40, website 300, photo address 500, bio 2000 characters; the name cannot be empty. A company with no API key can be saved as the choice (the picker hides it; chat refuses it, see AI-14).
 - [x] ACCT-04 A: Claim-username after OAuth: valid, taken, invalid.
 - [x] ACCT-05 A: Delete account needs the password and the word DELETE; wrong ones refused.
 - [~] ACCT-06 A: Delete account (decided by the owner): files the person made in someone else's workspace are handed to that workspace's owner; files in their own workspaces are deleted with their blocks, versions, comments, locks, sharing and CAD links; comments they wrote anywhere are deleted with the replies under them; their access to others' files is removed (ACCT-06, 06d); the pictures of their Image files are deleted from S3 (only under their own uploads/<id>/ folder, never one that another Image file which stays also names; an S3 failure is logged and does not undo the deletion) (ACCT-06h, 06i). The app's AWS user is allowed to delete under `uploads/*` (policy AccessCadwolfS3, checked 2026-12-28); a real delete on the live bucket is not yet tried. NOT DONE: AI credit, usage and purchase records are kept (no foreign key; needs a decision on keeping billing records).
@@ -140,8 +140,8 @@ Members and roles
 - [x] TEAM-32 A: A member cannot remove someone else.
 - [x] TEAM-33 A: An admin cannot remove the owner.
 - [x] TEAM-34 A: Removing a non-member returns 404, not a server error.
-- [ ] TEAM-35 A: Change a member's role (member to admin and back): owner/admin only; a team always keeps its owner.
-- [ ] TEAM-36 A: Owner cannot leave the team; the only ways out are to delete it (gone, see TEAM-05) or, if we add it later, transfer ownership.
+- [x] TEAM-35 A: BUILT 2026-12-29: `PATCH /api/teams/[id]/members/[userId]` with `{ role: "member" | "admin" }` and a role picker in the member list of the Teams page. Owner or admin only; the owner's role cannot change; only members; no change to the seat count or bill (TEAM-35 to 35e in `tests/api/teams.test.ts`). The small team window (`TeamsModal`) still only shows the role.
+- [x] TEAM-36 A: The owner cannot be removed by anyone, and cannot leave (TEAM-33, 33b); there is no ownership transfer.
 - [x] TEAM-38 A: A person on three teams sees all three and has the union of their access.
 - [ ] TEAM-39 E: Teams page: create, invite, remove, change role, with the right buttons shown per role.
 
@@ -258,27 +258,27 @@ Blocks: for each type below the same set applies: create, edit, save and reload,
 
 Dependencies and imports
 - [~] DOC-40 A: Import variables from another document: created only from a document you can view, into one you can edit; bad ids and empty names are 400 (DOC-40, 40b). Values arrive on page load: needs a hand check. A rename in the source is reported on the page (banner and File Inputs dialog; needs a hand check).
-- [ ] DOC-41 A: Source changes mark dependents stale (`mark-dependents-stale`); re-solving refreshes them.
+- [x] DOC-41 A: Source changes mark dependents stale (`mark-dependents-stale`): every importing document, old-style imports too, never a stored version, edit permission needed; the dependents list (DOC-41 to 41e in `tests/api/documentData.test.ts`). Re-solving on the page refreshes them: needs a hand check.
 - [x] DOC-42 A: Circular imports are refused when added, directly, through other documents, and to itself (409 with a plain message; shown in the File Inputs dialog). Circles that already existed before this check are not touched (DOC-42).
 - [~] DOC-43 A: Importing from a document the user cannot view is refused (403), and the import list gives no link to a source no longer viewable (DOC-43). Losing access, or deleting the source, later: the page keeps the last saved value and shows a warning banner and a warning in File Inputs (needs a hand check).
-- [ ] DOC-44 A: Function blocks and function settings (`function-blocks`, `function-settings`).
-- [ ] DOC-45 A: Exported values and series endpoints return the right data.
+- [x] DOC-44 A: Function blocks and function settings: ports returned, null when none, junk in `itemData` is safe, only non-empty equation blocks, view permission, own function list with search (DOC-44 to 44e).
+- [x] DOC-45 A: Exported values (name, value, units; unsolved, text, deleted and junk blocks left out; follows a change; view permission) and solve data (edit only, old-style import blocks left out) (DOC-45 to 45c). The series endpoint is DOC-55c.
 
 Versions and comments
 - [x] DOC-50 U: Version rules and comment rules (`lib/versions/__tests__`).
 - [x] DOC-51 A: Check in a version, list versions, view one, restore one (new content, history kept).
-- [ ] DOC-52 A: A version is read-only for everyone, including the owner (see PERM-09).
+- [x] DOC-52 A: A version is read-only for everyone including the owner: no new block, no edit or delete of a block, no rename, no delete, no version of a version; and it keeps what the document had when it was made (DOC-52, 52b).
 - [~] DOC-53 A: Check out / discard / checkin flow and conflicts. DONE 2026-12-28: while one person holds the checkout the server refuses block saves from anyone else (409, names the holder), also after an old checkout was taken over (DOC-53, 53a); a document nobody holds is not refused (the part tree page saves without a checkout). Page changes needing a hand check: Check in stops and stays checked out if the save fails (DOC-53b); Discard throws away unsaved edits (everything since the last Save; saved edits stay) and reloads (DOC-53c). REMOVED 2026-12-28 at the owner's request: the 24-hour automatic release of a checkout. A checkout now lasts until the holder checks in or discards, or an admin releases it (DOC-53a). An admin of the document sees a "Release checkout" button when someone else holds it (DOC-53d for the rule; the button needs a hand check).
 - [x] DOC-54 A: Comments: create on a block and on the document, reply, resolve, delete; comment-only user cannot edit; soft delete (`deletedAt`).
-- [ ] DOC-55 A: Comments on a version.
+- [x] DOC-55 A: Comments on a version: allowed at the comment level, refused for view-only people and strangers, listed apart from the live document's comments; the series list (DOC-55 to 55c).
 - [ ] DOC-56 E: Comments and versions panels in the UI.
 
 Other
 - [ ] DOC-60 E: Print or export view renders every block.
 - [ ] DOC-61 E: Public link opens for Anon in read-only form.
-- [ ] DOC-62 A: Document with 500 blocks saves and loads in acceptable time.
+- [~] DOC-62 A: A document with 500 blocks saves and loads in order (DOC-62). Checking in a version copies every block (DOC-62b) but only up to 150 blocks can be tested: the in-memory test database crashes on one copy of a few hundred blocks. NOT TESTED against real PostgreSQL. The copy writes all blocks in one statement with 13 values each, so a document of about 5000 blocks or more would hit PostgreSQL's limit of 65535 values per statement (see `utils/documentVersions.ts`, `app/api/file/[id]/copy/route.ts`).
 - [x] DOC-63 A: Block content with huge text, unicode, emoji, and script tags is stored and rendered safely (SEC-20 series).
-- [ ] DOC-64 A: Embeddings and search index update after a save and are removed after delete.
+- [x] DOC-64 A: The search index follows saves: a new block is indexed, an edit replaces its rows, deleting a block or the document removes them, other documents keep theirs, a line break gets none (DOC-64 to 64c, with the embedding service replaced by a fake).
 - [ ] DOC-65 E: Document page title and metadata are correct.
 
 ## MATH. Solver (kept at category level on purpose)
@@ -289,16 +289,16 @@ Other
 - [x] MATH-04 U: Matrices including 3 or more dimensions: indexing, assignment, element-wise arithmetic.
 - [x] MATH-05 U: Pipeline steps, dependency propagation, solve block, beam example.
 - [~] MATH-06 U: Loops, while loops, if/else through `solveDocument`.
-- [ ] MATH-07 U: Operator sweep: every operator (+ - * / ^ unary minus, comparisons, logical, factorial, percent, implicit multiplication) with every operand type (scalar, vector, matrix; with and without units; mixed units; zero, negative, huge, tiny, NaN, infinity).
-- [ ] MATH-08 U: Number formatting and display: precision, scientific notation, very large and very small, negative zero.
-- [ ] MATH-09 U: Constants and built-in material values.
-- [ ] MATH-10 U: Error messages: each error class gives a clear message that names the problem.
-- [ ] MATH-11 U: Performance: 500 equations, 1e5-element vectors, 200x200 matrices within a time budget.
-- [ ] MATH-12 U: `A / (B*C)` unit cancellation. [!] (TODO.md)
-- [ ] MATH-13 U: `250e6Pa` keeps its unit. [!] (TODO.md)
-- [ ] MATH-14 U: `fourier` and `squash` either work or are removed from the documented list. [!]
-- [ ] MATH-15 U: The worker handles messages for solve document, loop, while loop and if/else and reports errors without crashing.
-- [ ] MATH-16 U: Results are the same in the browser worker and in the server solver used by the AI (`solveDocument`).
+- [x] MATH-07 U: Operator sweep: every operator (+ - * / ^ unary minus, comparisons, logical, factorial, percent, implicit multiplication) with every operand type (scalar, vector, matrix; with and without units; mixed units; zero, negative, huge, tiny, NaN, infinity). `integration/operators.test.ts` (72 tests). The language has + - * / ^ unary minus and `.*`; comparisons and logic are `IfElse` and the if/else block, `factorial()` is a function, and there is no percent or implicit multiplication (`2(3)`, `2 pi` are errors): these are checked to be refused. FIXED after being found: `5!` and `50%` (now errors), Infinity or NaN kept in a variable, `-(1e308*10)` display (`integration/wrong-number-fixes.test.ts`). `6 / -3`, `2 ^ -2` and `- - 4` are fixed too, so the file has no `it.fails` left.
+- [x] MATH-08 U: Number formatting and display: precision, scientific notation, very large and very small, negative zero. `integration/number-display.test.ts` (42 tests): six significant digits shown with every digit stored, scientific notation, Infinity/NaN, zero, units, vectors, matrices, complex.
+- [x] MATH-09 U: Constants and built-in material values. `units/constants-and-materials.test.ts` (145 tests): all 9 constants and all 129 material values (value, unit, ksi to Pa, reserved names, use in equations). `R`'s Base column in `constants.json` leaves out kelvin and mole (the solver goes by the unit text; noted in TODO.md).
+- [x] MATH-10 U: Error messages: each error class gives a clear message that names the problem. `integration/error-messages.test.ts` (37 tests): 21 error kinds checked for a message that names the problem. The wrong-number mistakes (index past the end, extra or missing function arguments, ragged matrix, `1.2.3`, `det` of a non-square matrix, `factorial(-1)`, `ones(-1,2)`, side-by-side values) are fixed and tested in `integration/wrong-number-fixes.test.ts`. The three unclear messages (`sqrt(-4)`/`ln(-1)`/`asin(2)`, a variable that uses itself, an unknown name) are fixed too, so all 37 pass with no `it.fails`.
+- [x] MATH-11 U: Performance: 500 equations, 1e5-element vectors, 200x200 matrices within a time budget. `integration/performance.test.ts` (8 tests; budgets about three times what was measured). Measured: 500 equations in one call about 1 s; a 1e5-element vector 5 lines about 19 s; a 200 by 200 matrix 3 lines about 11 s. SLOW SPOT FOUND (in TODO.md): solving one block at a time as the AI's solver does gets slower as the document grows (33 ms a block at 100 blocks, 460 ms at 500).
+- [x] MATH-12 U: `A / (B*C)` unit cancellation: gives the same value and unit as the step-by-step division (`regression/unit-defects-todo.test.ts`). It no longer reproduced.
+- [x] MATH-13 U: `250e6Pa` keeps its unit. FIXED 2026-12-29: the tokenizer (`solver/steps/01-get-variables.ts`) did not split a unit off a number written with an exponent (`regression/unit-defects-todo.test.ts`).
+- [x] MATH-14 U: `fourier` works (full complex result, `signal/fourier.test.ts`; the AI prompt said "real part only" and was corrected). `squash` BUILT 2026-12-29 as the owner described it (takes out the dimensions of length 1; `linear-algebra/squash.test.ts`). It still has no row on the functions page (app/(app)/functions/page.tsx) or in `prompts/document.md`.
+- [x] MATH-15 U: The worker handles messages for solve document, loop, while loop and if/else and reports errors without crashing. `worker/worker.test.ts` (16 tests): each message type, empty and runaway loops (10,000 pass cap), errors inside a pass, malformed messages answered with ERROR, next message still answered, unknown type ignored.
+- [x] MATH-16 U: Results are the same in the browser worker and in the server solver used by the AI (`solveDocument`). `integration/worker-vs-ai-solver.test.ts` (5 tests): 24 mixed lines (units, vectors, matrices, functions, errors) give the same values, units, sizes and errors by the worker in one call, one block at a time, and by `solvePartEquations`.
 
 ## DS. Datasets
 
@@ -336,6 +336,31 @@ Other
 - [ ] PT-15 E: Part tree page: navigate, expand, add, open an item, view the graph.
 - [ ] PT-16 M: One real AI build on a small tree with a real provider key, checked by a person.
 - [ ] PT-17 M: Large tree (500 items) loads and builds.
+- [x] PT-20 A (AI, fake agents): A first build records every system and part as built (green) with what each cost, and the run as done. `tests/api/partTreeBuildState.test.ts`.
+- [x] PT-21 A: A part that fails shows failed with the reason; the others still finish.
+- [x] PT-22 A: The usage of a run is charged once.
+- [x] PT-23 A: One chosen part runs one part agent and nothing else.
+- [x] PT-24 A: A chosen system and what is beneath it run in order; nothing above it is rewritten.
+- [x] PT-25 A: A redesigned system leaves the children it was not told to rebuild out of date (amber); rebuilding them clears it.
+- [x] PT-26 A: Editing a system's requirements turns it amber; the main design stays green.
+- [x] PT-27 A: "Only what is missing or out of date" builds nothing when everything is current, and only the changed items (not the main design) otherwise.
+- [x] PT-28 A: A part document edited after the build is not replaced unless "Replace my edits" is sent.
+- [x] PT-29 A: Disconnected items, items outside the tree, an empty choice, wrong types, or items together with "missing" are refused with 400; nothing runs.
+- [x] PT-30 A: A branch whose top has no design document above it is refused in plain words.
+- [x] PT-31 A: Someone who cannot edit one of the chosen items is refused (403).
+- [x] PT-32 A: The plan (dry run) lists the items and the last recorded cost, calls no model and charges nothing.
+- [x] PT-33 A: Items never built count as unknown in the plan; edited documents are listed for confirmation.
+- [x] PT-34 A: A second run that overlaps one that is alive gets 409; a different branch, or a run gone quiet, does not.
+- [x] PT-35 A: A run that stops partway is marked stopped; what it was doing shows as stopped, what had not started shows as not built.
+- [x] PT-36 A: A run with no sign of life for two minutes is reported interrupted; a fresh one is running with its step.
+- [x] PT-37 A: `part-tree/[id]/build-status`: anyone who can view the tree can read it; a stranger gets 404; a file that is not a part tree gets 404; a bad id gets 400.
+- [x] PT-40 U: Build selection (`lib/part-tree/buildSelection.ts`): ticking a system ticks everything beneath it.
+- [x] PT-41 U: Unticking unticks everything beneath it.
+- [x] PT-42 U: With a branch ticked, items outside it cannot be ticked.
+- [x] PT-43 U: Ticking the item above the top of the branch makes it the new top, with everything beneath ticked.
+- [x] PT-44 U: An unticked child can be ticked again only while its parent is ticked.
+- [x] PT-45 U: Clearing the last tick frees every item.
+- [ ] PT-46 M: By hand on a real tree: tick a part, see the plan and cost, build, watch its light go blue then green while the others stay put; edit a requirement and see its system amber; close the tab mid-run and see Resume; the leave-page warning shows while running.
 
 ## FILE. Images, uploads, storage
 
@@ -349,10 +374,10 @@ Other
 - [x] FILE-07i A: A saved S3 address of an upload (any form AWS uses) is rewritten to `/api/image/...`; stock pictures, other buckets and keys of the wrong shape are left alone. (`utils/legacyImageAddress.ts`)
 - [x] FILE-07j A: Other addresses in the bucket are reported, not changed.
 - [x] FILE-07k M: Old images (uploaded before they were private): DONE 2026-12-28 — script run with `--write` (31 addresses in 31 blocks), bucket policy narrowed to `stock/` plus four loose images, every `uploads/` object set private in CloudShell; all 12 distinct old addresses now give Access Denied. Old document opened locally: its image shows. NOTE: the live site shows these 31 images only after the new code is deployed (the `/api/image` route is not live yet). The 4 loose images (909, 908, 957, 32.jpeg) stay public.
-- [ ] FILE-08 A: Upload of the same file twice, and of an empty file.
+- [x] FILE-08 A: The same picture twice is stored twice under different random names and counted twice; an empty file or a lone first byte is refused; the stored name never takes anything from the file name (`tests/api/uploadMore.test.ts`).
 - [ ] FILE-09 U: `storageOverage` maths ([x] covered in `lib/billing/__tests__`).
-- [ ] FILE-10 A: Account deletion removes all of the user's uploads.
-- [ ] FILE-11 A: Storage totals reconcile: `storageUsed` equals the sum of the user's files (a repair or check script).
+- [x] FILE-10 A: Account deletion removes the person's own uploads from S3 (ACCT-06h, 06i).
+- [x] FILE-11 A: The saved picture total equals what the recount script (`scripts/recount-storage.ts`, `measureStorage`) finds after uploads, a deletion and a folder deletion, for a person and for a Business pool (FILE-11 to 11c).
 
 ## AI. AI features: safety, cost, charging
 
@@ -491,7 +516,7 @@ Limits
 - [x] SEC-13 A: Ids as text, negatives, fractions, huge numbers; broken or wrong-type JSON; NUL characters; junk query values: no route answers 5xx. `tests/api/junkInput.test.ts` calls every route and method (about 400 pairs) with each of these as a signed-in user. Not swept (named in the test, with reasons): `chat`, `part-tree/build`, `part-tree/generate-document` (call AI models), `webhook` (needs a signed event), and the Onshape / Fusion / provider sign-in routes (reach the outside network; no fake yet). Shared helpers in `utils/inputChecks.ts` (`positiveId` caps ids at the database limit, `readJson` treats an unreadable body as empty and strips NUL characters). Fixed 2026-12-28: 72 route and method pairs answered 5xx.
 - [ ] SEC-20 E: Script tags and event handlers in text blocks, headers, comments, names, dataset cells, tooltips and plot labels do not run.
 - [ ] SEC-21 E: LaTeX and HTML in equations cannot inject script.
-- [ ] SEC-22 A: Imported files (CSV, CAD data) cannot inject formulas or scripts.
+- [~] SEC-22 A: The server stores imported text as text and never returns it as a page. There is no CSV or spreadsheet export, so a cell starting with `=` cannot reach a spreadsheet. Whether the page shows imported cells safely is a browser check (SEC-20).
 - [x] SEC-30 A: Open redirects: after sign-in only a path on this site is followed (`utils/safeRedirect.ts`, SEC-30; fixed 2026-12-28: `/login?from=https://other.site` used to send a signed-in or signing-in person there). The OAuth callbacks redirect only to the app's own origin.
 - [x] SEC-31 A: Passwords use bcrypt cost 10 and no answer (register, login, me, profile) carries a password or hash (SEC-31); no route logs a password.
 - [!] SEC-32 M: Dependency audit (`pnpm audit --prod`, 2026-12-28): 273 findings, 7 critical, 85 high. The ones that matter: Next.js 16.1.6 has 4 critical (remote code execution: image optimization API, `use cache`) and 14 high advisories, fixed in 16.4.1 or later; nodemailer, nanoid, tiptap have high ones with newer versions. The rest sit in dev or tooling packages (shadcn, prisma dev, langsmith, plotly). Needs the owner to upgrade (the lockfile must be changed with the owner's pnpm).
@@ -505,24 +530,24 @@ Limits
 
 - [ ] DATA-01 M: Migrations apply cleanly on an empty database and on a copy of production.
 - [ ] DATA-02 M: A backup of production exists on a schedule; a restore to a new database has been done and checked.
-- [ ] DATA-03 A: Soft-deleted items are hidden from every list and search, and restored cleanly.
-- [ ] DATA-04 A: Hard delete paths (account deletion) remove every dependent row; no foreign-key error leaves a half-deleted account.
-- [ ] DATA-05 A: Tree columns (`lft`/`rgt`) pass a consistency check after every create, move, copy, delete (a repair-check script).
+- [~] DATA-03 A: A deleted folder, document, image and workspace are missing from every list, and what was inside a deleted folder is deleted and does not open (`tests/api/dataIntegrity.test.ts`). NOT POSSIBLE: restore, there is no undelete.
+- [x] DATA-04 A: After deleting an account with rows in every kind of table, no column holding a user id still holds theirs, except the AI usage log and the credit purchase and balance rows, which are kept on purpose so that charges can be shown if questioned (`dataIntegrity.test.ts`). The privacy page now says so (placeholder page, see UX-11).
+- [~] DATA-05 A: The `lft` and `rgt` columns are always 0 and nothing reads them (the tree is `parentId`; CLAUDE.md is wrong on this). Checked instead after create, move, copy and delete: every file has a live parent, no loops, nothing live under something deleted. Decide whether to drop the columns.
 - [ ] DATA-06 E: Network loss mid-save: edits survive and save later.
-- [ ] DATA-07 A: File import and dataset import round-trip a known file.
+- [x] DATA-07 A: File imports and dataset imports come back exactly as saved (long numbers, units, a 2000-value matrix, quotes, new lines, unicode) (DATA-07, 07b).
 - [ ] DATA-08 M: A user can export their data (PDF, CSV, JSON) once those exist; until then the privacy policy says how to ask for it.
-- [ ] DATA-09 A: Version history survives restore and copy as designed.
+- [x] DATA-09 A: Copying a document with versions makes a new document with its blocks and no history; the original keeps its versions; each can make its own. There is no restore (a version opens as its own read-only document).
 
 ## CAD. Onshape and Fusion
 
-- [ ] CAD-01 A: All `onshape/*`, `fusion/*`, `cad-connection/*` routes require login. [!]
-- [ ] CAD-02 A: A connection can be created, listed, updated and removed by users with edit on the document only.
-- [ ] CAD-03 A (mocked provider): Pull parameters and mass properties into a document; push variables back; unit conversion correct.
-- [ ] CAD-04 A (mocked): Expired token triggers re-auth message, not a crash.
-- [ ] CAD-05 A (mocked): A user without access to the model gets a clear error.
+- [x] CAD-01 A: Every `onshape/*`, `fusion/*` and `cad-connection*` route refuses a signed-out call or answers an error and calls no CAD service (route sweep, ROUTE-41).
+- [x] CAD-02 A: A connection is created (a second of the same kind updates the first), listed, changed and soft-deleted by people with edit; a viewer can list; strangers are refused; a stored version cannot be given one (`tests/api/cad.test.ts`).
+- [x] CAD-03 A (mocked provider): Push finds the matching Onshape variable and writes value and unit; Fusion sends each named parameter with its unit; refreshing mass properties stores each mapped part and keeps other entries; one failing part is reported and the rest stored. The unit text is passed on as written: no conversion is done by the server.
+- [x] CAD-04 A (mocked): An expired token is renewed and stored; a refresh the provider rejects is a sign-in-again answer (401 `reauth_required`), for Onshape and, FIXED 2026-12-29, for Fusion, whose push crashed with a 500.
+- [x] CAD-05 A (mocked): A CAD service that refuses access gives a 502 with the reason, for Onshape and Fusion.
 - [x] CAD-06 U: CAD import transformer, merge and replace.
 - [ ] CAD-07 M: Real Onshape and Fusion accounts: connect, pull, push, disconnect.
-- [ ] CAD-08 A: Page load does not call the CAD provider for viewers who cannot edit (cost and rate-limit protection; see TODO.md live-fetch item).
+- [x] CAD-08 A: Refreshing from the CAD service needs edit; viewers and strangers are refused and the service is not called; loading the saved connections never calls it. (Whether the page itself calls the service on load for editors is the open TODO.md live-fetch item.)
 
 ## OPS. Deploy and operations
 
@@ -544,8 +569,8 @@ Limits
 
 - [ ] EMAIL-01 M: Verification, reset, invite, email-change: each sends, renders in Gmail and Outlook and on a phone, links go to the right domain, text is correct.
 - [ ] EMAIL-02 M: SPF, DKIM, DMARC pass for the sending domain; not in spam.
-- [ ] EMAIL-03 A: A failure to send is handled (user sees an error or retry), not a silent success.
-- [ ] EMAIL-04 A: Email templates escape names and team names (no HTML injection).
+- [x] EMAIL-03 A: FIXED 2026-12-29: with the mail service down, password reset, email change and team invite crashed (500); now a plain 502 "try again" like the verification resend. Registration still succeeds and the person can ask for another verification email (`tests/api/email.test.ts`).
+- [x] EMAIL-04 A: FIXED 2026-12-29: the team name and role were put into the invite email as HTML; now escaped. The other emails contain only links we make (`tests/api/email.test.ts`).
 
 ## UX. Experience, browsers, accessibility, public pages
 
@@ -569,45 +594,45 @@ Limits
 Every route below gets, at minimum: Anon refused (401) unless public by design; Outsider refused (403/404) on a private file; the normal case works for the right level; bad or missing input returns 400 (never 500); wrong id returns 404. The extra cases are listed. Tick a line only when all of its cases are built.
 
 Auth: `auth/login`, `auth/register`, `auth/logout`, `auth/me`, `auth/send-verification`, `auth/verify-email`, `auth/forgot-password`, `auth/reset-password`, `auth/request-email-change`, `auth/confirm-email-change`, `auth/claim-username`, `auth/username-check`, `auth/google`, `auth/google/callback`, `auth/facebook`, `auth/facebook/callback`, `auth/onshape`, `auth/onshape/callback`, `auth/onshape/disconnect`, `auth/fusion`, `auth/fusion/callback`, `auth/fusion/disconnect`
-- [ ] ROUTE-01 A: each of the above has its cases in AUTH and ACCT; this line is ticked when all AUTH/ACCT tests that name these routes are built.
+- [x] ROUTE-01 A: each of the above has its cases in AUTH and ACCT; every auth route is also called by its own test (guard ROUTE-91). All AUTH/ACCT automated tests are built; the E and M ones are separate lines.
 
 Files and documents
-- [ ] ROUTE-10 A: `file` (create, list), `file/[id]` (read, update, delete) with every level.
-- [ ] ROUTE-11 A: `file/[id]/copy`, `reorder`, `component/[id]/move` (cannot move into itself; tree stays valid).
-- [ ] ROUTE-12 A: `file/[id]/permissions` (PERM-20 to 29).
-- [ ] ROUTE-13 A: `file/[id]/versions`, `versions/[version]`, `checkin`, `checkout`, `discard`, `snapshot`.
-- [ ] ROUTE-14 A: `file/[id]/comments`, `comments/[id]`.
-- [ ] ROUTE-15 A: `file/[id]/dependents`, `mark-dependents-stale`, `exported-values`, `series`, `solve-data`, `rollup`, `function-blocks`, `function-settings`, `refresh-cad-properties`.
-- [ ] ROUTE-16 A: `component` and `component/[id]` (create, update, delete at edit level; type ids valid; content size limit).
-- [ ] ROUTE-17 A: `file-import`, `file-import/[id]`, `file-import/batch` (create/remove an import; only files the user can view; batch returns only viewable). [!]
-- [ ] ROUTE-18 A: `file-browse`, `file-browse/[id]/variables`, `file-browse/resolve`, `file-browse-functions`, `workspace/browse`, `breadcrumb`, `image-browse`, `dataset-browse` (only viewable items; resolve returns the same file for id, slug and path).
-- [ ] ROUTE-19 A: `bibliography` and `bibliography/[id]` (create, edit, delete references on a document; edit level; list only for viewable documents).
-- [ ] ROUTE-20 A: `upload` (FILE series).
+- [x] ROUTE-10 A: `file` (create, list), `file/[id]` (read, update, delete) with every level (`documents.test.ts`, `permissions.test.ts`, `workspaces.test.ts`, `dataIntegrity.test.ts`).
+- [x] ROUTE-11 A: `file/[id]/copy`, `reorder`, `component/[id]/move` (cannot move into itself; tree stays valid). `documents.test.ts`, `dataIntegrity.test.ts` (DATA-05), `routesRemaining.test.ts` (ROUTE-11, 11b: move up and down, ends, junk, levels, never into another document).
+- [x] ROUTE-12 A: `file/[id]/permissions` (PERM-20 to 29, all done).
+- [x] ROUTE-13 A: `file/[id]/versions`, `versions/[version]`, `checkin`, `checkout`, `discard`, `snapshot` (`documents.test.ts`, `documentData.test.ts`, `routesRemaining.test.ts` ROUTE-13 to 13d: check-in by lock holder or admin and flags users of the file, part tree snapshot, reading a stored version).
+- [x] ROUTE-14 A: `file/[id]/comments`, `comments/[id]` (`documentData.test.ts`, `routesRemaining.test.ts` ROUTE-14 to 14d: author-only edit, editor-only resolve, delete rules, access lost).
+- [x] ROUTE-15 A: `dependents`, `mark-dependents-stale`, `exported-values`, `series`, `solve-data`, `rollup`, `function-blocks`, `function-settings`, `refresh-cad-properties` (`documentData.test.ts`, `cad.test.ts`).
+- [x] ROUTE-16 A: `component` and `component/[id]` (create, update, delete at edit level; type ids valid). `routesRemaining.test.ts` (ROUTE-16 to 16e; rules in `blockLimits.test.ts`). FOUND AND FIXED 2026-12-29: a block name or block id that is not text, or a file id that is not a number, was a server error (now 400). BLOCK SIZE (added 2026-12-30, decided by the owner): a text block holds at most 50,000 characters of text (tags not counted; a longer one is a 400 with a plain message, on create and on save, and the page shows that message); a result of more than 10,000 cells is not saved, only the equation, size, units, display text and cell count (`utils/blockLimits.ts`, applied on the server in both routes and on the page before it sends); the values come back when the block is solved, and the page still never solves on load.
+- [x] ROUTE-17 A: `file-import`, `file-import/[id]`, `file-import/batch` (create/remove an import; only files the user can view; batch returns only viewable). [!] `dataIntegrity.test.ts` (DATA-07), `batchRoutes.test.ts`, `tables.test.ts` (TABLE-02c).
+- [x] ROUTE-18 A: `file-browse`, `file-browse/[id]/variables`, `file-browse/resolve`, `file-browse-functions`, `workspace/browse`, `breadcrumb`, `image-browse`, `dataset-browse` (only viewable items; resolve returns the same file for id, slug and path). `workspaces.test.ts`, `dataIntegrity.test.ts` (DATA-03), `documentData.test.ts`, `routesRemaining.test.ts` (ROUTE-18, 18b).
+- [x] ROUTE-19 A: `bibliography` and `bibliography/[id]` (create, edit, delete references on a document; edit level; list only for viewable documents). `routesRemaining.test.ts` (ROUTE-19, 19b). FOUND AND FIXED 2026-12-29: fields were stored with no checks (an object or a 1 MB string was a server error or stored; a `javascript:` link was stored). New `utils/bibliographyChecks.ts`: text limits (authors 1000, title 500, source 500, doi 200, note 5000), year a whole number 0 to 3000, link must be http or https, at most 1000 references per document.
+- [x] ROUTE-20 A: `upload` (FILE series, all done: `upload.test.ts`, `uploadMore.test.ts`, `images.test.ts`).
 - [x] ROUTE-20b A: `image/[...path]` (FILE-07 series): serves only upload-shaped keys, only to our own pages, 404 otherwise.
-- [ ] ROUTE-21 A: `playground/browse`, `playground/context` (refused for everyone but admin/allowed user, or gone). [!]
+- [x] ROUTE-21 A: `playground/browse`, `playground/context` (refused for everyone but admin/allowed user, or gone). [!] `routesRemaining.test.ts` (ROUTE-21, 21b): refused when the setting is missing, for a stranger and signed out; the allowed person still sees only what they may view.
 
 Datasets
-- [ ] ROUTE-30 A: `dataset`, `dataset/[id]`, `dataset/[id]/datapoints`, `datapoint`, `datapoint/[id]` (DS series; edit by a team Member). [!]
-- [ ] ROUTE-31 A: `dataset-import`, `dataset-import/[id]` (DS-04, DS-12).
+- [x] ROUTE-30 A: `dataset`, `dataset/[id]`, `dataset/[id]/datapoints`, `datapoint`, `datapoint/[id]` (DS series; edit by a team Member). [!] `datasets.test.ts` (File-type datasets, edit by a team Member), `tables.test.ts` (TABLE-06 to 06c: the older owner-only routes).
+- [x] ROUTE-31 A: `dataset-import`, `dataset-import/[id]` (DS-04, DS-12, DATA-07b).
 
 CAD
-- [ ] ROUTE-40 A: `cad-connection`, `cad-connection/[id]`, `cad-connection/[id]/push`, `cad-connection/batch` (CAD series). [!]
-- [ ] ROUTE-41 A: `onshape/*` (`me`, `documents`, `thumbnail`, `document/[id]/elements|parts|mass-properties`) and `fusion/*` (`me`, `hubs`, `projects`, `files`, `file/[id]/properties`) with a mocked provider: login required, provider errors become 502 with a plain message, tokens never returned to the browser. [!]
+- [x] ROUTE-40 A: `cad-connection`, `cad-connection/[id]`, `cad-connection/[id]/push`, `cad-connection/batch` (CAD-02 to CAD-05).
+- [x] ROUTE-41 A: `onshape/*` and `fusion/*` with a mocked provider: login required, each person's own token used, an error and no data when not connected or missing a parameter (ROUTE-41 to 41d).
 
 Part trees
-- [ ] ROUTE-50 A: `part-tree/equation-values`, `part-tree/build`, `part-tree/generate-document` (PT series, AI series).
+- [~] ROUTE-50 A: `part-tree/equation-values`, `part-tree/build`, `part-tree/generate-document` (PT series, AI series). `equation-values` DONE 2026-12-29 (`routesRemaining.test.ts` ROUTE-50, 50b): FOUND AND FIXED a hole: any signed-in person could read the value and unit of a variable in ANY file by its number; it now answers only for files the person may view (others look like no such variable). `build` and `generate-document` wait for PT-09 to PT-14 and the AI tests.
 
 Teams
-- [ ] ROUTE-60 A: `teams`, `teams/[id]`, `teams/[id]/members`, `members/[userId]`, `teams/[id]/invites`, `invites/[inviteId]`, `invites/[token]`, `invites/[token]/accept`, `invites/[token]/decline`, `invites/pending` (TEAM series).
+- [x] ROUTE-60 A: `teams`, `teams/[id]`, `teams/[id]/members`, `members/[userId]`, `teams/[id]/invites`, `invites/[inviteId]`, `invites/[token]`, `invites/[token]/accept`, `invites/[token]/decline`, `invites/pending` (TEAM series, all automated TEAM tests done; `teams.test.ts`, `tables.test.ts`).
 
 AI and billing
-- [ ] ROUTE-70 A: `chat` (AI series), `ai-credits`, `ai-credits/account`, `ai-credits/limits` (AI-30, 31, 34).
-- [ ] ROUTE-71 A: `stripe/checkout`, `stripe/credits`, `stripe/portal`, `webhook` (BILL series).
-- [ ] ROUTE-72 A: `profile` (GET, PATCH, DELETE: ACCT series).
+- [~] ROUTE-70 A: `chat` (AI series), `ai-credits`, `ai-credits/account`, `ai-credits/limits` (AI-30, 31, 34). The three `ai-credits` routes are done (`aiCredits.test.ts`, `routesRemaining.test.ts` ROUTE-70: a team you are not in is refused and nothing changes). `chat` waits for the rest of the AI series.
+- [x] ROUTE-71 A: `stripe/checkout`, `stripe/credits`, `stripe/portal`, `webhook` (BILL series, all automated BILL tests done).
+- [x] ROUTE-72 A: `profile` (GET, PATCH, DELETE: ACCT series; `profile.test.ts`, `tables.test.ts`, `dataIntegrity.test.ts`).
 
 Coverage guard
 - [x] ROUTE-90 U: a test lists every `route.ts` under `app/api` and fails if its path is not named in this file, so a new route cannot be added without a test line.
-- [ ] ROUTE-91 U: the same for every `page.tsx` (PAGE series below) and every Prisma model (TABLE series below).
+- [x] ROUTE-91 U: the same for every `page.tsx` and every Prisma model: `routeSweep.test.ts` (ROUTE-91) fails if a route has no test file that calls it, if a page is not named in this file (ROUTE-91b) or if a database table is not named in this file (ROUTE-91c).
 
 ## PAGE. Every page loads and behaves (browser)
 
@@ -651,15 +676,15 @@ Each page: loads signed in and signed out with the right result (content, redire
 ## TABLE. Every database table (data tests)
 
 For each table: created by the right action, removed by the right action (including account deletion, file delete, team delete), no orphans left behind, unique and foreign-key rules hold.
-- [ ] TABLE-01 A: `User`, `OAuthAccount`, `EmailVerificationToken`, `PasswordResetToken`, `EmailChangeToken` (tokens are single use, expire, and are removed with the user).
-- [ ] TABLE-02 A: `File`, `Component`, `FileImport`, `DatasetImport`, `Bibliography` (removed with the file; tree columns stay valid).
-- [ ] TABLE-03 A: `FileVersion`, `DocumentVersion`, `DocumentComment` (belong to one file; read-only rules; removed with the file).
-- [ ] TABLE-04 A: `FilePermission` (removed with the file, the user, and the team).
-- [ ] TABLE-05 A: `Team`, `TeamMember`, `OrgInvite`, `TeamAiLimit` (removed with the team; one membership per person per team).
-- [ ] TABLE-06 A: `Dataset`, `Datapoint` (removed together).
-- [ ] TABLE-07 A: `CadConnection` (removed with the document and on disconnect).
-- [ ] TABLE-08 A: `AiCreditPurchase`, `AiCreditBalance`, `AiUsageLog` (the books balance: purchases minus usage equals balances; a duplicate purchase reference is impossible).
-- [ ] TABLE-09 A: `BlockEmbedding`, `PartTreeEmbedding` (created on save, updated on edit, removed on delete, never searched across a permission boundary; direct writes by the AI builds that skip the hooks are caught).
+- [x] TABLE-01 A: `User`, `OAuthAccount`, `EmailVerificationToken`, `PasswordResetToken`, `EmailChangeToken` (tokens are single use, expire, and are removed with the user). `tables.test.ts` (TABLE-01 to 01f): single use, expired, a guessed user id in the body is ignored, unique email/username/token/provider, removal with the account.
+- [x] TABLE-02 A: `File`, `Component`, `FileImport`, `DatasetImport`, `Bibliography`, `PartTreeBuildState`, `PartTreeBuildRun` (removed with the file; tree columns stay valid). `tables.test.ts` (TABLE-02 to 02d): a deleted file's search rows go and no route returns what hangs off it; account deletion removes every attached row and keeps what is handed to another owner; strangers cannot read or write them; build state and runs cascade. Tree columns: DATA-05.
+- [x] TABLE-03 A: `FileVersion`, `DocumentVersion`, `DocumentComment` (belong to one file; read-only rules; removed with the file). `tables.test.ts` (TABLE-03): one series number per file, a comment and a version always have a file; read-only rules DOC-52; removal DATA-04 and TABLE-02b.
+- [x] TABLE-04 A: `FilePermission` (removed with the file, the user, and the team). `tables.test.ts` (TABLE-04, 04b): removed with the team, with the person, with a hard-deleted file; a grant never opens a deleted file.
+- [x] TABLE-05 A: `Team`, `TeamMember`, `OrgInvite`, `TeamAiLimit` (removed with the team; one membership per person per team). `tables.test.ts` (TABLE-05 to 05e). FOUND AND FIXED 2026-12-29: accepting an invite lowered an admin to member (`invites/[token]/accept` now keeps the higher role); deleting a team left its member spending limits and left people's AI billing and current team pointing at it (`teams/[id]` now clears them).
+- [x] TABLE-06 A: `Dataset`, `Datapoint` (removed together). `tables.test.ts` (TABLE-06 to 06c). FOUND AND FIXED 2026-12-29: deleting an account left the person's trashed datasets and their datapoints behind (`profile` DELETE now removes them too); renaming a dataset to a non-text or over-long name was a server error (`dataset/[id]` now refuses it).
+- [x] TABLE-07 A: `CadConnection` (removed with the document and on disconnect). `tables.test.ts` (TABLE-07, TABLE-02): an editor connects, a viewer lists but cannot change or disconnect; disconnect hides it; removal with the account.
+- [x] TABLE-08 A: `AiCreditPurchase`, `AiCreditBalance`, `AiUsageLog` (the books balance: purchases minus usage equals balances; a duplicate purchase reference is impossible). `tables.test.ts` (TABLE-08 to 08c) with `aiCredits.test.ts`: the books balance after purchases and uses and still after the account is gone; one balance per purchase; no one can read or change another person's rows.
+- [x] TABLE-09 A: `BlockEmbedding`, `PartTreeEmbedding` (created on save, updated on edit, removed on delete, never searched across a permission boundary; direct writes by the AI builds that skip the hooks are caught). `tables.test.ts` (TABLE-09 to 09c): one chunk position per block, removed with the block and with the tree; TABLE-09c lists every code file that writes these rows (only `utils/embedComponent.ts` and `utils/embedPartTree.ts` do), so a new direct writer fails the test until added on purpose. Search across a permission boundary: PERM-81.
 
 ---
 

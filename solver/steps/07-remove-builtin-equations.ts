@@ -1,3 +1,4 @@
+import { arityError } from "../functions/arity";
 import type { SolveContext, StepFn, Matrix, UnitBaseArray } from "../types";
 import { BUILTIN_FUNCTIONS } from "../functions/index";
 import { encodeMatrix, cMatMul, sizeFromKeys, numDims } from "./matrix-utils";
@@ -93,7 +94,7 @@ const LINEAR_FNS = new Set(["sum", "mean", "cumsum", "diff", "trace"]);
 const PER_PART_FNS = new Set(["trunc", "deg2rad", "rad2deg"]);
 const STRUCTURAL_FNS = new Set([
   "transpose", "fliplr", "flipud", "reshape", "repmat", "repeat", "flatten", "roll", "tril", "triu", "diag",
-  "rotate", "col2mat", "row2mat", "matll", "matur",
+  "rotate", "col2mat", "row2mat", "matll", "matur", "squash",
 ]);
 const BILINEAR_FNS = new Set(["dot", "cross", "kron", "conv", "integrate", "newtoncotes"]);
 // Numerical methods with their own complex handling below.
@@ -113,8 +114,6 @@ const COMPLEX_OK = new Set([
   "real", "imag", "conj", "root", "round", "floor", "ceil", "append", "det", "matpow", "norm", "where", "fft", "fourier",
   // work on the shape of a value, not its value
   "size", "numel", "length", "isrow", "iscolumn", "ismatrix", "zeros", "ones", "identity", "creatematrix", "numinds",
-  // placeholders that return 0 for every input
-  "squash",
 ]);
 
 const hasImag = (a?: { imag?: Matrix }): boolean => !!a && Object.values(a.imag ?? {}).some((v) => v !== 0);
@@ -229,6 +228,8 @@ export const ANY_DIMENSION_FNS = new Set([
   "erf", "erfc", "gamma", "lgamma", "sinc",
   "max", "min", "sum", "mean", "prod", "median", "stdev", "variance",
   "size", "length", "numel", "num-el",
+  // these only move the numbers (squash takes out dimensions of length 1)
+  "squash",
 ]);
 
 // Step 07: Remove_BuiltInEquations (eqSolverOld.js lines 861-877)
@@ -269,6 +270,11 @@ export const removeBuiltinEquations: StepFn = async (ctx: SolveContext): Promise
     let solvedArgs: ComplexResult[] = [];
 
     try {
+      // sqrt() has no arguments, though the call text holds one empty one.
+      const written = parsed.rawArgs.length === 1 && parsed.rawArgs[0].trim() === "" ? 0 : parsed.rawArgs.length;
+      const wrongCount = arityError(parsed.name, written);
+      if (wrongCount) throw new Error(wrongCount);
+
       // Evaluate all args, capturing both real and imag parts
       const complexArgs: ComplexResult[] = await Promise.all(
         parsed.rawArgs.map((a, idx) => solveArgComplex(a, ctx, !isExpressionArg(parsed.name, idx, parsed.rawArgs.length)))

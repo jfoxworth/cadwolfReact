@@ -5,6 +5,7 @@ import { getSessionUser } from "@/utils/getSessionUser";
 import { checkPermission } from "@/utils/checkPermission";
 import { embedComponent, deleteComponentEmbeddings } from "@/utils/embedComponent";
 import { deriveIsRequirement } from "@/utils/requirementFlag";
+import { textBlockTooLong, trimLargeResults } from "@/utils/blockLimits";
 import { badRequest, positiveId, readJson } from "@/utils/inputChecks";
 import { checkedOutByOther } from "@/utils/checkoutLock";
 
@@ -30,11 +31,14 @@ export async function PUT(
   const { content, name, order } = body;
   if (content !== undefined && typeof content !== "string") return badRequest("Block content must be text");
   if (order !== undefined && !Number.isInteger(order)) return badRequest("Invalid order");
+  const tooLong = content !== undefined ? textBlockTooLong(existing.componentTypeId, content) : null;
+  if (tooLong) return badRequest(tooLong);
+  if (name !== undefined && name !== null && (typeof name !== "string" || name.length > 200)) return badRequest("Invalid name");
 
   const component = await db.component.update({
     where: { id: numId },
     data: {
-      ...(content !== undefined && { content, isRequirement: deriveIsRequirement(existing.componentTypeId, content) }),
+      ...(content !== undefined && { content: trimLargeResults(content), isRequirement: deriveIsRequirement(existing.componentTypeId, content) }),
       ...(name !== undefined && { name }),
       ...(order !== undefined && { order }),
     },

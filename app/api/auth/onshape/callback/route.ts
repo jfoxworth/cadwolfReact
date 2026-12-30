@@ -1,13 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { upsertOAuthAccount } from "@/utils/cadAuth";
+import { upsertOAuthAccount, cadCallbackGuard } from "@/utils/cadAuth";
 
 export async function GET(req: NextRequest) {
-  const code = req.nextUrl.searchParams.get("code");
-  const appUrl = req.nextUrl.origin;
-
-  if (!code) {
-    return NextResponse.redirect(`${appUrl}?cad_auth=error`);
-  }
+  const guard = await cadCallbackGuard(req, "onshape");
+  if (!guard.ok) return guard.response;
+  const { appUrl, code } = guard;
 
   const params = new URLSearchParams({
     grant_type: "authorization_code",

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/utils/db";
 import { getSessionUser } from "@/utils/getSessionUser";
-import { badRequest, positiveId, readJson } from "@/utils/inputChecks";
+import { badRequest, positiveId, readJson, validFileName } from "@/utils/inputChecks";
 
 // PUT /api/dataset/[id] — update name or description
 export async function PUT(
@@ -19,11 +19,13 @@ export async function PUT(
 
   const body = await readJson(req);
   const { name, description } = body;
+  if (name !== undefined && validFileName(name) === null) return badRequest("A dataset needs a name of 1 to 200 characters");
+  if (description !== undefined && typeof description !== "string") return badRequest("Invalid description");
 
   const dataset = await db.dataset.update({
     where: { id: datasetId },
     data: {
-      ...(name !== undefined && { name }),
+      ...(name !== undefined && { name: validFileName(name)! }),
       ...(description !== undefined && { description }),
     },
   });

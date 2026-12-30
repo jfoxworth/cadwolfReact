@@ -100,6 +100,10 @@ export async function DELETE(
   // Grants on files made to this team would otherwise be left pointing at a team that no longer exists.
   await db.$transaction([
     db.filePermission.deleteMany({ where: { subjectType: "team", subjectId: numId } }),
+    // Member spending limits, and anyone's AI billing or current team that pointed at this team.
+    db.teamAiLimit.deleteMany({ where: { teamId: numId } }),
+    db.user.updateMany({ where: { aiAccountTeamId: numId }, data: { aiAccountTeamId: null } }),
+    db.user.updateMany({ where: { currentTeamId: numId }, data: { currentTeamId: null } }),
     db.team.delete({ where: { id: numId } }),
   ]);
   return NextResponse.json({ deleted: true });

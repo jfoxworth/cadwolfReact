@@ -12,6 +12,7 @@ import { planAccountDeletion, removeAccountWork } from "@/utils/deleteAccount";
 import { deleteUploads, unusedUploadKeys, uploadKeysIn } from "@/utils/uploadCleanup";
 import { syncTeamSeats } from "@/utils/teamSeats";
 import { readJson } from "@/utils/inputChecks";
+import { isUsernameTaken } from "@/utils/username";
 
 async function getSession() {
   return getIronSession<SessionData>(await cookies(), sessionOptions);
@@ -72,6 +73,20 @@ export async function PUT(req: NextRequest) {
     if (body[key] !== undefined && typeof body[key] !== "string") return NextResponse.json({ error: `Invalid ${key}` }, { status: 400 });
   }
 
+  // How long each text may be (in characters). A name cannot be empty.
+  const LIMITS: Record<string, number> = {
+    name: 100, title: 100, organization: 150, location: 150, phone: 40, website: 300, photoUrl: 500, bio: 2000,
+  };
+  for (const [key, max] of Object.entries(LIMITS)) {
+    const value = body[key as keyof typeof body];
+    if (typeof value === "string" && value.length > max) {
+      return NextResponse.json({ error: `The ${key === "photoUrl" ? "photo address" : key} must be ${max} characters or fewer` }, { status: 400 });
+    }
+  }
+  if (body.name !== undefined && !body.name.trim()) {
+    return NextResponse.json({ error: "Name cannot be empty" }, { status: 400 });
+  }
+
   // If changing password, verify current one
   if (body.newPassword) {
     if (!body.currentPassword) {
@@ -100,12 +115,22 @@ export async function PUT(req: NextRequest) {
     return NextResponse.json({ error: "Invalid AI effort" }, { status: 400 });
   }
 
+  // The same rules as when registering or claiming a username (3 to 30 characters, no spaces), and a
+  // name that is the same as another person's once case, "_" and "-" are ignored is taken: the page
+  // address of a workspace is found by that form of the name.
   if (body.username) {
+    body.username = body.username.trim();
     if (!/^[a-zA-Z0-9_-]+$/.test(body.username)) {
       return NextResponse.json(
         { error: "Username may only contain letters, numbers, underscores, and hyphens — no spaces allowed" },
         { status: 400 }
       );
+    }
+    if (body.username.length < 3 || body.username.length > 30) {
+      return NextResponse.json({ error: "Username must be 3 to 30 characters" }, { status: 400 });
+    }
+    if (await isUsernameTaken(body.username, session.userId)) {
+      return NextResponse.json({ error: "Username already taken" }, { status: 409 });
     }
   }
 
@@ -213,7 +238,7 @@ export async function DELETE(req: NextRequest) {
     await removeAccountWork(tx, userId, plan);
 
     // Datasets and datapoints (older tables)
-    const datasets = await tx.dataset.findMany({ where: { userId, deletedAt: null }, select: { id: true } });
+    const datasets = await tx.dataset.findMany({ where: { userId }, select: { id: true } });   // trashed ones too
     const datasetIds = datasets.map((d) => d.id);
     if (datasetIds.length > 0) {
       await tx.datapoint.deleteMany({ where: { datasetId: { in: datasetIds } } });

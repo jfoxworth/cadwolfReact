@@ -11,6 +11,11 @@ const transporter = nodemailer.createTransport({
 
 const FROM = process.env.MAIL_FROM_EMAIL ?? "noReply@engentic.tech";
 
+/** Text that came from a person (a team name) is shown as text in the email, never read as HTML. */
+function escapeHtml(text: string): string {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
 export async function sendVerificationEmail(to: string, verifyUrl: string) {
   await transporter.sendMail({
     from: FROM,
@@ -42,7 +47,7 @@ export async function sendTeamInviteEmail(to: string, inviteUrl: string, teamNam
       <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:32px 24px;">
         <h2 style="margin:0 0 8px;font-size:22px;color:#111;">Team invitation</h2>
         <p style="color:#555;margin:0 0 24px;">
-          You've been invited to join <strong>${teamName}</strong> as a <strong>${role}</strong>.
+          You've been invited to join <strong>${escapeHtml(teamName)}</strong> as a <strong>${escapeHtml(role)}</strong>.
           Click below to accept. This link expires in 7 days.
         </p>
         <a href="${inviteUrl}"

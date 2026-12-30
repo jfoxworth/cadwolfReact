@@ -1,3 +1,4 @@
+import { textBlockTooLong, trimLargeResults } from "@/utils/blockLimits";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/utils/db";
 import { componentToBlock } from "@/utils/transformers";
@@ -5,22 +6,28 @@ import { getSessionUser } from "@/utils/getSessionUser";
 import { checkPermission } from "@/utils/checkPermission";
 import { embedComponent } from "@/utils/embedComponent";
 import { deriveIsRequirement } from "@/utils/requirementFlag";
-import { VALID_COMPONENT_TYPE_IDS, badRequest, readJson } from "@/utils/inputChecks";
+import { VALID_COMPONENT_TYPE_IDS, badRequest, positiveId, readJson } from "@/utils/inputChecks";
 import { checkedOutByOther } from "@/utils/checkoutLock";
 
 // POST /api/component — add a block to a document
 export async function POST(req: NextRequest) {
   const { userId } = await getSessionUser();
   const body = await readJson(req);
-  const { fileId, componentTypeId, content, order, itemid, name } = body;
+  const { componentTypeId, content, order, itemid, name } = body;
+  const fileId = positiveId(body.fileId);
+  if (fileId === null) return badRequest("Invalid file id");
+  if (name !== undefined && name !== null && (typeof name !== "string" || name.length > 200)) return badRequest("Invalid name");
+  if (itemid !== undefined && itemid !== null && (typeof itemid !== "string" || itemid.length === 0 || itemid.length > 100)) return badRequest("Invalid block id");
 
   if (!VALID_COMPONENT_TYPE_IDS.has(componentTypeId)) return badRequest("Unknown block type");
   if (content !== undefined && content !== null && typeof content !== "string") return badRequest("Block content must be text");
   if (order !== undefined && !Number.isInteger(order)) return badRequest("Invalid order");
+  const tooLong = textBlockTooLong(componentTypeId, content);
+  if (tooLong) return badRequest(tooLong);
 
-  const canEdit = await checkPermission(Number(fileId), userId, "edit");
+  const canEdit = await checkPermission(fileId, userId, "edit");
   if (!canEdit) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  const locked = await checkedOutByOther(Number(fileId), userId);
+  const locked = await checkedOutByOther(fileId, userId);
   if (locked) return locked;
 
   // The page has already set the position of every block and saves each one with its own order, so
@@ -29,7 +36,7 @@ export async function POST(req: NextRequest) {
     data: {
       fileId,
       componentTypeId,
-      content: content ?? {},
+      content: typeof content === "string" ? trimLargeResults(content) : (content ?? {}),
       order,
       itemid: itemid ?? crypto.randomUUID(),
       name: name ?? null,

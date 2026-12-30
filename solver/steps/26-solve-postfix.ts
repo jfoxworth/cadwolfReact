@@ -1,4 +1,5 @@
 import type { SolveContext, StepFn, UnitBaseArray } from "../types";
+import { strictNumber } from "./number-token";
 import {
   isMatrixToken, isImagToken, IMAG_TOKEN_PREFIX,
   decodeMatrix, MatrixItem,
@@ -19,8 +20,7 @@ function scalarC(real: number, imag = 0): ScalarComplex {
 }
 
 function parseNum(tok: string): number {
-  const unwrapped = tok.replace(/^\((-?.+)\)$/, "$1");
-  return parseFloat(unwrapped.replace(/,/g, ""));
+  return strictNumber(tok);
 }
 
 // ─── Unit propagation helpers ─────────────────────────────────────────────────
@@ -51,12 +51,16 @@ function cSub(a: ScalarComplex, b: ScalarComplex): ScalarComplex {
   return { real: a.real - b.real, imag: a.imag - b.imag };
 }
 function cMul(a: ScalarComplex, b: ScalarComplex): ScalarComplex {
+  // Two real numbers multiply as real numbers. The complex formula makes 0 * Infinity in the imaginary part, so a real
+  // Infinity times a real number came out as NaN + NaNi.
+  if (a.imag === 0 && b.imag === 0) return { real: a.real * b.real, imag: 0 };
   return {
     real: a.real * b.real - a.imag * b.imag,
     imag: a.real * b.imag + a.imag * b.real,
   };
 }
 function cDiv(a: ScalarComplex, b: ScalarComplex): ScalarComplex | null {
+  if (a.imag === 0 && b.imag === 0) return b.real === 0 ? null : { real: a.real / b.real, imag: 0 };   // 1 / Infinity is 0, not NaN
   const denom = b.real * b.real + b.imag * b.imag;
   if (denom === 0) return null;
   return {
@@ -69,7 +73,6 @@ function cDiv(a: ScalarComplex, b: ScalarComplex): ScalarComplex | null {
 // behavior; with three or more dimensions the sizes must match, because silently padding would give wrong numbers.
 function dimsMismatch(a: MatrixItem, b: MatrixItem, what: string): string | null {
   if (a.size === b.size) return null;
-  if (numDims(a.size) <= 2 && numDims(b.size) <= 2) return null;
   return `Solve5: Cannot ${what} matrices of different sizes (${a.size} and ${b.size}).`;
 }
 
@@ -251,7 +254,8 @@ export const solvePostfix: StepFn = async (ctx: SolveContext): Promise<SolveCont
         const sc = b as ScalarComplex;
         const denom = sc.real * sc.real + sc.imag * sc.imag;
         if (denom === 0) return { ...ctx, errors: [...ctx.errors, "Solve2: Division by zero."] };
-        result = cMatScalarMul(a, sc.real / denom, -sc.imag / denom);
+        // A real divisor too large to square (Infinity) divides as 1 / it, not Infinity / Infinity.
+        result = sc.imag === 0 && !Number.isFinite(denom) ? cMatScalarMul(a, 1 / sc.real, 0) : cMatScalarMul(a, sc.real / denom, -sc.imag / denom);
       } else if (!isMat(a) && isMat(b) && (b as MatrixItem).size === "1x1") {
         // scalar / 1×1 matrix — treat denominator as scalar
         const bMat = b as MatrixItem;
@@ -260,10 +264,12 @@ export const solvePostfix: StepFn = async (ctx: SolveContext): Promise<SolveCont
         const denom = bReal * bReal + bImag * bImag;
         if (denom === 0) return { ...ctx, errors: [...ctx.errors, "Solve2: Division by zero."] };
         const sc = a as ScalarComplex;
-        result = scalarC(
-          (sc.real * bReal + sc.imag * bImag) / denom,
-          (sc.imag * bReal - sc.real * bImag) / denom,
-        );
+        result = sc.imag === 0 && bImag === 0 && !Number.isFinite(denom)
+          ? scalarC(sc.real / bReal)
+          : scalarC(
+            (sc.real * bReal + sc.imag * bImag) / denom,
+            (sc.imag * bReal - sc.real * bImag) / denom,
+          );
       } else if (isMat(a) && isMat(b) && (b as MatrixItem).size === "1x1") {
         // matrix / 1×1 matrix — treat denominator as scalar
         const bMat = b as MatrixItem;
@@ -271,7 +277,7 @@ export const solvePostfix: StepFn = async (ctx: SolveContext): Promise<SolveCont
         const bImag = bMat.imag["0-0"] ?? 0;
         const denom = bReal * bReal + bImag * bImag;
         if (denom === 0) return { ...ctx, errors: [...ctx.errors, "Solve2: Division by zero."] };
-        result = cMatScalarMul(a as MatrixItem, bReal / denom, -bImag / denom);
+        result = bImag === 0 && !Number.isFinite(denom) ? cMatScalarMul(a as MatrixItem, 1 / bReal, 0) : cMatScalarMul(a as MatrixItem, bReal / denom, -bImag / denom);
       } else if (isMat(a) && isMat(b)) {
         // Same-size matrices: element-wise division
         const elemResult = cMatElemDiv(a as MatrixItem, b as MatrixItem);
@@ -368,7 +374,15 @@ export const solvePostfix: StepFn = async (ctx: SolveContext): Promise<SolveCont
       // ── Numeric literal (dimensionless) ───────────────────────────────────
       const n = parseNum(tok);
       if (isNaN(n)) {
-        return { ...ctx, errors: [...ctx.errors, `Solve3: Cannot parse token '${tok}' as a number.`] };
+        let why = `Solve3: Cannot parse token '${tok}' as a number.`;
+        if (tok === "NaN") {
+          why = "Solve3: A function gave a result that is not a number. The square root or logarithm of a negative number, and asin or acos of a value outside -1 to 1, have no real answer.";
+        } else if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(tok)) {
+          why = tok.toLowerCase() === (ctx.variableName ?? "").toLowerCase()
+            ? `Solve3: '${tok}' is used in its own equation, which is a circular reference. A variable cannot depend on itself.`
+            : `Solve3: '${tok}' is not defined. Define it in an earlier block, or check the spelling.`;
+        }
+        return { ...ctx, errors: [...ctx.errors, why] };
       }
       stack.push(scalarC(n));
     }

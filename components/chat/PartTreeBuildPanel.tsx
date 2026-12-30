@@ -14,8 +14,26 @@ import { modelName } from "@/lib/ai/catalog";
 // the coordinators still take a prompt, so this fixed one is sent.
 const BUILD_PROMPT = "Read the requirements documents and build the system.";
 
+interface Plan {
+  items?: { id: number; name: string; kind: "system" | "part"; light: string }[];
+  estimate?: { dollars: number; unknown: number };
+  editedAfterBuild?: { id: number; name: string }[];
+  error?: string;
+}
+
+function scopeBody(ids: number[], missing: boolean, replaceEdits: boolean) {
+  if (ids.length > 0) return { itemIds: ids, replaceEdits };
+  if (missing) return { missing: true, replaceEdits };
+  return { replaceEdits };
+}
+
+const money = (n: number) => "$" + n.toFixed(n < 0.1 ? 4 : 2);
+
 export default function PartTreeBuildPanel() {
-  const { currentFileId, provider, modelKey, effortKey, balance, setBalance, account } = useChat();
+  const {
+    currentFileId, provider, modelKey, effortKey, balance, setBalance, account,
+    buildSelection, setBuildSelection, buildStatus, setBuildRunning, buildTick, bumpBuild,
+  } = useChat();
   const outOfCredits = balance !== null && balance <= 0;
   const [designOnly, setDesignOnly] = useState(true);
   const [running, setRunning] = useState(false);
@@ -23,8 +41,44 @@ export default function PartTreeBuildPanel() {
   const [log, setLog] = useState<string[]>([]);
   const [designDocuments, setDesignDocuments] = useState<{ slug: string; name: string }[]>([]);
   const abortRef = useRef<AbortController | null>(null);
+  // What the next run covers: the ticked items, or what is missing or out of date, or everything.
+  const [missing, setMissing] = useState(false);
+  const [replaceEdits, setReplaceEdits] = useState(false);
+  const [plan, setPlan] = useState<Plan | null>(null);
+  const selected = buildSelection.length > 0;
+  const run = buildStatus?.run ?? null;
 
   useEffect(() => () => abortRef.current?.abort(), []);
+  useEffect(() => () => setBuildRunning(false), [setBuildRunning]);
+
+  // Closing or leaving the page stops a build that is tied to this tab.
+  useEffect(() => {
+    if (!running) return;
+    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [running]);
+
+  // The plan: what would be built and what it cost last time. No model is called and nothing is charged.
+  useEffect(() => {
+    if (currentFileId === null || running) return;
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch("/api/part-tree/build?plan=1", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ partTreeId: currentFileId, prompt: BUILD_PROMPT, designOnly, dryRun: true, scope: scopeBody(buildSelection, missing, replaceEdits) }),
+        });
+        const body = await res.json().catch(() => null);
+        if (cancelled) return;
+        setPlan(res.ok ? body : { error: body?.error ?? "Could not work out what would be built." });
+      } catch {
+        if (!cancelled) setPlan(null);
+      }
+    }, 300);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [currentFileId, buildSelection, missing, replaceEdits, designOnly, running, buildTick]);
 
   function describe(event: BuildEvent): string | null {
     switch (event.type) {
@@ -40,9 +94,10 @@ export default function PartTreeBuildPanel() {
     }
   }
 
-  async function handleStart() {
+  async function handleStart(resume = false) {
     if (currentFileId === null) return;
     setRunning(true);
+    setBuildRunning(true);
     setWroteChanges(false);
     setLog([]);
     setDesignDocuments([]);
@@ -52,6 +107,7 @@ export default function PartTreeBuildPanel() {
     const handle = (event: BuildEvent) => {
       const line = describe(event);
       if (line) setLog((prev) => [...prev, line]);
+      if (event.type === "agent_start" || event.type === "design_document" || event.type === "error" || event.type === "item") bumpBuild();
       if (event.type === "usage" && typeof event.balance === "number") setBalance(event.balance);
       if (event.type === "design_document") setDesignDocuments((prev) => [...prev, { slug: event.slug, name: event.name }]);
       if (event.type === "design_document" || (event.type === "item" && event.created)) setWroteChanges(true);
@@ -61,14 +117,18 @@ export default function PartTreeBuildPanel() {
       const res = await fetch("/api/part-tree/build", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ partTreeId: currentFileId, prompt: BUILD_PROMPT, provider, modelKey, effortKey, designOnly, teamId: account }),
+        body: JSON.stringify({
+          partTreeId: currentFileId, prompt: BUILD_PROMPT, provider, modelKey, effortKey, designOnly, teamId: account,
+          scope: resume ? { missing: true, replaceEdits } : scopeBody(buildSelection, missing, replaceEdits),
+        }),
         signal: controller.signal,
       });
       if (!res.ok || !res.body) {
         const refusal = res.status === 402 ? await res.json().catch(() => null) as { error?: string } | null : null;
+        const other = res.status === 402 ? null : await res.json().catch(() => null) as { error?: string } | null;
         setLog((prev) => [...prev, res.status === 402
           ? (refusal?.error ?? "Your AI balance is used up. Add more on the Billing page to continue.")
-          : `Error: the build could not start (${res.status}).`]);
+          : (other?.error ?? `Error: the build could not start (${res.status}).`)]);
         return;
       }
       const reader = res.body.getReader();
@@ -91,6 +151,8 @@ export default function PartTreeBuildPanel() {
       }
     } finally {
       setRunning(false);
+      setBuildRunning(false);
+      bumpBuild();
     }
   }
 
@@ -98,20 +160,75 @@ export default function PartTreeBuildPanel() {
     <div className="border-t border-gray-200 px-4 py-3 flex flex-col gap-2 overflow-y-auto min-h-0">
       <div className="text-sm font-semibold text-gray-900">Build this part tree</div>
       <p className="text-xs text-gray-500">
-        Reads the requirements documents, writes a design document for the part tree and for every
-        system and part beneath it, each next to the item it designs, and creates those systems and
-        parts. Unchecking the box below also writes the document of every part. Uses the model and
-        effort chosen below.
+        Reads the requirements documents and writes a design document for every system and part,
+        each next to the item it designs. To build again only part of the tree, tick the systems
+        and parts in the tree: ticking one ticks everything beneath it, and the ticked items must
+        form one connected branch. Items whose requirements or design above them changed show an
+        amber triangle.
       </p>
       <p className="text-xs text-gray-500">
-        The build works only from the requirements documents in this part tree. There is no prompt to
+        The build works only from the requirements and design documents. There is no prompt to
         write: put everything the design needs in those documents.
       </p>
+
+      {run && (
+        <div className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-700">
+          <div className="font-medium text-gray-900">
+            {run.status === "running" ? "Build running" : run.status === "done" ? "Last build finished" : run.status === "stopped" ? "Last build was stopped" : run.status === "interrupted" ? "Last build was interrupted" : "Last build failed"}
+          </div>
+          <div>
+            {run.done} done, {run.running} running, {run.queued} waiting, {run.failed} failed, {money(run.cost)} so far
+          </div>
+          {!running && (run.status === "interrupted" || run.status === "stopped" || run.status === "failed") && (
+            <button
+              onClick={() => handleStart(true)}
+              disabled={outOfCredits}
+              className="mt-1 px-2 py-1 rounded bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
+            >
+              Resume: build what is missing or out of date
+            </button>
+          )}
+        </div>
+      )}
 
       <label className="flex items-center gap-2 text-sm text-gray-700">
         <input type="checkbox" checked={designOnly} onChange={(e) => setDesignOnly(e.target.checked)} disabled={running} />
         Design documents only (don&apos;t build the parts)
       </label>
+
+      {selected ? (
+        <div className="text-sm text-gray-700 flex items-center justify-between gap-2">
+          <span>{buildSelection.length} ticked in the tree</span>
+          <button onClick={() => setBuildSelection([])} disabled={running} className="text-xs text-blue-600 hover:underline disabled:opacity-50">Clear ticks</button>
+        </div>
+      ) : (
+        <label className="flex items-center gap-2 text-sm text-gray-700">
+          <input type="checkbox" checked={missing} onChange={(e) => setMissing(e.target.checked)} disabled={running} />
+          Only what is missing or out of date
+        </label>
+      )}
+
+      {plan?.editedAfterBuild && plan.editedAfterBuild.length > 0 && (
+        <label className="flex items-start gap-2 text-sm text-gray-700">
+          <input type="checkbox" className="mt-1" checked={replaceEdits} onChange={(e) => setReplaceEdits(e.target.checked)} disabled={running} />
+          <span>Replace my edits in {plan.editedAfterBuild.map((e) => e.name).join(", ")} (edited after they were built; left alone unless ticked)</span>
+        </label>
+      )}
+
+      {plan?.error && <p className="text-xs text-red-600">{plan.error}</p>}
+      {plan?.items && !running && (
+        <p className="text-xs text-gray-600">
+          Would build {plan.items.length} {plan.items.length === 1 ? "item" : "items"}
+          {plan.estimate && plan.estimate.dollars > 0 ? ": about " + money(plan.estimate.dollars) + " (what the last builds cost)" : ""}
+          {plan.estimate && plan.estimate.unknown > 0 ? (plan.estimate.dollars > 0 ? "; " : ": ") + plan.estimate.unknown + " never built, so no cost to go by" : ""}.
+        </p>
+      )}
+
+      {running && (
+        <p className="text-xs rounded-lg border border-amber-300 bg-amber-50 text-amber-900 px-3 py-2">
+          Keep this tab open. Closing it stops the build. What was done is kept and charged, and Resume continues.
+        </p>
+      )}
 
       {outOfCredits && (
         <p className="text-xs text-red-600">Your AI balance is used up. Add more on the Billing page to build.</p>
@@ -135,11 +252,11 @@ export default function PartTreeBuildPanel() {
           </button>
         )}
         <button
-          onClick={handleStart}
-          disabled={running || currentFileId === null || outOfCredits}
+          onClick={() => handleStart()}
+          disabled={running || currentFileId === null || outOfCredits || plan?.items?.length === 0}
           className="px-3 py-1.5 text-sm rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 transition"
         >
-          {running ? "Running…" : designOnly ? "Build design documents" : "Build everything"}
+          {running ? "Running…" : selected ? "Build " + buildSelection.length + " ticked" : missing ? "Build what is missing" : designOnly ? "Build design documents" : "Build everything"}
         </button>
       </div>
 

@@ -36,6 +36,8 @@ model File {
   documentVersion DocumentVersion?
   comments        DocumentComment[]
   partTreeEmbedding PartTreeEmbedding?
+  buildState        PartTreeBuildState?
+  buildRuns         PartTreeBuildRun[]
 
   @@map("files")
 }
@@ -149,6 +151,51 @@ model BlockEmbedding {
 // description, subsystem/part hierarchy, and cross-document import wiring), recomputed
 // whenever something inside the tree changes (see utils/embedPartTree.ts). Keyed by fileId
 // directly, unlike BlockEmbedding, since a PartTree root has no Components of its own to key on.
+// Where the AI build is for each system and part of a part tree (see utils/buildState.ts and
+// PART_TREE_BUILD_PROCESS.md). One row per file the build has touched. Kept here, not in itemData,
+// because a normal save of a document rewrites its itemData. "Out of date" is never stored: it is
+// worked out from edit times.
+model PartTreeBuildState {
+  id           Int       @id @default(autoincrement())
+  fileId       Int       @unique @map("file_id")
+  partTreeId   Int       @map("part_tree_id")
+  // queued | running | done | failed | stopped
+  state        String
+  step         String    @default("")
+  error        String    @default("")
+  runId        String    @default("") @map("run_id")
+  startedAt    DateTime? @map("started_at")
+  finishedAt   DateTime? @map("finished_at")
+  // When this item was last built successfully.
+  builtAt      DateTime? @map("built_at")
+  // What the last build of this item cost, in dollars.
+  lastCost     Float     @default(0) @map("last_cost")
+  heartbeatAt  DateTime? @map("heartbeat_at")
+  file         File      @relation(fields: [fileId], references: [id], onDelete: Cascade)
+
+  @@index([partTreeId])
+  @@map("part_tree_build_states")
+}
+
+// One build run of a part tree: who started it, what was chosen, how it ended.
+model PartTreeBuildRun {
+  runId        String    @id @map("run_id")
+  partTreeId   Int       @map("part_tree_id")
+  userId       Int       @map("user_id")
+  // JSON: { itemIds: number[] | null, mode: "everything" | "branch" | "missing" }
+  scope        String    @default("{}")
+  // running | done | stopped | failed
+  status       String
+  startedAt    DateTime  @default(now()) @map("started_at")
+  finishedAt   DateTime? @map("finished_at")
+  heartbeatAt  DateTime? @map("heartbeat_at")
+  cost         Float     @default(0)
+  file         File      @relation(fields: [partTreeId], references: [id], onDelete: Cascade)
+
+  @@index([partTreeId])
+  @@map("part_tree_build_runs")
+}
+
 model PartTreeEmbedding {
   id          Int      @id @default(autoincrement())
   fileId      Int      @unique @map("file_id")

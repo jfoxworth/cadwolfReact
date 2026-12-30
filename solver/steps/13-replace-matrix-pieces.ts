@@ -36,6 +36,19 @@ export const replaceMatrixPieces: StepFn = async (ctx: SolveContext): Promise<So
 
   // ── helpers ──────────────────────────────────────────────────────────────
 
+  // The first wrong index found (a fraction, a negative number or one past the end). It stops the equation with this
+  // message instead of answering 0 or the next cell.
+  let indexError: string | null = null;
+  const whole = (n: number): number => {
+    if (!Number.isInteger(n) && indexError === null) indexError = `An index must be a whole number, but ${n} was given.`;
+    return Math.round(n);
+  };
+  const inRange = (idx: number, count: number): boolean => {
+    if (idx >= 0 && idx < count) return true;
+    if (indexError === null) indexError = `Index ${idx} is outside the matrix: it has positions 0 to ${count - 1}.`;
+    return false;
+  };
+
   async function evalIndex(exprTokens: string[]): Promise<number | null> {
     // Step 10 has already replaced each variable in the index with its value as a MATRIX token (a = 1 became
     // MATRIX::{"0-0":1}::1x1), so turn those back into plain numbers. A variable that is not a single number
@@ -53,7 +66,7 @@ export const replaceMatrixPieces: StepFn = async (ctx: SolveContext): Promise<So
 
     // A plain number is used as it is. (parseFloat would read "1 - 1" as 1, so an expression must not go through it.)
     const n = Number(expr);
-    if (!isNaN(n)) return Math.round(n);
+    if (!isNaN(n)) return whole(n);
 
     const { runPipeline } = await import("../pipeline");
     const subCtx: SolveContext = {
@@ -69,7 +82,7 @@ export const replaceMatrixPieces: StepFn = async (ctx: SolveContext): Promise<So
     };
     const r = await runPipeline(subCtx);
     if (r.errors.length > 0) return null;
-    return Math.round((r.solution.real["0-0"] ?? 0) * r.solution.multiplier);
+    return whole((r.solution.real["0-0"] ?? 0) * r.solution.multiplier);
   }
 
   // Split a flat token array by ":" at depth 0, returning the groups.
@@ -177,6 +190,7 @@ export const replaceMatrixPieces: StepFn = async (ctx: SolveContext): Promise<So
 
   let i = 0;
   while (i < tokens.length) {
+    if (indexError) { errors.push(`Solve6: ${indexError}`); return { ...ctx, tokens, keyArray, errors }; }
     // Look for a MATRIX:: token followed by "["
     if (!isMatrixToken(tokens[i]) || tokens[i + 1] !== "[") { i++; continue; }
 
@@ -221,6 +235,7 @@ export const replaceMatrixPieces: StepFn = async (ctx: SolveContext): Promise<So
         const idx = await evalIndex(rowParts[0]);
         if (idx === null) { i++; continue; }
         const ri = idx; // 0-based directly
+        if (!inRange(ri, numRows === 1 || numCols !== 1 ? numCols : numRows)) continue;
 
         if (numRows === 1) {
           // Row vector: return element at column ri
@@ -288,6 +303,7 @@ export const replaceMatrixPieces: StepFn = async (ctx: SolveContext): Promise<So
         const ri = (await evalIndex(rowSpec[0]));
         const ci = (await evalIndex(colSpec[0]));
         if (ri === null || ci === null) { i++; continue; }
+        if (!inRange(ri, numRows) || !inRange(ci, numCols)) continue;
         const val = mat.real[`${ri}-${ci}`] ?? 0;
         replacement = mat.baseArray
           ? encodeMatrix({ "0-0": val }, "1x1", undefined, mat.baseArray)
@@ -347,5 +363,6 @@ export const replaceMatrixPieces: StepFn = async (ctx: SolveContext): Promise<So
     // Don't increment — re-check same position
   }
 
+  if (indexError) errors.push(`Solve6: ${indexError}`);
   return { ...ctx, tokens, keyArray, errors };
 };

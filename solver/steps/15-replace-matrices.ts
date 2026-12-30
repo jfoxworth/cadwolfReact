@@ -22,7 +22,9 @@ export const replaceMatrices: StepFn = async (ctx: SolveContext): Promise<SolveC
     if (tokens[i] !== "[") { i++; continue; }
 
     // If preceded by a letter/underscore it's matrix indexing (step 13) — skip
-    if (i > 0 && /^[A-Za-z_]/.test(tokens[i - 1])) { i++; continue; }
+    // (A matrix just built on the left is not an index target: step 13 has already done all indexing, so this "[" starts
+    // a second matrix, and step 20 reports the two values side by side.)
+    if (i > 0 && /^[A-Za-z_]/.test(tokens[i - 1]) && !tokens[i - 1].startsWith("MATRIX::")) { i++; continue; }
 
     // Find the matching "]"
     let depth = 1;
@@ -58,6 +60,11 @@ export const replaceMatrices: StepFn = async (ctx: SolveContext): Promise<SolveC
       cells.push(cell);
       return cells;
     });
+
+    // Every row must have the same number of values; [1, 2; 3] used to get a missing cell filled with 0.
+    if (cellGroups.some((row) => row.length !== cellGroups[0].length)) {
+      return { ...ctx, errors: [...ctx.errors, `Matrix1: Every row of a matrix must have the same number of values, but the rows have ${cellGroups.map((r) => r.length).join(", ")}.`] };
+    }
 
     // Dynamic import avoids circular dependency with pipeline.ts
     const { runPipeline } = await import("../pipeline");
@@ -153,8 +160,8 @@ export const replaceMatrices: StepFn = async (ctx: SolveContext): Promise<SolveC
             cellBaseUnits = [...result.solution.baseUnits];
           }
         } else {
-          const fallback = parseFloat(cellExpr);
-          real[`${r}-${c}`] = isNaN(fallback) ? 0 : fallback;
+          // A cell that cannot be solved is an error, not a 0.
+          return { ...ctx, errors: [...ctx.errors, `Matrix2: Cannot solve the value "${cellExpr}" in the matrix: ${result.errors[0]}`] };
         }
       }
     }

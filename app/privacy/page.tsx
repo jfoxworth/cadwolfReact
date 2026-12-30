@@ -32,6 +32,15 @@ export default function Page() {
             Document search sends your search text and document text to Voyage AI. We may also record AI requests and
             replies, including document contents, in LangSmith (LangChain) to find and fix problems.
           </p>
+
+          <h2 className="text-2xl font-bold text-gray-900 mt-10 mb-3">What we keep after you delete your account</h2>
+          <p className="text-gray-600 leading-relaxed">
+            Deleting your account removes your documents, datasets, images, comments, sign-in details and sharing. We
+            keep our records of AI credits you bought or were given and of the AI credits you used: the date, which
+            model ran, how much it used, what it cost, and the amount of each purchase. They hold no document text and
+            no name or email address, only the number your account had. We keep them so that we can show what was
+            charged if a charge is ever questioned, and for our accounting.
+          </p>
         </div>
       </main>
       <Footer />

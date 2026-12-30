@@ -191,6 +191,20 @@ export default function TeamsPage({ initialTeams, userId }: Props) {
     await loadDetail(detail.id);
   }
 
+  async function handleChangeRole(memberId: number, role: "member" | "admin") {
+    if (!detail) return;
+    const res = await fetch(`/api/teams/${detail.id}/members/${memberId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ role }),
+    });
+    if (!res.ok) {
+      const d = await res.json().catch(() => ({}));
+      alert((d as { error?: string }).error ?? "Could not change the role");
+    }
+    await loadDetail(detail.id);
+  }
+
   async function handleDeleteTeam() {
     if (!detail) return;
     setDeleting(true);
@@ -442,6 +456,18 @@ export default function TeamsPage({ initialTeams, userId }: Props) {
                           <p className="text-xs text-gray-400 truncate">{m.user.email}</p>
                         </div>
                       </div>
+
+                      {isAdmin && m.userId !== detail.ownerId && (
+                        <select
+                          value={m.role === "admin" ? "admin" : "member"}
+                          onChange={(e) => handleChangeRole(m.userId, e.target.value as "member" | "admin")}
+                          className="ml-3 text-xs border border-gray-200 rounded-lg px-2 py-1 text-gray-600 shrink-0"
+                          title="Change role"
+                        >
+                          <option value="member">Member</option>
+                          <option value="admin">Admin</option>
+                        </select>
+                      )}
 
                       {((isAdmin && m.userId !== detail.ownerId) ||
                         (m.userId === userId && m.userId !== detail.ownerId)) && (

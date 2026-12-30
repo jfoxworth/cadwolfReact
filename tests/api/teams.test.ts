@@ -5,7 +5,7 @@ import { GET as getTeam, PATCH as patchTeam, DELETE as deleteTeam } from "@/app/
 import { GET as listInvites, POST as invite } from "@/app/api/teams/[id]/invites/route";
 import { DELETE as revokeInvite } from "@/app/api/teams/[id]/invites/[inviteId]/route";
 import { POST as addMember } from "@/app/api/teams/[id]/members/route";
-import { DELETE as removeMember } from "@/app/api/teams/[id]/members/[userId]/route";
+import { DELETE as removeMember, PATCH as changeRole } from "@/app/api/teams/[id]/members/[userId]/route";
 import { GET as inviteInfo } from "@/app/api/invites/[token]/route";
 import { POST as accept } from "@/app/api/invites/[token]/accept/route";
 import { POST as decline } from "@/app/api/invites/[token]/decline/route";
@@ -464,3 +464,76 @@ describe("seats follow membership (the team owner pays, not the added person)", 
     expect((await db.team.findUniqueOrThrow({ where: { id: t.id } })).seatCount).toBe(1);
   });
 });
+
+describe("changing a member's role (TEAM-35)", () => {
+  const setRole = (teamId: number, userId: number, json: unknown) => run(() => changeRole(req("/x", { method: "PATCH", json }), ctx({ id: teamId, userId })));
+  const roleOf = async (teamId: number, userId: number) => (await db.teamMember.findUniqueOrThrow({ where: { teamId_userId: { teamId, userId } } })).role;
+
+  it("TEAM-35 the owner makes a member an admin and back; the number of members does not change", async () => {
+    const [owner, m] = [await makeUser(), await makeUser()];
+    const t = await makeTeam(owner, [m]);
+    await actAs(owner);
+    expect((await setRole(t.id, m.id, { role: "admin" })).status).toBe(200);
+    expect(await roleOf(t.id, m.id)).toBe("admin");
+    expect((await setRole(t.id, m.id, { role: "member" })).status).toBe(200);
+    expect(await roleOf(t.id, m.id)).toBe("member");
+    expect(await db.teamMember.count({ where: { teamId: t.id } })).toBe(2);
+    expect(calls).toHaveLength(0);                        // no change to the bill
+  });
+
+  it("TEAM-35b an admin can change roles; an ordinary member and an outsider cannot, and nothing changes", async () => {
+    const [owner, admin, member, other, outsider] = [await makeUser(), await makeUser(), await makeUser(), await makeUser(), await makeUser()];
+    const t = await makeTeam(owner, [admin, member, other]);
+    await db.teamMember.update({ where: { teamId_userId: { teamId: t.id, userId: admin.id } }, data: { role: "admin" } });
+    await actAs(admin);
+    expect((await setRole(t.id, member.id, { role: "admin" })).status).toBe(200);
+    await actAs(other);                                    // an ordinary member
+    expect((await setRole(t.id, member.id, { role: "member" })).status).toBe(403);
+    expect((await setRole(t.id, other.id, { role: "admin" })).status).toBe(403);   // not even their own
+    await actAs(outsider);
+    expect((await setRole(t.id, other.id, { role: "admin" })).status).toBe(403);
+    expect(await roleOf(t.id, other.id)).toBe("member");
+    expect(await roleOf(t.id, member.id)).toBe("admin");
+  });
+
+  it("TEAM-35c the owner's role cannot be changed by anyone, and only members can be given a role", async () => {
+    const [owner, admin, stranger] = [await makeUser(), await makeUser(), await makeUser()];
+    const t = await makeTeam(owner, [admin]);
+    await db.teamMember.update({ where: { teamId_userId: { teamId: t.id, userId: admin.id } }, data: { role: "admin" } });
+    await actAs(admin);
+    expect((await setRole(t.id, owner.id, { role: "member" })).status).toBe(403);
+    await actAs(owner);
+    expect((await setRole(t.id, owner.id, { role: "member" })).status).toBe(403);
+    expect(await roleOf(t.id, owner.id)).toBe("admin");
+    expect((await setRole(t.id, stranger.id, { role: "admin" })).status).toBe(404);
+    expect(await db.teamMember.count({ where: { teamId: t.id, userId: stranger.id } })).toBe(0);
+  });
+
+  it("TEAM-35d any role other than member or admin, junk, a missing team and a bad id are refused; signed out is refused", async () => {
+    const [owner, m] = [await makeUser(), await makeUser()];
+    const t = await makeTeam(owner, [m]);
+    await actAs(owner);
+    for (const body of [{ role: "owner" }, { role: "banana" }, { role: 5 }, {}, { role: null }]) {
+      expect((await setRole(t.id, m.id, body)).status, JSON.stringify(body)).toBe(400);
+    }
+    expect((await setRole(99999, m.id, { role: "admin" })).status).toBe(404);
+    expect((await setRole("abc" as never, m.id, { role: "admin" })).status).toBe(400);
+    expect((await setRole(t.id, "abc" as never, { role: "admin" })).status).toBe(400);
+    expect(await roleOf(t.id, m.id)).toBe("member");
+    await actAsAnon();
+    expect((await setRole(t.id, m.id, { role: "admin" })).status).toBe(401);
+  });
+
+  it("TEAM-35e a person who was made an admin can then invite, and one made a member again can not", async () => {
+    const [owner, m] = [await makeUser(), await makeUser()];
+    const t = await makeTeam(owner, [m]);
+    expect((await inviteAs(m, t.id, { email: "x1@example.com" })).status).toBe(403);
+    await actAs(owner);
+    await setRole(t.id, m.id, { role: "admin" });
+    expect((await inviteAs(m, t.id, { email: "x2@example.com" })).status).toBe(200);
+    await actAs(owner);
+    await setRole(t.id, m.id, { role: "member" });
+    expect((await inviteAs(m, t.id, { email: "x3@example.com" })).status).toBe(403);
+  });
+});
+

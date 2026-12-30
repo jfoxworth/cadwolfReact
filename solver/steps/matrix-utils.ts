@@ -17,10 +17,17 @@ export interface MatrixItem {
   baseArray?: number[]; // SI unit exponents [A, K, s, m, kg, cd, mol, rad]
 }
 
+// JSON has no Infinity or NaN: JSON.stringify wrote them as null, and a null cell was read back as 0, so a result that
+// was too large to hold became 0 in the next equation. They are written as the words and read back as numbers.
+const NON_FINITE_OUT = (_k: string, v: unknown) =>
+  typeof v === "number" && !Number.isFinite(v) ? (Number.isNaN(v) ? "NaN" : v > 0 ? "Infinity" : "-Infinity") : v;
+const NON_FINITE_IN = (_k: string, v: unknown) =>
+  v === "NaN" ? NaN : v === "Infinity" ? Infinity : v === "-Infinity" ? -Infinity : v;
+
 export function encodeMatrix(real: Matrix, size: string, imag?: Matrix, baseArray?: number[]): string {
-  let result = `${MATRIX_TOKEN_PREFIX}${JSON.stringify(real)}::${size}`;
+  let result = `${MATRIX_TOKEN_PREFIX}${JSON.stringify(real, NON_FINITE_OUT)}::${size}`;
   if (imag && Object.values(imag).some((v) => v !== 0)) {
-    result += `::IMAG::${JSON.stringify(imag)}`;
+    result += `::IMAG::${JSON.stringify(imag, NON_FINITE_OUT)}`;
   }
   if (baseArray && baseArray.some((v) => v !== 0)) {
     result += `::UNITS::${JSON.stringify(baseArray)}`;
@@ -55,7 +62,7 @@ export function decodeMatrix(tok: string): MatrixItem | null {
   const imagMarker = "::IMAG::";
   const imagIdx = working.indexOf(imagMarker, MATRIX_TOKEN_PREFIX.length + 1);
   if (imagIdx >= 0) {
-    try { imag = JSON.parse(working.slice(imagIdx + imagMarker.length)) as Matrix; } catch { /* ignore */ }
+    try { imag = JSON.parse(working.slice(imagIdx + imagMarker.length), NON_FINITE_IN) as Matrix; } catch { /* ignore */ }
     working = working.slice(0, imagIdx);
   }
 
@@ -64,7 +71,7 @@ export function decodeMatrix(tok: string): MatrixItem | null {
   const lastSep = rest.lastIndexOf("::");
   if (lastSep < 0) return null;
   try {
-    const real = JSON.parse(rest.slice(0, lastSep)) as Matrix;
+    const real = JSON.parse(rest.slice(0, lastSep), NON_FINITE_IN) as Matrix;
     const size = rest.slice(lastSep + 2);
     return { real, imag, size, baseArray };
   } catch {
@@ -220,6 +227,7 @@ export function cMatScalarMul(mat: MatrixItem, sr: number, si: number): MatrixIt
   for (const k of allKeys(mat.size)) {
     const mr = mat.real[k] ?? 0;
     const mi = mat.imag[k] ?? 0;
+    if (si === 0 && mi === 0) { real[k] = sr * mr; imag[k] = 0; continue; }   // real times real: no 0 * Infinity in the imaginary part
     real[k] = sr * mr - si * mi;
     imag[k] = sr * mi + si * mr;
   }
@@ -235,6 +243,7 @@ export function cMatElemMul(a: MatrixItem, b: MatrixItem): MatrixItem | null {
   for (const k of allKeys(a.size)) {
     const ar = a.real[k] ?? 0, ai = a.imag[k] ?? 0;
     const br = b.real[k] ?? 0, bi = b.imag[k] ?? 0;
+    if (ai === 0 && bi === 0) { real[k] = ar * br; imag[k] = 0; continue; }
     real[k] = ar * br - ai * bi;
     imag[k] = ar * bi + ai * br;
   }
@@ -250,6 +259,7 @@ export function cMatElemDiv(a: MatrixItem, b: MatrixItem): MatrixItem | null {
   for (const k of allKeys(a.size)) {
     const ar = a.real[k] ?? 0, ai = a.imag[k] ?? 0;
     const br = b.real[k] ?? 0, bi = b.imag[k] ?? 0;
+    if (ai === 0 && bi === 0) { real[k] = br === 0 ? NaN : ar / br; imag[k] = 0; continue; }   // 1 / Infinity is 0, not NaN
     const denom = br * br + bi * bi;
     if (denom === 0) { real[k] = NaN; imag[k] = 0; }
     else { real[k] = (ar * br + ai * bi) / denom; imag[k] = (ai * br - ar * bi) / denom; }
@@ -265,6 +275,7 @@ export function cScalarMatDiv(sr: number, si: number, mat: MatrixItem): MatrixIt
   const imag: Matrix = {};
   for (const k of allKeys(mat.size)) {
     const mr = mat.real[k] ?? 0, mi = mat.imag[k] ?? 0;
+    if (si === 0 && mi === 0) { real[k] = mr === 0 ? NaN : sr / mr; imag[k] = 0; continue; }
     const denom = mr * mr + mi * mi;
     if (denom === 0) { real[k] = NaN; imag[k] = 0; }
     else { real[k] = (sr * mr + si * mi) / denom; imag[k] = (si * mr - sr * mi) / denom; }
@@ -285,6 +296,7 @@ export function cMatMul(a: MatrixItem, b: MatrixItem): MatrixItem | null {
       for (let k = 0; k < aCols; k++) {
         const ar = a.real[`${r}-${k}`] ?? 0, ai = a.imag[`${r}-${k}`] ?? 0;
         const br = b.real[`${k}-${c}`] ?? 0, bi = b.imag[`${k}-${c}`] ?? 0;
+        if (ai === 0 && bi === 0) { rSum += ar * br; continue; }
         rSum += ar * br - ai * bi;
         iSum += ar * bi + ai * br;
       }

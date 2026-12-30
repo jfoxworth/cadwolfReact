@@ -51,7 +51,7 @@ Matrices are represented sparsely everywhere in the solver: `{ "row-col": value 
 
 ### Data model: everything is a `File` in a tree
 
-Workspaces, folders, documents, datasets, and part trees are all rows in the single `File` model (`prisma/schema.prisma`), distinguished by `fileTypeId` (`"Workspace"`, `"Folder"`, `"Document"`, `"Dataset"`, `"PartTree"`, `"Image"`, ...). The tree is stored as a nested set (`_lft`/`_rgt` columns, mapped to `lft`/`rgt`) plus `parentId`, so ancestor/descendant queries can use the lft/rgt range instead of recursive lookups. `FileVersion` holds JSON snapshots for check-ins and part-tree snapshots; `Component` holds the actual block/content data for a file, keyed by `componentTypeId`.
+Workspaces, folders, documents, datasets, and part trees are all rows in the single `File` model (`prisma/schema.prisma`), distinguished by `fileTypeId` (`"Workspace"`, `"Folder"`, `"Document"`, `"Dataset"`, `"PartTree"`, `"Image"`, ...). The tree is stored through `parentId`. The `File` model also has `_lft`/`_rgt` columns (mapped to `lft`/`rgt`) left over from the old nested-set design, but nothing fills or reads them: every file is created with 0/0, so do not use them for ancestor/descendant queries. `FileVersion` holds JSON snapshots for check-ins and part-tree snapshots; `Component` holds the actual block/content data for a file, keyed by `componentTypeId`.
 
 `utils/resolveRoute.ts` resolves a URL's path segments to a `File` row for the four content routes (workspace/document/dataset/part-tree), trying in order: numeric id, nanoid slug, then username (for workspace root), then a case-insensitive name-path walk scoped to the owning user. `middleware.ts` runs only for `/api/*` and only refuses a request that announces a body over 10 MB (11 MB for `/api/upload`) with a 413 — it does no auth. Auth for these routes is enforced per-page via `getSessionUserOrNull()`, which redirects to `/login` only when the resolved file is not public (see below).
 
@@ -85,5 +85,5 @@ Stripe-based billing (`utils/stripe.ts`, `app/api/stripe/{checkout,portal,seats}
 ## Notes from TODO.md worth knowing before touching related code
 
 - Loop/if-else/while-loop solving is implemented in `solver/worker/document-solver.ts`; the files in `solver/structures/` are dead stubs, not the real implementation.
-- `solver/functions/signal/fourier.ts` and `solver/functions/linear-algebra/squash.ts` are known stubs with incomplete/placeholder implementations.
+- `fourier` works: step 07 gives the full complex result; the real-only code in `solver/functions/signal/fourier.ts` is only a fallback. `squash(A)` takes out the dimensions of length 1 of a matrix with three or more dimensions.
 - Tier-based feature gating (`User.tier`/`Team.tier`) exists in the schema but is largely unread by the API.

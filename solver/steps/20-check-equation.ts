@@ -14,5 +14,13 @@ export const checkEquation: StepFn = async (ctx: SolveContext): Promise<SolveCon
     return { ...ctx, errors: [...ctx.errors, "Solve1: Empty equation after substitution."] };
   }
 
+  // Two values next to each other with no operator between them, such as [1, 2] [3, 4], used to be joined into one
+  // row. There is no implicit multiplication, so it is a mistake.
+  for (let i = 1; i < tokens.length; i++) {
+    if (tokens[i].startsWith("MATRIX::") && tokens[i - 1].startsWith("MATRIX::")) {
+      return { ...ctx, errors: [...ctx.errors, "Solve1: Two values are next to each other with no operator between them. Put +, -, * or / between them."] };
+    }
+  }
+
   return ctx;
 };

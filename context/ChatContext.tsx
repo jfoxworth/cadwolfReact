@@ -187,6 +187,17 @@ interface ChatContextType {
    *  canEdit && checked-out-by-me, since adding blocks requires both. */
   canBuild: boolean;
   setCanBuild: (canBuild: boolean) => void;
+  /** Part tree Build mode: the systems and parts ticked in the tree for the next run (ids), the
+   *  status lights as last read, whether this tab is running a build, and a counter the build
+   *  panel bumps so the tree reads the lights again. */
+  buildSelection: number[];
+  setBuildSelection: (ids: number[]) => void;
+  buildStatus: import("@/utils/buildState").BuildStatus | null;
+  setBuildStatus: (status: import("@/utils/buildState").BuildStatus | null) => void;
+  buildRunning: boolean;
+  setBuildRunning: (running: boolean) => void;
+  buildTick: number;
+  bumpBuild: () => void;
   toggleChat: () => void;
   /** Unconditionally opens the chat — used by the mode hexagons, which should always end up
    *  with the panel open regardless of whether it already was (unlike toggleChat's flip). */
@@ -311,6 +322,11 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     }).catch(() => {});
   }, []);
   const [canBuild, setCanBuild] = useState(true);
+  const [buildSelection, setBuildSelection] = useState<number[]>([]);
+  const [buildStatus, setBuildStatus] = useState<import("@/utils/buildState").BuildStatus | null>(null);
+  const [buildRunning, setBuildRunning] = useState(false);
+  const [buildTick, setBuildTick] = useState(0);
+  const bumpBuild = useCallback(() => setBuildTick((n) => n + 1), []);
   const pageContextRef = useRef<string | null>(null);
   const pageImagesRef = useRef<string[]>([]);
   const pageEquationsRef = useRef<string[]>([]);
@@ -729,6 +745,14 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         switchAccount,
         canBuild,
         setCanBuild,
+        buildSelection,
+        setBuildSelection,
+        buildStatus,
+        setBuildStatus,
+        buildRunning,
+        setBuildRunning,
+        buildTick,
+        bumpBuild,
         toggleChat,
         openChat,
         sendMessage,

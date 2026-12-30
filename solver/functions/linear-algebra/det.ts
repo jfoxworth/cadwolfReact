@@ -14,6 +14,10 @@ export const det: BuiltinFn = async (args, _ctx) => {
     if (r >= n) n = r + 1;
   }
 
+  let cols = 0;
+  for (const k of keys) cols = Math.max(cols, parseInt(k.split("-")[1] ?? "0", 10) + 1);
+  if (cols !== n) throw new Error(`det(): the matrix must be square, but this one has ${n} row${n === 1 ? "" : "s"} and ${cols} column${cols === 1 ? "" : "s"}.`);
+
   // Copy into working matrix
   const mat: number[][] = [];
   for (let r = 0; r < n; r++) {

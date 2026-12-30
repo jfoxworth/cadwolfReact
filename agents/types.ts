@@ -4,6 +4,7 @@
 
 import type { EffortKey, Provider } from "@/lib/ai/catalog";
 import type { UsageTally } from "@/utils/aiCredits";
+import type { BuildRecorder } from "@/utils/buildState";
 
 /** One kind per module in agents/. The main coordinator is the "root-coordinator"; every system
  *  below it has its own "system-coordinator"; parts get a "part-agent"; reference links get a
@@ -26,6 +27,17 @@ export type BuildEvent =
   | { type: "error"; message: string }
   | { type: "done" };
 
+/** What a run covers. No scope = the whole tree from nothing (the first build). */
+export interface BuildScope {
+  /** One connected branch of systems and parts, as chosen by the user (see checkBranch in
+   *  utils/buildState.ts). Null = the whole tree. */
+  itemIds: number[] | null;
+  /** Build only what is missing or out of date: items whose light is green are left alone. */
+  onlyMissing: boolean;
+  /** Replace an AI-built part document the user edited after the build. */
+  replaceEdits: boolean;
+}
+
 /** What every agent receives. The documents are the state, so this carries only who is running
  *  the build, which model to use, and how to report progress — never intermediate results. */
 export interface AgentContext {
@@ -46,6 +58,10 @@ export interface AgentContext {
   usage: UsageTally;
   /** Aborts when the client disconnects, so agents stop spending tokens on a build nobody sees. */
   signal: AbortSignal;
+  /** Which part of the tree this run covers. Absent = all of it. */
+  scope?: BuildScope;
+  /** Writes the status lights as the run goes. Absent when the graph runs from Studio. */
+  recorder?: BuildRecorder;
 }
 
 /** One unit of work: run `agent` once every file in `dependsOn` exists. `designDocumentId` is

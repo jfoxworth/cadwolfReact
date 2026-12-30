@@ -3,6 +3,7 @@ import { PARSE_UNIT_MAP } from "../units/parse-unit-data";
 import { SCALE_UNIT_MAP } from "../units/scale-unit-data";
 import { parseCompound } from "../units/parse-compound";
 import { encodeMatrix, isMatrixToken, decodeMatrix } from "./matrix-utils";
+import { strictNumber } from "./number-token";
 
 // Step 20b: Encode_Unit_Values
 // Scans the token array for (value_token, unit_token) pairs and converts them
@@ -53,8 +54,7 @@ function resolveUnitStr(unitStr: string): { convFactor: number; baseArray: numbe
 
 function parseScalarValue(tok: string): number | null {
   // Match plain numbers or parenthesised numbers (optionally negative)
-  const unwrapped = tok.replace(/^\((-?.+)\)$/, "$1");
-  const n = parseFloat(unwrapped.replace(/,/g, ""));
+  const n = strictNumber(tok);
   return isNaN(n) ? null : n;
 }
 

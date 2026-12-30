@@ -1,14 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { upsertOAuthAccount } from "@/utils/cadAuth";
+import { upsertOAuthAccount, cadCallbackGuard } from "@/utils/cadAuth";
 
 // GET /CAD — Fusion 360 OAuth callback (registered redirect URI)
 export async function GET(req: NextRequest) {
-  const code = req.nextUrl.searchParams.get("code");
-  const appUrl = req.nextUrl.origin;
-
-  if (!code) {
-    return NextResponse.redirect(`${appUrl}/cadConnect?cad_auth=error`);
-  }
+  const guard = await cadCallbackGuard(req, "fusion");
+  if (!guard.ok) return guard.response;
+  const { appUrl, code } = guard;
 
   const redirectUri = `${appUrl}/CAD`;
   const params = new URLSearchParams({

@@ -53,7 +53,7 @@ export const getVariables: StepFn = async (ctx: SolveContext): Promise<SolveCont
   const variableName = raw.slice(0, eqIdx).trim();
   // Collapse chained bracket indexing M[a][b] → M[a,b] so step 13 can handle
   // both "time[0][1:67]" and "time[0,1:67]" identically.
-  const rhsString = raw.slice(eqIdx + 1).trim().replace(/\]\s*\[/g, ",");
+  const rhsString = raw.slice(eqIdx + 1).trim().replace(/\]\[/g, ",");   // only ][ with nothing between; [1, 2] [3, 4] (a space) is two values side by side, which step 20 refuses
 
   // Tokenise the RHS
   let tokens = splitText(rhsString);
@@ -61,13 +61,11 @@ export const getVariables: StepFn = async (ctx: SolveContext): Promise<SolveCont
   // Split tokens of the form "6m" or "12.5kN" → separate number and unit tokens
   for (let a = 0; a < tokens.length; a++) {
     const token = tokens[a];
-    if (/^[0-9,.]+[a-zA-Z/*-]+$/.test(token)) {
-      const numMatch  = token.match(/^[0-9,.]+/);
-      const unitMatch = token.match(/[a-zA-Z/*-]+$/);
-      if (numMatch && unitMatch) {
-        tokens[a] = numMatch[0];
-        tokens.splice(a + 1, 0, unitMatch[0]);
-      }
+    // The number may carry an exponent (250e6Pa, 1.5e-3m): the e and its digits belong to the number.
+    const split = token.match(/^([0-9,.]+(?:[eE][+-]?\d+)?)([a-zA-Z/*-]+)$/);
+    if (split) {
+      tokens[a] = split[1];
+      tokens.splice(a + 1, 0, split[2]);
     }
   }
 

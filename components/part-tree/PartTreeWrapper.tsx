@@ -10,6 +10,9 @@ import PartTreeDescriptionModal from "./PartTreeDescriptionModal";
 import type { PartTreePageData } from "@/types/part-tree";
 import type { Item } from "@/types/item";
 import { useChat, type BlockProposal } from "@/context/ChatContext";
+import { useBuildStatus } from "./useBuildStatus";
+import type { BuildUi } from "./PartTreeNav";
+import { disabledForSelection, toggleSelection } from "@/lib/part-tree/buildSelection";
 import { buildPartTreePageContext, buildSelectedItemLocation, itemTypeLabel, importsClause, type ImportEdge } from "@/utils/partTreeToText";
 
 interface OnshapeConnInfo {
@@ -150,7 +153,7 @@ function computeDisplayValues(
 export default function PartTreeWrapper({ data, userId, canEdit, canAdmin }: Props) {
   const { partTree } = data;
   const router = useRouter();
-  const { mode, setPageContext, setCurrentFileId, setSelectedBlock, registerProposalHandlers, setCanBuild } = useChat();
+  const { mode, setPageContext, setCurrentFileId, setSelectedBlock, registerProposalHandlers, setCanBuild, buildSelection, setBuildSelection, setMode, openChat } = useChat();
   const [items, setItems] = useState<Item[]>(data.items);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [valueToSum, setValueToSum] = useState("");
@@ -185,6 +188,29 @@ export default function PartTreeWrapper({ data, userId, canEdit, canAdmin }: Pro
   const [rootDescription, setRootDescription] = useState(partTree.description ?? "");
   const [resolvingId, setResolvingId] = useState<string | null>(null);
   const [refreshingCadId, setRefreshingCadId] = useState<string | null>(null);
+
+  // Build mode: status lights from the server, and the tick boxes that choose what the next run covers.
+  const buildStatus = useBuildStatus(Number(partTree.id));
+  useEffect(() => () => setBuildSelection([]), [setBuildSelection]);
+  const selectionNodes = useMemo(() => [
+    { id: Number(partTree.id), parentId: null as number | null },
+    ...items
+      .filter((i) => i.type === "WORKSPACE" || (i.type === "DOCUMENT" && !i.isAnalysis && !i.isDesignDocument))
+      .map((i) => ({ id: Number(i.id), parentId: Number(i.parentId ?? partTree.id) })),
+  ], [items, partTree.id]);
+  const buildUi = useMemo<BuildUi>(() => {
+    const known = new Set(selectionNodes.map((n) => n.id));
+    const checkedIds = buildSelection.filter((id) => known.has(id));
+    return {
+      showLights: !!buildStatus && (buildStatus.hasState || mode === "build"),
+      selecting: mode === "build" && canEdit,
+      status: new Map((buildStatus?.items ?? []).map((i) => [String(i.fileId), i])),
+      checked: new Set(checkedIds.map(String)),
+      disabled: new Set([...disabledForSelection(selectionNodes, checkedIds)].map(String)),
+      onToggle: (id: string) => setBuildSelection(toggleSelection(selectionNodes, checkedIds, Number(id))),
+      onRebuild: canEdit ? (id: string) => { setBuildSelection(toggleSelection(selectionNodes, [], Number(id))); setMode("build"); openChat(); } : undefined,
+    };
+  }, [buildStatus, mode, canEdit, buildSelection, selectionNodes, setBuildSelection, setMode, openChat]);
 
   // Refresh server data on mount so needsUpdate flags are current.
   useEffect(() => { router.refresh(); }, []);
@@ -731,6 +757,7 @@ export default function PartTreeWrapper({ data, userId, canEdit, canAdmin }: Pro
         {/* Scrollable tree */}
         <div className="flex-1 overflow-y-auto" style={{ padding: "20px", paddingTop: "0" }}>
           <PartTreeNav
+            build={buildUi}
             root={rootForDisplay}
             childrenMap={childrenMap}
             selectedId={selectedId}

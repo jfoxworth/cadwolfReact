@@ -119,7 +119,16 @@ export async function POST(
       return NextResponse.json({ pushed: 0 });
     }
 
-    await pushParametersToFusion(info.projectId, info.versionId, parameters);
+    try {
+      await pushParametersToFusion(info.projectId, info.versionId, parameters);
+    } catch (err) {
+      if (isReauthError(err)) {
+        return NextResponse.json({ error: "reauth_required", provider: "fusion" }, { status: 401 });
+      }
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error("[cad-push/fusion]", msg);
+      return NextResponse.json({ error: msg }, { status: 502 });
+    }
 
   } else {
     return NextResponse.json({ error: "Unknown CAD type" }, { status: 400 });

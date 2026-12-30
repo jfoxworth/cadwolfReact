@@ -63,9 +63,9 @@
 
 ## Priority 4: Solver Gaps
 
-- [ ] **Fourier transform** (`solver/functions/signal/fourier.ts`) — stub returns only real part, not complex
-- [ ] **`squash`** (`solver/functions/linear-algebra/squash.ts`) — stub returning 0
-- [ ] **Unit cancellation leaves a spurious leftover unit for `A / (B * C)`** when `B` and `C` are
+- [x] **Fourier transform** — works: step 07 returns the full complex result (`solver/__tests__/signal/fourier.test.ts`); the real-only code in `fourier.ts` is just a fallback.
+- [x] **`squash`** — built 2026-12-29: takes out the dimensions of length 1 (`solver/__tests__/linear-algebra/squash.test.ts`). It still has no row on the functions page.
+- [x] **(no longer happens; test `regression/unit-defects-todo.test.ts`) Unit cancellation leaves a spurious leftover unit for `A / (B * C)`** when `B` and `C` are
       both unit-bearing and the combination spans three independent base dimensions (mass,
       length, time) at once — even though the numerically identical computation done as
       sequential single divisions (`A / B / C`), or with `B * C` pre-resolved into its own named
@@ -77,7 +77,7 @@
       `""`). Worked around for now in the spring-sizing document (`ai-docs`/Claude Artifact
       content, not app code) by stripping operands to plain SI numbers before dividing and not
       reattaching a unit (since the result is genuinely dimensionless) — not a real fix.
-- [ ] **A bare unit suffix is silently dropped after a scientific-notation literal with no
+- [x] **(fixed in `solver/steps/01-get-variables.ts`, tested) A bare unit suffix is silently dropped after a scientific-notation literal with no
       space** (`250e6Pa`, `2.5e8Pa`) — the numeric value still comes out correct (magnitude is
       unaffected), but `units` comes back `""` instead of `"Pa"`, so every equation downstream
       that uses the value inherits wrong (not just missing) units. The same literal works
@@ -88,6 +88,13 @@
       Surfaced by an AI-generated document (`generate-document/route.ts`'s content-generation
       model) writing `allowable_stress = 250e6Pa`; worked around for now by telling the Stage 6
       prompt to avoid scientific notation in equations, not a real fix to the tokenizer.
+- [ ] **Solver defects found by the MATH-07, 08, 10 and 11 tests (2026-12-29).** The ones still open have an `it.fails` test that goes red when it is fixed (then change it to `it`): `solver/__tests__/integration/operators.test.ts` and `error-messages.test.ts`.
+      Wrong numbers with no error: FIXED 2026-12-29 (tests in `integration/wrong-number-fixes.test.ts`): `5!`, `50%`, `1.2.3`, out-of-range / negative / fractional indexes, wrong argument counts (table in `solver/functions/arity.ts`; functions not in the table check their own arguments), `factorial(-1)` and `factorial(2.5)`, `det` of a non-square matrix, `ones(-1, 2)`, ragged matrices, a matrix cell that cannot be solved (was stored as 0), `[1,2] [3,4]`, vectors of different sizes in `+` and `-` (was zero-padded), Infinity and NaN kept in a variable (became 0), `-1i` (refused alone, and `[1, -1i]` stored 0).
+      Valid input that is refused: FIXED 2026-12-30: a minus sign right after `/` or `^` (`6 / -3`, `2 ^ -2`) and two signs in a row (`- - 4`), in `solver/steps/19-check-negatives.ts`.
+      Display of `-(1e308*10)` and `0 * (1e308*10)`: FIXED.
+      Messages that did not say what is wrong: FIXED 2026-12-30 (`sqrt(-4)`/`ln(-1)`/`asin(2)`, a variable that uses itself, an unknown name; `solver/steps/26-solve-postfix.ts`). A circle through two blocks (a uses b, b uses a) still reports the name as not defined.
+      Speed (`integration/performance.test.ts`): one call solves 500 equations in about 1 s, but solving them one at a time, as the AI's solver does, costs 33 ms a block at 100 blocks and 460 ms a block at 500 (it grows with the document). A 1e5-element vector takes about 19 s for 5 lines, a 200 by 200 matrix about 11 s for 3 lines, and a 10,000-pass while loop about 4.5 s.
+      Data: the `Base` column of `R` in `solver/units/constants.json` leaves out kelvin and mole although its unit text has them (the solver goes by the unit text, so nothing is wrong on screen).
 
 ---
 

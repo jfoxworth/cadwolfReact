@@ -35,7 +35,12 @@ export async function POST(req: NextRequest) {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
   const resetUrl = `${appUrl}/reset-password?token=${token}`;
 
-  await sendPasswordResetEmail(normalized, resetUrl);
+  try {
+    await sendPasswordResetEmail(normalized, resetUrl);
+  } catch (err) {
+    console.error("Failed to send password reset email:", err);
+    return NextResponse.json({ error: "Failed to send the email — please try again shortly." }, { status: 502 });
+  }
 
   return NextResponse.json({ ok: true });
 }

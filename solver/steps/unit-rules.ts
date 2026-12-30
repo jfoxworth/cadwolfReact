@@ -46,7 +46,7 @@ const def = (names: string[], rule: Rule) => { for (const n of names) UNIT_RULES
 
 // ── result has the unit of the first argument ───────────────────────────────────────────────────────────────────
 def(["fliplr", "flipud", "reshape", "repmat", "repeat", "flatten", "roll", "rotate", "tril", "triu", "diag",
-  "col2mat", "row2mat", "matll", "matur", "real", "imag", "conj", "interpolate", "unique", "fft", "fourier",
+  "col2mat", "row2mat", "matll", "matur", "squash", "real", "imag", "conj", "interpolate", "unique", "fft", "fourier",
   "svd", "eig", "ludecomp"], (a) => keep([...(first(a) ?? zeros())]));
 
 // ── result has the unit shared by several arguments ─────────────────────────────────────────────────────────────
@@ -104,8 +104,8 @@ export const UNIT_SET_IN_STEP_07 = new Set([
   "derivative", "derivativeun", "integrate", "gausse", "bisect", "secant", "nsolve", "falsepos", "incsearch", "ode4", "ifelse",
 ]);
 
-// A function that is a placeholder and has no unit rule yet.
-export const UNIT_PLACEHOLDERS = new Set(["squash"]);
+// A function that is a placeholder and has no unit rule yet (none today).
+export const UNIT_PLACEHOLDERS = new Set<string>();
 
 /**
  * The unit of the result of `name`, or undefined for a result without a unit. Throws an Error that says what is wrong

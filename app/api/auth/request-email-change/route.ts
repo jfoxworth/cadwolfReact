@@ -60,7 +60,12 @@ export async function POST(req: NextRequest) {
   });
 
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
-  await sendEmailChangeEmail(newEmail, `${appUrl}/confirm-email-change?token=${token}`);
+  try {
+    await sendEmailChangeEmail(newEmail, `${appUrl}/confirm-email-change?token=${token}`);
+  } catch (err) {
+    console.error("Failed to send email change email:", err);
+    return NextResponse.json({ error: "Failed to send the email — please try again shortly." }, { status: 502 });
+  }
 
   return NextResponse.json({ ok: true });
 }

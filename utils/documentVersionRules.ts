@@ -14,6 +14,8 @@ export const COPIED_TABLES = ["components", "bibliographies", "file_imports", "d
 export const NOT_COPIED_TABLES: Record<string, string> = {
   block_embeddings: "derived AI search index of the live blocks; a copy would put old versions into AI answers",
   part_tree_embeddings: "only for part trees",
+  part_tree_build_states: "only for the systems and parts of a part tree: where the AI build is for each",
+  part_tree_build_runs: "only for part trees: one row per AI build run",
   file_versions: "the old saved-copy system, replaced by this feature",
   file_permissions: "a version inherits the live document's permissions",
   document_versions: "this feature's own table; the version rows are written by createNextVersion",

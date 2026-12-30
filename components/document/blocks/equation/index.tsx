@@ -79,6 +79,12 @@ export default function EquationBlock({
   // Full LaTeX string saved to DB — shown as-is until the solver overwrites it
   const storedDisplay = (block.solution as { display?: string } | undefined)?.display ?? "";
 
+  // A result over 10,000 cells is not saved (utils/blockLimits.ts): only the equation, size and units are. It comes back
+  // when the block is solved, and then `result` is set.
+  const notStoredCells = (block.solution as { notStored?: boolean; cells?: number } | undefined)?.notStored
+    ? ((block.solution as { cells?: number }).cells ?? 0)
+    : 0;
+
   // Local displayEq — starts from stored value, updated when solver returns
   const [displayEq, setDisplayEq] = useState<string>(
     def.displayEq ?? rawToLatex(def.raw ?? ""),
@@ -363,6 +369,11 @@ export default function EquationBlock({
         </span>
       ) : (
         <KatexSpan tex={combinedTex} />
+      )}
+      {notStoredCells > 0 && !result && (
+        <span className="text-xs text-gray-500 mt-1">
+          The {notStoredCells.toLocaleString("en-US")} values of this result are not saved. {onResolve ? "Press the refresh button above to solve it again." : "Solve the document to see them."}
+        </span>
       )}
     </div>
   );

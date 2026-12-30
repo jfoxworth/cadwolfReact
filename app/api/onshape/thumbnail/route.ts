@@ -3,6 +3,17 @@ import { getValidToken } from "@/utils/cadAuth";
 
 const BASE = "https://cad.onshape.com/api/v6";
 
+/** Onshape ids are letters and digits only. Anything else could change the address that is asked for. */
+const ID = /^[A-Za-z0-9]{1,64}$/;
+
+/** The thumbnail address must be on Onshape itself over https. The person's Onshape token is sent with the request, so any other host must never be called. */
+function isOnshapeAddress(value: string): boolean {
+  try {
+    const u = new URL(value);
+    return u.protocol === "https:" && u.hostname === "cad.onshape.com" && !u.username && !u.password;
+  } catch { return false; }
+}
+
 // GET /api/onshape/thumbnail?documentId=...&workspaceId=...&elementId=...
 // Proxies an Onshape thumbnail image so the browser can display it without
 // needing its own OAuth token.
@@ -10,6 +21,7 @@ export async function GET(req: NextRequest) {
   // If a pre-stored thumbnail URL is provided, proxy it directly.
   const storedUrl = req.nextUrl.searchParams.get("url");
   if (storedUrl) {
+    if (!isOnshapeAddress(storedUrl)) return NextResponse.json({ error: "Not an Onshape address" }, { status: 400 });
     try {
       const token = await getValidToken("onshape");
       const imgRes = await fetch(storedUrl, { headers: { Authorization: `Bearer ${token}` } });
@@ -32,6 +44,9 @@ export async function GET(req: NextRequest) {
 
   if (!documentId || !workspaceId) {
     return NextResponse.json({ error: "documentId and workspaceId required" }, { status: 400 });
+  }
+  if (!ID.test(documentId) || !ID.test(workspaceId) || (elementId && !ID.test(elementId))) {
+    return NextResponse.json({ error: "Invalid id" }, { status: 400 });
   }
 
   try {
@@ -64,6 +79,7 @@ export async function GET(req: NextRequest) {
       preferred.map((p) => sizes.find((s) => s.size === p)).find(Boolean) ?? sizes[0];
 
     // Step 2: fetch the actual image bytes
+    if (!isOnshapeAddress(chosen.href)) return NextResponse.json({ error: "Image fetch failed" }, { status: 502 });
     const imgRes = await fetch(chosen.href, { headers: authHeaders });
     if (!imgRes.ok) {
       return NextResponse.json({ error: "Image fetch failed" }, { status: 502 });

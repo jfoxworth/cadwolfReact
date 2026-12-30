@@ -6,7 +6,8 @@ import { requestChoice } from "@/utils/aiChoice";
 import { runBuild } from "@/graphs/partTreeBuild";
 import { traceConfig, tracingOn } from "@/lib/ai/tracing";
 import { plainErrorMessage } from "@/lib/ai/models";
-import type { BuildEvent } from "@/agents/types";
+import type { BuildEvent, BuildScope } from "@/agents/types";
+import { BuildRecorder, checkBranch, conflictingRun, estimateCost, getBuildStatus, readTreeShape, editedAfterBuild } from "@/utils/buildState";
 import { getBalanceCredits, newUsageTally, parseRequestedTeamId, recordUsage, resolveAccount, runBudgetDollars, spendBlock } from "@/utils/aiCredits";
 import { tooManyRequests } from "@/utils/rateLimit";
 
@@ -27,21 +28,38 @@ export async function POST(req: NextRequest) {
   }
 
   // Every run spends AI credits: 10 starts a minute per person, the same allowance as the chat.
-  const limited = tooManyRequests(`ai:${userId}`, { limit: 10, windowMs: 60 * 1000 });
+  // Asking for a plan (?plan=1, a dry run that costs nothing) has its own, larger allowance; the
+  // body is checked below to really be one.
+  const planCall = req.nextUrl.searchParams.get("plan") === "1";
+  const limited = planCall
+    ? tooManyRequests(`ai-plan:${userId}`, { limit: 60, windowMs: 60 * 1000 })
+    : tooManyRequests(`ai:${userId}`, { limit: 10, windowMs: 60 * 1000 });
   if (limited) return limited;
 
-  const { partTreeId, prompt, provider, modelKey, effortKey, designOnly, teamId } = await req.json();
+  const { partTreeId, prompt, provider, modelKey, effortKey, designOnly, teamId, scope: rawScope, dryRun } = await req.json();
 
   if (typeof partTreeId !== "number" || typeof prompt !== "string") {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
-
-  // Which credits pay: the user's own or a team's (the server checks the user belongs to that team).
-  const account = await resolveAccount(userId, parseRequestedTeamId(teamId));
-  const blocked = await spendBlock(account);
-  if (blocked) {
-    return NextResponse.json({ error: blocked.message }, { status: 402 });
+  if (planCall && dryRun !== true) {
+    const again = tooManyRequests(`ai:${userId}`, { limit: 10, windowMs: 60 * 1000 });
+    if (again) return again;
   }
+  // What to build: nothing given = the whole tree from nothing; itemIds = one connected branch;
+  // missing = everything that is not built or is out of date.
+  const itemIds: number[] | null = rawScope?.itemIds ?? null;
+  if (rawScope !== undefined && (typeof rawScope !== "object" || rawScope === null)) {
+    return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+  }
+  if (itemIds !== null && (!Array.isArray(itemIds) || itemIds.length > 5000 || !itemIds.every((n) => Number.isInteger(n) && n > 0))) {
+    return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+  }
+  const onlyMissing = rawScope?.missing === true;
+  if (onlyMissing && itemIds !== null) {
+    return NextResponse.json({ error: "Choose either items or \"missing\", not both." }, { status: 400 });
+  }
+  const scope: BuildScope = { itemIds, onlyMissing, replaceEdits: rawScope?.replaceEdits === true };
+  const scoped = itemIds !== null || onlyMissing;
 
   const partTree = await db.file.findUnique({
     where: { id: partTreeId },
@@ -54,19 +72,70 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
+  const shape = await readTreeShape(partTreeId);
+  if (!shape) return NextResponse.json({ error: "Part tree not found" }, { status: 404 });
+  if (itemIds) {
+    const branch = checkBranch(shape, itemIds);
+    if (!branch.ok) return NextResponse.json({ error: branch.error }, { status: 400 });
+    for (const id of itemIds) {
+      if (!(await checkPermission(id, userId, "edit"))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+  }
+
+  // A plan, with no model call and no charge: what would be built, what it cost last time, and
+  // which documents the user edited after they were built.
+  if (dryRun === true) {
+    const status = await getBuildStatus(partTreeId);
+    const light = new Map(status.items.map((i) => [i.fileId, i.light]));
+    const names = new Map([...shape.systems, ...shape.parts].map(([id, v]) => [id, v.name]));
+    let chosen = itemIds ?? [...names.keys()];
+    if (onlyMissing) chosen = chosen.filter((id) => light.get(id) !== "done");
+    const edited: { id: number; name: string }[] = [];
+    if (designOnly === false) {
+      for (const id of chosen) {
+        if (shape.parts.has(id) && (await editedAfterBuild(id))) edited.push({ id, name: names.get(id) ?? "" });
+      }
+    }
+    const estimate = await estimateCost(chosen);
+    return NextResponse.json({
+      items: chosen.map((id) => ({ id, name: names.get(id) ?? "", kind: shape.systems.has(id) ? "system" : "part", light: light.get(id) ?? "none" })),
+      estimate,
+      editedAfterBuild: edited,
+    });
+  }
+
+  // Which credits pay: the user's own or a team's (the server checks the user belongs to that team).
+  const account = await resolveAccount(userId, parseRequestedTeamId(teamId));
+  const blocked = await spendBlock(account);
+  if (blocked) {
+    return NextResponse.json({ error: blocked.message }, { status: 402 });
+  }
+
+  // One run at a time on the same items.
+  const clash = await conflictingRun(partTreeId, itemIds);
+  if (clash) {
+    return NextResponse.json(
+      { error: "A build is already running on this part tree. Wait for it to finish, or stop it, before starting another that covers the same items." },
+      { status: 409 },
+    );
+  }
+
   const encoder = new TextEncoder();
   const choice = await requestChoice(userId, { provider, modelKey, effortKey });
   const readable = new ReadableStream({
     async start(controller) {
+      // The graph's run id is also its LangSmith trace id, saved with the charge.
+      const runId = crypto.randomUUID();
+      const recorder = new BuildRecorder(partTreeId, userId, runId);
       const emit = (event: BuildEvent) => {
+        void recorder.onEvent(event);
         try {
           controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
         } catch { /* client already disconnected */ }
       };
       const usage = newUsageTally(await runBudgetDollars(account));
       let failed = false;
-      // The graph's run id is also its LangSmith trace id, saved with the charge.
-      const runId = crypto.randomUUID();
+      await recorder.startRun({ itemIds, mode: onlyMissing ? "missing" : itemIds ? "branch" : "everything" });
       try {
         await runBuild({
           userId,
@@ -81,6 +150,8 @@ export async function POST(req: NextRequest) {
           designOnly: designOnly !== false,
           emit,
           signal: req.signal,
+          scope: scoped ? scope : { itemIds: null, onlyMissing: false, replaceEdits: scope.replaceEdits },
+          recorder,
         }, {
           runId,
           ...traceConfig("part tree build", {
@@ -92,6 +163,7 @@ export async function POST(req: NextRequest) {
         failed = true;
         emit({ type: "error", message: plainErrorMessage(err instanceof Error ? err.message : String(err)) });
       } finally {
+        await recorder.finish(failed ? "failed" : req.signal.aborted ? "stopped" : "done", usage.cost);
         // Charge for what the build used, even if it failed or the client left partway.
         if (usage.input || usage.output) {
           let balance: number | null = null;

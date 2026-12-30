@@ -2,25 +2,29 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/utils/db";
 import { getSessionUser } from "@/utils/getSessionUser";
 import { readJson } from "@/utils/inputChecks";
+import { viewableFileIds } from "@/utils/viewableIds";
 
 // POST /api/part-tree/equation-values
 // Body: { fileIds: number[], variableName: string }
 // Returns: Array<{ fileId: number, value: number | null, unit: string | null }>
 export async function POST(req: NextRequest) {
-  await getSessionUser();
+  const { userId } = await getSessionUser();
 
-  const { fileIds, variableName } = (await readJson(req)) as {
-    fileIds: number[];
-    variableName: string;
-  };
+  const body = (await readJson(req)) as { fileIds?: unknown; variableName?: unknown };
+  const variableName = body.variableName;
 
   if (
-    !Array.isArray(fileIds) ||
-    fileIds.length === 0 ||
-    !variableName?.trim()
+    !Array.isArray(body.fileIds) ||
+    body.fileIds.length === 0 ||
+    typeof variableName !== "string" ||
+    !variableName.trim()
   ) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
+
+  // Only files the person may view: a file they cannot view answers like one with no such variable.
+  const requested = [...new Set(body.fileIds.slice(0, 500).map(Number).filter((n) => Number.isInteger(n) && n > 0))];
+  const fileIds = await viewableFileIds(requested, userId);
 
   const varLower = variableName.trim().toLowerCase();
 
@@ -78,7 +82,7 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const results = fileIds.map((id) => ({
+  const results = requested.map((id) => ({
     fileId: id,
     ...(byFile.get(id) ?? { value: null, unit: null }),
   }));

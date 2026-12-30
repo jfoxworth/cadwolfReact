@@ -37,7 +37,7 @@ const rows: Row[] = [
     "minu({X})", "maxu({X})", "range({X})", "stdev({X})", "cumsum({X})", "cummax({X})", "cummin({X})", "sort({X})",
     "percentile({X}, 50)", "quantile({X}, 0.5)", "clip({X}, 2 m, 4 m)", "diff({X})", "hypot({X}, {X})", "trace({A})",
     "csnorm({A})", "rsnorm({A})", "transpose({A})", "append({X}, {X})", "norm({X})", "fliplr({X})", "flipud({A})",
-    "reshape({A}, 1, 4)", "repmat({A}, 2, 1)", "repeat({X}, 2)", "flatten({A})", "roll({X}, 1)", "rotate({A}, 1)",
+    "reshape({A}, 1, 4)", "repmat({A}, 2, 1)", "repeat({X}, 2)", "flatten({A})", "squash({A})", "roll({X}, 1)", "rotate({A}, 1)",
     "tril({A})", "triu({A})", "diag({A})", "real({X})", "imag({X})", "conj({X})", "interpolate({X}, 2)", "unique({X})",
     "fft({X})", "fourier({X})", "svd({A})", "eig({A})", "ludecomp({A})", "threshold({X}, 2 m, 4 m)", "mod({X}, 3 m)",
     "gcd({X}, 2 m)", "lcm({X}, 2 m)", "linspace(1 m, 5 m, 5)", "arange(1 m, 5 m, 1 m)", "rand(1 m, 5 m)",

@@ -66,6 +66,15 @@ export type StartEditingFn = (id: string, html: string) => void;
 export type SaveFn = () => void;
 
 // ── Default definitions for each block type ────────────────────────────────
+import { trimLargeResults } from "@/utils/blockLimits";
+
+// The plain reason the server gave for refusing a save (a 400 with { error }), or null for any other failure.
+async function refusalText(res: Response): Promise<string | null> {
+  if (res.status !== 400) return null;
+  const data = await res.json().catch(() => null) as { error?: unknown } | null;
+  return typeof data?.error === "string" ? data.error : null;
+}
+
 function defaultDefinition(type: BlockType): Record<string, unknown> {
   switch (type) {
     case "TEXT":     return { text: "", width: "full" };
@@ -2003,6 +2012,8 @@ function DocumentWrapperInner({
 
   // ── Persist all dirty blocks to server ──────────────────────────────────
   const [saving, setSaving] = useState(false);
+  // The server's plain reason when it refused a save (for example a text block that is too long); null shows the usual message.
+  const [saveErrorText, setSaveErrorText] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<"saved" | "error" | null>(null);
   const saveStatusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -2024,7 +2035,7 @@ function DocumentWrapperInner({
 
       await Promise.all(
         dirty.map(async (block) => {
-          const content = JSON.stringify({ _v2: true, ...block.definition, ...(block.solution ? { solution: block.solution } : {}) });
+          const content = trimLargeResults(JSON.stringify({ _v2: true, ...block.definition, ...(block.solution ? { solution: block.solution } : {}) }));
           if (block._status === "new") {
             const res = await fetch("/api/component", {
               method: "POST",
@@ -2040,7 +2051,7 @@ function DocumentWrapperInner({
               const saved = await res.json();
               refIdUpdates[block.id] = String(saved.id ?? saved.refId ?? "");
             } else {
-              throw new Error(`Failed to save new block (order ${block.order}): ${res.status}`);
+              throw new Error(await refusalText(res) ?? `Failed to save new block (order ${block.order}): ${res.status}`);
             }
           } else if (block._status === "modified" && block.refId) {
             const putRes = await fetch(`/api/component/${block.refId}`, {
@@ -2048,7 +2059,7 @@ function DocumentWrapperInner({
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ content, order: block.order }),
             });
-            if (!putRes.ok) throw new Error(`Failed to save block ${block.refId}: ${putRes.status}`);
+            if (!putRes.ok) throw new Error(await refusalText(putRes) ?? `Failed to save block ${block.refId}: ${putRes.status}`);
           } else if (block._status === "deleted" && block.refId) {
             const delRes = await fetch(`/api/component/${block.refId}`, { method: "DELETE" });
             if (!delRes.ok) throw new Error(`Failed to delete block ${block.refId}: ${delRes.status}`);
@@ -2065,6 +2076,7 @@ function DocumentWrapperInner({
             refId: refIdUpdates[b.id] ?? b.refId,
           })),
       );
+      setSaveErrorText(null);
       setSaveStatus("saved");
       // Saving is the actual point of no return — clear every AI flag now that the user has
       // committed these changes (Undo no longer applies once something's been persisted).
@@ -2169,7 +2181,8 @@ function DocumentWrapperInner({
           });
       }
       return true;
-    } catch {
+    } catch (err) {
+      setSaveErrorText(err instanceof Error && err.message.startsWith("This ") ? err.message : null);
       // Blocks the server did create keep their new ids and count as changed, so the next save updates them
       // instead of adding them again. Everything else stays marked as unsaved.
       setVirtualBlocks((prev) =>
@@ -2618,7 +2631,7 @@ function DocumentWrapperInner({
             "flex items-center gap-2 px-6 py-3 rounded-lg shadow-lg text-base font-semibold",
             saveStatus === "saved" ? "bg-green-600 text-white" : "bg-red-600 text-white",
           ].join(" ")}>
-            {saveStatus === "saved" ? "Saved" : "Save failed — check your connection"}
+            {saveStatus === "saved" ? "Saved" : (saveErrorText ?? "Save failed — check your connection")}
           </div>
         )}
         {cadPushNotifs.map((n) => {

@@ -22,7 +22,7 @@ CAD and Dataset values are not blocks. They are connected from the document's to
 
 - **Blocks solve top to bottom, and order matters.** A block can only use variables defined in blocks **above** it. Dependency order is NOT resolved automatically — if an equation uses a variable defined further down the document, it errors as undefined.
 - **When inserting a block, place it by dependency.** Before adding an equation, check which variables it uses and which existing blocks use the variable it defines. If an existing block needs the new variable, insert the new block **before** that block (set `anchorBlockId` to that block and `position` to `"before"`) — never at the end of the document or after a block that depends on it. Omitting `anchorBlockId` appends to the end, which is only correct when every variable the new block uses is already defined above and nothing below needs its result.
-- **No solve on page load.** Solutions shown on load are from the last Save.
+- **No solve on page load.** Solutions shown on load are from the last Save. A result of more than 10,000 values is not saved (only its size and units); it shows a note and comes back when the block is solved. A text block holds at most 50,000 characters.
 - **Save is explicit.** All changes live in memory until the user presses Save.
 - **Circular dependencies** error. There is no implicit iteration.
 - **Undefined variables** error on the block that uses them, and cascade to dependent blocks. This includes a variable that is defined, but in a block further down the document than the one using it.
@@ -409,7 +409,7 @@ All stat functions reduce the entire input to a single scalar.
 | Function | Inputs | Output | Description |
 |----------|--------|--------|-------------|
 | `fft(data, sampleRate)` | data: 1×N row vector of real values; sampleRate: scalar (Hz) | 1×(N/2) row vector | Fast Fourier Transform (Cooley-Tukey radix-2). Zero-pads to next power of 2. Returns magnitude spectrum scaled by 2/N. |
-| `fourier(data)` | data: 1×N row vector of real values | 1×N row vector (real part of DFT) | O(N²) discrete Fourier transform. Returns the real part of the complex DFT output. Use `fft` for large inputs. |
+| `fourier(data)` | data: 1×N row vector of real values | 1×N complex row vector | O(N²) discrete Fourier transform. Returns the complete complex DFT output (real and imaginary parts). Use `fft` for large inputs. |
 
 ---
 

@@ -1,5 +1,8 @@
 import { db } from "@/utils/db";
-import { getSessionUser } from "@/utils/getSessionUser";
+import { NextResponse, type NextRequest } from "next/server";
+import { getSessionUser, getSessionUserOrNull } from "@/utils/getSessionUser";
+import { publicOrigin } from "@/utils/publicOrigin";
+import { checkOAuthState } from "@/utils/oauthState";
 
 async function currentUserId(): Promise<number> {
   const session = await getSessionUser();
@@ -102,4 +105,20 @@ export async function getValidToken(provider: "onshape" | "fusion", userId?: num
   );
 
   return data.access_token;
+}
+
+/** The checks every CAD sign-in callback (Onshape, Fusion) makes before it trades the code for a token: the
+ *  person is signed in to Engentic, the connection was started in this browser (the `state` value, see
+ *  utils/oauthState.ts), and a code came back. Without them a link sent by an attacker could connect the
+ *  attacker's CAD account to somebody else's Engentic account. `appUrl` is the address the browser used. */
+export async function cadCallbackGuard(
+  req: NextRequest,
+  provider: "onshape" | "fusion",
+): Promise<{ ok: true; appUrl: string; code: string } | { ok: false; response: NextResponse }> {
+  const appUrl = publicOrigin(req);
+  if (!(await getSessionUserOrNull())) return { ok: false, response: NextResponse.redirect(`${appUrl}/login`) };
+  const code = req.nextUrl.searchParams.get("code");
+  const stateOk = await checkOAuthState(provider, req.nextUrl.searchParams.get("state"));
+  if (!code || !stateOk) return { ok: false, response: NextResponse.redirect(`${appUrl}/cadConnect?cad_auth=error`) };
+  return { ok: true, appUrl, code };
 }

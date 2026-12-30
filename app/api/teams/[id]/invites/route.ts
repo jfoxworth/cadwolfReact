@@ -80,7 +80,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   });
 
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
-  await sendTeamInviteEmail(normalizedEmail, `${appUrl}/accept-invite?token=${token}`, team.name, role);
+  try {
+    await sendTeamInviteEmail(normalizedEmail, `${appUrl}/accept-invite?token=${token}`, team.name, role);
+  } catch (err) {
+    console.error("Failed to send team invite email:", err);
+    return NextResponse.json({ error: "Failed to send the email — please try again shortly." }, { status: 502 });
+  }
 
   return NextResponse.json({ ok: true });
 }

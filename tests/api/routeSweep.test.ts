@@ -3,7 +3,7 @@
 import { describe, it, expect } from "vitest";
 import { actAsAnon } from "../helpers/session";
 import { req, run } from "../helpers/call";
-import { readFileSync } from "fs";
+import { readFileSync, readdirSync, statSync } from "fs";
 import path from "path";
 
 const modules = import.meta.glob("/app/api/**/route.ts") as Record<string, () => Promise<Record<string, unknown>>>;
@@ -35,6 +35,35 @@ describe("route list", () => {
       return !plan.includes(r) && !plan.includes("`" + shortName + "`") && !plan.includes(shortName.split("/")[0] + "/*") && !plan.includes("`" + shortName.split("/")[0] + "`");
     });
     expect(missing).toEqual([]);
+  });
+});
+
+const root = path.resolve(__dirname, "../..");
+const walk = (dir: string): string[] => readdirSync(dir).flatMap((f) => {
+  const p = path.join(dir, f);
+  return statSync(p).isDirectory() ? walk(p) : [p];
+});
+
+describe("coverage guards (ROUTE-91)", () => {
+  it("ROUTE-91 every API route is called by at least one test file of its own, not only by this sweep", () => {
+    const tests = walk(__dirname).filter((f) => f.endsWith(".test.ts") && !f.endsWith("routeSweep.test.ts")).map((f) => readFileSync(f, "utf8")).join("\n");
+    const untested = routes.map(rel).filter((r) => !tests.includes(`app/api/${r}/route`));
+    expect(untested).toEqual([]);
+  });
+
+  it("ROUTE-91b every page (page.tsx) is named in TEST_PLAN.md, so a new page needs a test line", () => {
+    const plan = readFileSync(path.resolve(root, "TEST_PLAN.md"), "utf8");
+    const pages = walk(path.join(root, "app")).filter((f) => f.endsWith("/page.tsx")).map((f) => {
+      const p = path.relative(path.join(root, "app"), path.dirname(f)).replace(/\(app\)\/?/g, "").replace(/\/?\[\.\.\.slug\]/, "");
+      return "/" + p;
+    });
+    expect(pages.filter((p) => !plan.includes("`" + p + "`") && !plan.includes(p + "`") && !plan.includes(p + ",") && !plan.includes(p + " ") && !plan.includes(p + "/"))).toEqual([]);
+  });
+
+  it("ROUTE-91c every database table (Prisma model) is named in TEST_PLAN.md, so a new table needs a test line", () => {
+    const plan = readFileSync(path.resolve(root, "TEST_PLAN.md"), "utf8");
+    const models = [...readFileSync(path.resolve(root, "prisma/schema.prisma"), "utf8").matchAll(/^model (\w+)/gm)].map((m) => m[1]);
+    expect(models.filter((m) => !plan.includes("`" + m + "`"))).toEqual([]);
   });
 });
 

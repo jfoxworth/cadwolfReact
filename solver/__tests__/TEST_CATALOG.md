@@ -486,7 +486,7 @@ Every function either handles a complex argument correctly or refuses it with an
 
 ## Units of every built-in function
 
-`integration/unit-rules.test.ts` has one row per registered function (about 400 tests): the call, and the exact SI base-unit exponents the result must have. Each row runs with real data and again with a complex element in the data, and the unit must be the same. Two further tests fail if a registered function has no row, or is in neither `UNIT_RULES` nor `UNIT_SET_IN_STEP_07` (`steps/unit-rules.ts`), so a new function cannot be added without deciding what happens to its unit. `ode4` has its own unit tests in `numerical/ode4.test.ts`; `squash` is a placeholder.
+`integration/unit-rules.test.ts` has one row per registered function (about 400 tests): the call, and the exact SI base-unit exponents the result must have. Each row runs with real data and again with a complex element in the data, and the unit must be the same. Two further tests fail if a registered function has no row, or is in neither `UNIT_RULES` nor `UNIT_SET_IN_STEP_07` (`steps/unit-rules.ts`), so a new function cannot be added without deciding what happens to its unit. `ode4` has its own unit tests in `numerical/ode4.test.ts`.
 
 The rules (all in `steps/unit-rules.ts`, applied in step 07 after the function runs, including after the complex branches):
 - **Unit passes through** (first argument): fliplr, flipud, reshape, repmat, repeat, flatten, roll, rotate, tril, triu, diag, col2mat, row2mat, matll, matur, real, imag, conj, interpolate, unique, fft, fourier, svd, eig, ludecomp, spline (y), logfit (y), qr(A, 2), and the ones set in step 07 (abs, sum, mean, min, sort, cumprod, ...).
@@ -506,6 +506,8 @@ The rules (all in `steps/unit-rules.ts`, applied in step 07 after the function r
 - Errors: no real solution, singular system, wrong argument count, an unknown listed twice, an unknown that is not a name.
 - Unit rules: `nsolve` is listed in `unit-rules.test.ts` under `TESTED_ELSEWHERE`.
 
+`solver/__tests__/regression/unit-defects-todo.test.ts` (9 tests): a quotient by a product of unit-bearing values cancels like the step-by-step division (`(G*power(4,d))/(power(3,D)*k)`), and a number with an exponent keeps the unit written straight after it (`250e6Pa`, `1.5e-3m`; fixed in `steps/01-get-variables.ts`). `signal/fourier.test.ts` (2 tests): `fourier` gives the complete complex result. `linear-algebra/squash.test.ts` (9 tests): `squash` takes out dimensions of length 1 (1x3x2 gives 3x2, 1x1x4 a column, 1x1x1 one number; two-dimensional input unchanged; units and imaginary parts kept).
+
 `solver/__tests__/integration/unit-cancellation.test.ts` (9 tests): a quotient of like units is dimensionless, so `1 + 5 m/(2 m)`, `1 + eps/(3.7*D)` and `Re - rho*V*D/mu` work; real mismatches (`1 + 2 m`, `1 + 5 m/(2 s)`, `x + 3 s`) are still errors. Also a sum in brackets inside a larger sum (4 tests): `(x+2 m/s*t)-(9 m)`, `(a + v*t) - a` and a momentum balance on one line now work, because step 16 leaves a term holding a bracketed sum to step 26; `(a + v*t) - 3 s`, `(a + t) - a`, `(a + 1 s)*2` and `(a + v*t) + 3` are still errors.
 
 ## Solve block (Given / Find)
@@ -520,3 +522,15 @@ The rules (all in `steps/unit-rules.ts`, applied in step 07 after the function r
 `solver/__tests__/integration/display-unit.test.ts` (10 tests). An equation block can show its result in another unit of the same quantity (`displayOptions.displayUnit`, chosen in the block's edit dropdown). Only the number and label shown change; the stored value and what later blocks receive stay in SI. The units offered come from `solver/units/display-units.ts`; temperature is left out because its conversion has an offset.
 - **Options** (4 tests): only units of the same dimensions are offered (a force lists N, kN, lbf, kip and no length or pressure; time lists s, minute, hour, days; also pressure, speed, flow); a plain number and a temperature get none; every option converts by a plain positive factor; a unit of other dimensions is refused.
 - **In an equation** (6 tests): 10000 N shown in lbf while the stored value and a later block stay in N; 7200 s in minutes and in hours; a force worked out from mass × acceleration; every entry of a vector; a unit of the wrong dimensions is ignored; a plain number is left alone.
+
+
+## Operators, display, errors, speed, constants, worker (MATH-07 to MATH-11, MATH-15, MATH-16)
+
+- `integration/operators.test.ts` (74 tests): + - * / ^ and unary minus on numbers, vectors, matrices and unit values, with zero, negative, huge, tiny, Infinity and NaN; what is not an operator (== != < >= && || ! %) is an error; the one-line IfElse works. The wrong or refused answers found by this file (`5!`, `50%`, `6 / -3`, `2 ^ -2`, `- - 4`, Infinity kept in a variable) are fixed and tested here.
+- `integration/number-display.test.ts` (42 tests): six significant digits shown, every digit stored; scientific notation for very large and very small; Infinity, NaN, zero and negative zero; units beside the number; vectors, matrices and complex answers.
+- `integration/wrong-number-fixes.test.ts`: the mistakes that used to give a wrong number and are now errors with a clear message (argument counts, indexes, ragged matrices, side-by-side values, `det`, `factorial`, `ones`, `!`, `%`, `1.2.3`), Infinity/NaN kept in variables, and `-1i`.
+- `integration/error-messages.test.ts` (37 tests): 21 mistakes with a message that names the problem, plus the mistakes that used to give a wrong number or an unclear message (`sqrt(-4)`, a variable that uses itself, an unknown name, index past the end, extra or missing arguments, ragged matrix, ...), now all errors.
+- `integration/performance.test.ts` (8 tests): 500 equations in one call, editing the first of 500, 100 one at a time, a 1e5-element vector, a 200 by 200 matrix, a 2,000-term sum. Budgets are about three times what was measured; the measured times are printed.
+- `units/constants-and-materials.test.ts` (145 tests): every constant and all 129 material values from `data/material.json` (name rules, value, unit, ksi to Pa, reserved as variable names, use in equations).
+- `worker/worker.test.ts` (16 tests): the Web Worker answers SOLVE_DOCUMENT, SOLVE_LOOP, SOLVE_WHILE_LOOP and SOLVE_IF_ELSE, stops runaway loops (10,000 passes), and answers a broken message with ERROR, never a crash.
+- `integration/worker-vs-ai-solver.test.ts` (5 tests): a mixed document with good and bad lines gives the same values, units, sizes and errors from the worker (one call), the page's one-block-at-a-time path, and the AI's `solvePartEquations`.

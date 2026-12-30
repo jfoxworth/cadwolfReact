@@ -24,6 +24,12 @@ export const checkString: StepFn = async (ctx: SolveContext): Promise<SolveConte
     errors.push(`Format5: Unbalanced brackets (${bCounter > 0 ? "too many '['" : "too many ']'"})`);
   }
 
+  // ! and % are not operators here. They were once read as part of the number before them (5! gave 5, 50% gave 50).
+  for (const tok of tokens) {
+    if (/!(?!=)/.test(tok)) errors.push("Format8: '!' is not an operator. Use factorial(x) for a factorial.");
+    if (tok.includes("%")) errors.push("Format9: '%' is not an operator. Write the fraction as a number: 50% is 0.5.");
+  }
+
   // Must have a variable name
   if (!variableName || variableName.trim() === "") {
     errors.push("Format7: Equation has no variable name.");

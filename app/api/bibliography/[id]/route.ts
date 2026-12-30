@@ -3,6 +3,7 @@ import { db } from "@/utils/db";
 import { getSessionUser } from "@/utils/getSessionUser";
 import { checkPermission } from "@/utils/checkPermission";
 import { badRequest, positiveId, readJson } from "@/utils/inputChecks";
+import { checkReference } from "@/utils/bibliographyChecks";
 
 // PUT /api/bibliography/[id] — update fields
 export async function PUT(
@@ -21,17 +22,19 @@ export async function PUT(
   if (!canEdit) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const body = await readJson(req);
+  const checked = checkReference(body);
+  if (!checked.ok) return badRequest(checked.error);
 
   const entry = await db.bibliography.update({
     where: { id: numId },
     data: {
-      authors: body.authors ?? undefined,
-      title:   body.title   ?? undefined,
-      year:    body.year    ?? undefined,
-      source:  body.source  ?? undefined,
-      url:     body.url     ?? undefined,
-      doi:     body.doi     ?? undefined,
-      note:    body.note    ?? undefined,
+      authors: checked.data.authors ?? undefined,
+      title:   checked.data.title   ?? undefined,
+      year:    checked.data.year,
+      source:  checked.data.source  ?? undefined,
+      url:     checked.data.url,
+      doi:     checked.data.doi     ?? undefined,
+      note:    checked.data.note    ?? undefined,
     },
   });
 

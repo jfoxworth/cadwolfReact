@@ -64,12 +64,13 @@ vi.mock("next/headers", async () => {
 });
 
 vi.mock("@/utils/email", async () => {
-  const { mail } = await import("../helpers/mail");
+  const { mail, mailControl } = await import("../helpers/mail");
+  const record = (m: Parameters<typeof mail.push>[0]) => { if (mailControl.fail) throw new Error("mail service is down"); mail.push(m); };
   return {
-    sendVerificationEmail: async (to: string, url: string) => { mail.push({ kind: "verify", to, url }); },
-    sendTeamInviteEmail: async (to: string, url: string, teamName: string, role: string) => { mail.push({ kind: "invite", to, url, teamName, role }); },
-    sendEmailChangeEmail: async (to: string, url: string) => { mail.push({ kind: "email-change", to, url }); },
-    sendPasswordResetEmail: async (to: string, url: string) => { mail.push({ kind: "reset", to, url }); },
+    sendVerificationEmail: async (to: string, url: string) => record({ kind: "verify", to, url }),
+    sendTeamInviteEmail: async (to: string, url: string, teamName: string, role: string) => record({ kind: "invite", to, url, teamName, role }),
+    sendEmailChangeEmail: async (to: string, url: string) => record({ kind: "email-change", to, url }),
+    sendPasswordResetEmail: async (to: string, url: string) => record({ kind: "reset", to, url }),
   };
 });
 
@@ -121,10 +122,11 @@ async function emptyDatabase() {
 beforeEach(async () => {
   await emptyDatabase();
   const { jar } = await import("../helpers/cookieJar");
-  const { mail, s3Calls } = await import("../helpers/mail");
+  const { mail, s3Calls, mailControl } = await import("../helpers/mail");
   const { resetFakeStripe } = await import("../helpers/fakeStripe");
   jar.clear();
   mail.length = 0;
+  mailControl.fail = false;
   s3Calls.length = 0;
   (await import("../helpers/mail")).s3Objects.clear();
   resetFakeStripe();
