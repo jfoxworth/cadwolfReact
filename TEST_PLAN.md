@@ -140,7 +140,7 @@ Members and roles
 - [x] TEAM-32 A: A member cannot remove someone else.
 - [x] TEAM-33 A: An admin cannot remove the owner.
 - [x] TEAM-34 A: Removing a non-member returns 404, not a server error.
-- [x] TEAM-35 A: BUILT 2026-12-29: `PATCH /api/teams/[id]/members/[userId]` with `{ role: "member" | "admin" }` and a role picker in the member list of the Teams page. Owner or admin only; the owner's role cannot change; only members; no change to the seat count or bill (TEAM-35 to 35e in `tests/api/teams.test.ts`). The small team window (`TeamsModal`) still only shows the role.
+- [x] TEAM-35 A: BUILT 2026-12-29: `PATCH /api/teams/[id]/members/[userId]` with `{ role: "member" | "admin" }` and a role picker in the member list of the Teams page and in the Teams dialog (`TeamsModal`, added 2026-12-30; browser check still to do). Owner or admin only; the owner's role cannot change; only members; no change to the seat count or bill (TEAM-35 to 35e in `tests/api/teams.test.ts`). The small team window (`TeamsModal`) still only shows the role.
 - [x] TEAM-36 A: The owner cannot be removed by anyone, and cannot leave (TEAM-33, 33b); there is no ownership transfer.
 - [x] TEAM-38 A: A person on three teams sees all three and has the union of their access.
 - [ ] TEAM-39 E: Teams page: create, invite, remove, change role, with the right buttons shown per role.

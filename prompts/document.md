@@ -363,6 +363,7 @@ All stat functions reduce the entire input to a single scalar.
 | `flipud(mat)` | mat: R×C matrix | R×C matrix | Reverse row order |
 | `conj(mat)` | mat: any | same shape as mat | Complex conjugate. Pipeline is real-only so this is a pass-through. |
 | `numEl(mat)` | mat: any | scalar | Total element count (the product of all dimensions) |
+| `squash(A)` | A: three or more dimensions | matrix | Takes out every dimension of length 1 (1x3x4 becomes 3x4, 2x1x3 becomes 2x3). A matrix with one or two dimensions is returned as it is. If one dimension is left it is a column; if none, a single number. |
 | `length(mat)` | mat: any | scalar | Size of largest dimension = max(rows, cols, and any further dimensions) |
 | `DotMult(mat1, mat2)` | mat1: R×C; mat2: R×C (same shape) | R×C matrix | Elementwise multiplication. `mat1 .* mat2` does the same. |
 | `DotDiv(mat1, mat2)` | mat1: R×C; mat2: R×C (same shape) | R×C matrix | Elementwise division |

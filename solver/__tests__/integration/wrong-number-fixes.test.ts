@@ -2,6 +2,8 @@
 // (listed in TODO.md, found by the MATH-07, 08, 10 tests). The messages are checked, not only that there is an error.
 import { describe, it, expect } from "vitest";
 import { eq, solveBlocks } from "../numerical/solve-blocks";
+import { solveDocument } from "../../worker/document-solver";
+import type { OrderedBlock } from "../../types";
 
 async function run(...lines: string[]) {
   const r = await solveBlocks(lines.map((l) => eq(l)));
@@ -89,5 +91,24 @@ describe("a minus sign before an imaginary number", () => {
     expect((await run("a = -1i")).text).toBe("-1i");
     expect((await run("a = 2 * -1i")).text).toBe("-2i");
     expect((await run("a = [1, -1i]")).text).toContain("-1");
+  });
+});
+
+describe("a variable that is defined further down the page", () => {
+  const blocks = (lines: string[]): OrderedBlock[] => lines.map((raw, i) => ({ id: `eq-${i}`, order: i + 1, type: "EQUATION", definition: { raw, variableName: raw.split("=")[0].trim(), displayEq: "" } }) as OrderedBlock);
+  const errorsOfDoc = async (lines: string[]) => (await solveDocument(blocks(lines), "eq-0", [])).results.map((r) => r.errors.join(" | "));
+
+  it("says so, instead of 'not defined'", async () => {
+    const [a, b] = await errorsOfDoc(["a = b + 1", "b = 2"]);
+    expect(a).toMatch(/'b' is defined in a block further down.*move that block above this one/);
+    expect(b).toBe("");
+  });
+  it("two blocks that use each other name the circle", async () => {
+    const [a, b] = await errorsOfDoc(["a = b + 1", "b = a + 1"]);
+    expect(a).toMatch(/'b' is defined in a block further down.*circular reference/);
+    expect(b).toMatch(/'a' has no value because the block that defines it, above this one, has an error/);
+  });
+  it("a name that is defined nowhere is still 'not defined'", async () => {
+    expect((await errorsOfDoc(["a = foo + 1"]))[0]).toMatch(/'foo' is not defined/);
   });
 });

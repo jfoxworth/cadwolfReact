@@ -151,6 +151,26 @@ export default function TeamsModal({ currentUserId, onClose }: TeamsModalProps) 
     }
   }
 
+  async function handleChangeRole(teamId: number, memberId: number, role: "member" | "admin") {
+    try {
+      const res = await fetch(`/api/teams/${teamId}/members/${memberId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role }),
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({})) as { error?: string };
+        setError(d.error ?? "Could not change the role.");
+      } else {
+        setError("");
+      }
+      const detail = await fetchTeamDetail(teamId);
+      if (detail) setView({ type: "detail", team: detail });
+    } catch {
+      setError("Could not change the role.");
+    }
+  }
+
   function startEdit(team: Team) {
     setFormName(team.name);
     setFormDesc(team.description ?? "");
@@ -236,6 +256,7 @@ export default function TeamsModal({ currentUserId, onClose }: TeamsModalProps) 
           {view.type === "detail" && (() => {
             const team = view.team;
             const isOwner = team.ownerId === currentUserId;
+            const canChangeRoles = isOwner || team.members.some((m) => m.userId === currentUserId && m.role === "admin");
             return (
               <div className="space-y-4">
                 {team.description && (
@@ -253,7 +274,20 @@ export default function TeamsModal({ currentUserId, onClose }: TeamsModalProps) 
                           <p className="text-xs text-gray-400">{m.user?.email}</p>
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className="text-xs text-gray-400 capitalize">{m.role}</span>
+                          {canChangeRoles && m.userId !== team.ownerId ? (
+                            <select
+                              value={m.role === "admin" ? "admin" : "member"}
+                              onChange={(e) => handleChangeRole(team.id, m.userId, e.target.value as "member" | "admin")}
+                              className="text-xs border border-gray-200 rounded-lg px-2 py-1 text-gray-600"
+                              title="Change role"
+                              aria-label={`Role of ${m.user?.name ?? `user ${m.userId}`}`}
+                            >
+                              <option value="member">Member</option>
+                              <option value="admin">Admin</option>
+                            </select>
+                          ) : (
+                            <span className="text-xs text-gray-400 capitalize">{m.role}</span>
+                          )}
                           {isOwner && m.userId !== currentUserId && (
                             <button
                               onClick={() => handleRemoveMember(team.id, m.userId)}

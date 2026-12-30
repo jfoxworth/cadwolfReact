@@ -462,6 +462,11 @@ const SECTIONS: Section[] = [
         slug: "zgxNv4sp4n",
       },
       {
+        name: "squash",
+        signature: "squash(A)",
+        description: "Take out the dimensions of length 1 of a matrix with three or more dimensions (1x3x4 becomes 3x4)",
+      },
+      {
         name: "repmat",
         signature: "repmat(A, m, n)",
         description: "Tile A: m times vertically, n times horizontally",

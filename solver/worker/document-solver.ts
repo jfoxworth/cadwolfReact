@@ -384,6 +384,22 @@ async function preProcessSubEquationCalls(
 
 // ─── solveDocument ────────────────────────────────────────────────────────────
 
+// "'b' is not defined" is the wrong thing to tell someone whose block defines b further down the page. A block only sees the
+// blocks above it, so say that. (Two blocks that use each other can never both be right, and this names that too.)
+function explainLaterDefinition(error: string, order: number, sorted: OrderedBlock[]): string {
+  const m = /^Solve3: '([A-Za-z_][A-Za-z0-9_]*)' is not defined\./.exec(error);
+  if (!m) return error;
+  const name = m[1].toLowerCase();
+  const definesIt = (b: OrderedBlock) => (b.definition.raw ?? "").split("=")[0].trim().toLowerCase() === name;
+  // Defined above, yet "not defined": that block had an error, so it has no value.
+  if (sorted.some((b) => b.order < order && definesIt(b))) {
+    return `Solve3: '${m[1]}' has no value because the block that defines it, above this one, has an error. Fix that block first.`;
+  }
+  const later = sorted.some((b) => b.order > order && definesIt(b));
+  if (!later) return error;
+  return `Solve3: '${m[1]}' is defined in a block further down. A block can only use variables from the blocks above it, so move that block above this one. If the two blocks use each other, that is a circular reference and one of them has to change.`;
+}
+
 export async function solveDocument(
   blocks: OrderedBlock[],
   changedBlockId: string,
@@ -459,6 +475,7 @@ export async function solveDocument(
     const localMap = syntheticResolved.length > 0 ? [...map, ...syntheticResolved] : map;
     const ctx = makeContext(processedBlock, localMap, cadParts, importedFunctions, rawChanged ? originalRaw : undefined, datasets, energyUnit);
     const finalCtx = await runPipeline(ctx);
+    finalCtx.errors = finalCtx.errors.map((e) => explainLaterDefinition(e, block.order, sorted));
 
     const result: SolveResult = {
       blockId:      block.id,
