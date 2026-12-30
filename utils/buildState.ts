@@ -8,6 +8,8 @@ import type { BuildEvent } from "@/agents/types";
 
 /** A running item or run whose last sign of life is older than this is reported as interrupted
  *  (the tab was closed, the server restarted). */
+/** Run statuses that mean the run has not ended ("stopping": a stop was asked for and the run has not yet noticed). */
+const ACTIVE_RUN = ["running", "stopping"];
 export const HEARTBEAT_STALE_MS = 2 * 60 * 1000;
 const BEAT_EVERY_MS = 5_000;
 
@@ -25,7 +27,9 @@ export interface ItemStatus {
 
 export interface RunStatus {
   runId: string;
-  status: "running" | "done" | "stopped" | "failed" | "interrupted";
+  status: "running" | "stopping" | "done" | "stopped" | "failed" | "interrupted";
+  /** Started with "run in the background": it can be stopped from any tab. */
+  background: boolean;
   startedAt: string;
   finishedAt: string | null;
   cost: number;
@@ -142,7 +146,7 @@ export async function getBuildStatus(partTreeId: number): Promise<BuildStatus> {
   const byFile = new Map(states.map((s) => [s.fileId, s]));
   const now = Date.now();
   const fresh = (d: Date | null) => !!d && now - d.getTime() < HEARTBEAT_STALE_MS;
-  const runActive = !!latest && latest.status === "running" && fresh(latest.heartbeatAt ?? latest.startedAt);
+  const runActive = !!latest && ACTIVE_RUN.includes(latest.status) && fresh(latest.heartbeatAt ?? latest.startedAt);
 
   const items: ItemStatus[] = [];
   for (const id of [...shape.systems.keys(), ...shape.parts.keys()]) {
@@ -183,7 +187,8 @@ export async function getBuildStatus(partTreeId: number): Promise<BuildStatus> {
     const mine = states.filter((s) => s.runId === latest.runId);
     run = {
       runId: latest.runId,
-      status: latest.status === "running" && !runActive ? "interrupted" : (latest.status as RunStatus["status"]),
+      status: ACTIVE_RUN.includes(latest.status) && !runActive ? "interrupted" : (latest.status as RunStatus["status"]),
+      background: parseData(latest.scope).background === true,
       startedAt: latest.startedAt.toISOString(),
       finishedAt: latest.finishedAt?.toISOString() ?? null,
       cost: latest.cost,
@@ -243,7 +248,7 @@ export async function estimateCost(fileIds: number[]): Promise<{ dollars: number
 /** A run that is still alive on this tree and overlaps the chosen items (null ids = the whole
  *  tree). */
 export async function conflictingRun(partTreeId: number, itemIds: number[] | null) {
-  const runs = await db.partTreeBuildRun.findMany({ where: { partTreeId, status: "running" } });
+  const runs = await db.partTreeBuildRun.findMany({ where: { partTreeId, status: { in: ACTIVE_RUN } } });
   const cutoff = Date.now() - HEARTBEAT_STALE_MS;
   for (const r of runs) {
     if ((r.heartbeatAt ?? r.startedAt).getTime() < cutoff) continue;
@@ -265,7 +270,7 @@ export class BuildRecorder {
     try { await fn(); } catch (err) { console.error("[part-tree/build] could not record build state:", err); }
   }
 
-  async startRun(scope: { itemIds: number[] | null; mode: "everything" | "branch" | "missing" }) {
+  async startRun(scope: { itemIds: number[] | null; mode: "everything" | "branch" | "missing"; background?: boolean }) {
     await this.safe(() => db.partTreeBuildRun.create({
       data: { runId: this.runId, partTreeId: this.partTreeId, userId: this.userId, scope: JSON.stringify(scope), status: "running", startedAt: new Date(), heartbeatAt: new Date() },
     }));
@@ -356,4 +361,14 @@ export class BuildRecorder {
       await db.partTreeBuildRun.updateMany({ where: { runId: this.runId }, data: { status, finishedAt: now, heartbeatAt: now, cost } });
     });
   }
+}
+
+/** Asks the background run on this tree to stop. It stops at its next look (a few seconds), keeps what it built, and is
+ *  charged for what it used. Returns how many runs were asked. A run tied to a tab is not touched: closing the tab stops it. */
+export async function requestStop(partTreeId: number): Promise<number> {
+  const runs = await db.partTreeBuildRun.findMany({ where: { partTreeId, status: "running" } });
+  const ids = runs.filter((r) => parseData(r.scope).background === true).map((r) => r.runId);
+  if (ids.length === 0) return 0;
+  const done = await db.partTreeBuildRun.updateMany({ where: { runId: { in: ids }, status: "running" }, data: { status: "stopping" } });
+  return done.count;
 }

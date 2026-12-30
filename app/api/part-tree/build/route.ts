@@ -11,6 +11,9 @@ import { BuildRecorder, checkBranch, conflictingRun, estimateCost, getBuildStatu
 import { getBalanceCredits, newUsageTally, parseRequestedTeamId, recordUsage, resolveAccount, runBudgetDollars, spendBlock } from "@/utils/aiCredits";
 import { tooManyRequests } from "@/utils/rateLimit";
 
+// How often a background run looks for a stop request.
+const BACKGROUND_STOP_CHECK_MS = Number(process.env.PART_TREE_STOP_CHECK_MS) || 3000;
+
 // Entry point for the agentic part tree build (see PART_TREE_BUILD_PROCESS.md). The build runs
 // inside this one streaming request and reports progress as NDJSON events; the agents
 // themselves live in agents/. The main coordinator, the system coordinators and the part
@@ -36,7 +39,7 @@ export async function POST(req: NextRequest) {
     : tooManyRequests(`ai:${userId}`, { limit: 10, windowMs: 60 * 1000 });
   if (limited) return limited;
 
-  const { partTreeId, prompt, provider, modelKey, effortKey, designOnly, teamId, scope: rawScope, dryRun } = await req.json();
+  const { partTreeId, prompt, provider, modelKey, effortKey, designOnly, teamId, scope: rawScope, dryRun, background: rawBackground } = await req.json();
 
   if (typeof partTreeId !== "number" || typeof prompt !== "string") {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
@@ -120,66 +123,93 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const encoder = new TextEncoder();
   const choice = await requestChoice(userId, { provider, modelKey, effortKey });
+  const background = rawBackground === true;
+
+  // One build, whichever way it was started. `send` shows each event to someone watching (the stream of a
+  // tab-tied run); a background run has nobody watching, and its progress is only the saved build state.
+  async function execute(runId: string, signal: AbortSignal, send: (event: BuildEvent) => void) {
+    const recorder = new BuildRecorder(partTreeId, userId, runId);
+    const emit = (event: BuildEvent) => {
+      void recorder.onEvent(event);
+      send(event);
+    };
+    const usage = newUsageTally(await runBudgetDollars(account));
+    let failed = false;
+    await recorder.startRun({ itemIds, mode: onlyMissing ? "missing" : itemIds ? "branch" : "everything", background });
+    try {
+      await runBuild({
+        userId,
+        partTreeId,
+        prompt,
+        provider: choice.provider,
+        modelKey: choice.model,
+        effortKey: choice.effort,
+        usage,
+        // Design documents only unless the caller explicitly says designOnly: false, so a
+        // build never spends on the parts without being asked to.
+        designOnly: designOnly !== false,
+        emit,
+        signal,
+        scope: scoped ? scope : { itemIds: null, onlyMissing: false, replaceEdits: scope.replaceEdits },
+        recorder,
+      }, {
+        runId,
+        ...traceConfig("part tree build", {
+          userId, teamId: account.teamId, fileId: partTreeId, page: "part-tree", mode: "build",
+          ...choice,
+        }),
+      });
+    } catch (err) {
+      failed = true;
+      emit({ type: "error", message: plainErrorMessage(err instanceof Error ? err.message : String(err)) });
+    } finally {
+      await recorder.finish(failed ? "failed" : signal.aborted ? "stopped" : "done", usage.cost);
+      // Charge for what the build used, even if it failed or the client left partway.
+      if (usage.input || usage.output) {
+        let balance: number | null = null;
+        try {
+          balance = await recordUsage({
+            account, pageType: "part-tree", fileId: partTreeId, source: "part_tree_build", usage, traceId: tracingOn() ? runId : null,
+          });
+        } catch (err) {
+          console.error("[part-tree/build] could not record AI usage:", err);
+          balance = await getBalanceCredits(account).catch(() => null);
+        }
+        emit({ type: "usage", input: usage.input, output: usage.output, cost: usage.cost, balance, provider: choice.provider, model: choice.model });
+      }
+      if (!failed) emit({ type: "done" });
+    }
+  }
+
+  // Background: the run goes on without this request. The answer is only the run id; the tree's lights and the run
+  // summary show progress, and the stop route asks it to stop (it looks for that every few seconds). A restart of
+  // the server ends it, and the run then shows as interrupted with Resume.
+  if (background) {
+    const runId = crypto.randomUUID();
+    const stopper = new AbortController();
+    const watcher = setInterval(() => {
+      db.partTreeBuildRun.findUnique({ where: { runId }, select: { status: true } })
+        .then((row) => { if (row?.status === "stopping") stopper.abort(); })
+        .catch(() => { /* try again at the next look */ });
+    }, BACKGROUND_STOP_CHECK_MS);
+    void execute(runId, stopper.signal, () => {})
+      .catch((err) => console.error("[part-tree/build] background run failed:", err))
+      .finally(() => clearInterval(watcher));
+    return NextResponse.json({ runId, background: true }, { status: 202 });
+  }
+
+  const encoder = new TextEncoder();
   const readable = new ReadableStream({
     async start(controller) {
       // The graph's run id is also its LangSmith trace id, saved with the charge.
       const runId = crypto.randomUUID();
-      const recorder = new BuildRecorder(partTreeId, userId, runId);
-      const emit = (event: BuildEvent) => {
-        void recorder.onEvent(event);
+      await execute(runId, req.signal, (event) => {
         try {
           controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
         } catch { /* client already disconnected */ }
-      };
-      const usage = newUsageTally(await runBudgetDollars(account));
-      let failed = false;
-      await recorder.startRun({ itemIds, mode: onlyMissing ? "missing" : itemIds ? "branch" : "everything" });
-      try {
-        await runBuild({
-          userId,
-          partTreeId,
-          prompt,
-          provider: choice.provider,
-          modelKey: choice.model,
-          effortKey: choice.effort,
-          usage,
-          // Design documents only unless the caller explicitly says designOnly: false, so a
-          // build never spends on the parts without being asked to.
-          designOnly: designOnly !== false,
-          emit,
-          signal: req.signal,
-          scope: scoped ? scope : { itemIds: null, onlyMissing: false, replaceEdits: scope.replaceEdits },
-          recorder,
-        }, {
-          runId,
-          ...traceConfig("part tree build", {
-            userId, teamId: account.teamId, fileId: partTreeId, page: "part-tree", mode: "build",
-            ...choice,
-          }),
-        });
-      } catch (err) {
-        failed = true;
-        emit({ type: "error", message: plainErrorMessage(err instanceof Error ? err.message : String(err)) });
-      } finally {
-        await recorder.finish(failed ? "failed" : req.signal.aborted ? "stopped" : "done", usage.cost);
-        // Charge for what the build used, even if it failed or the client left partway.
-        if (usage.input || usage.output) {
-          let balance: number | null = null;
-          try {
-            balance = await recordUsage({
-              account, pageType: "part-tree", fileId: partTreeId, source: "part_tree_build", usage, traceId: tracingOn() ? runId : null,
-            });
-          } catch (err) {
-            console.error("[part-tree/build] could not record AI usage:", err);
-            balance = await getBalanceCredits(account).catch(() => null);
-          }
-          emit({ type: "usage", input: usage.input, output: usage.output, cost: usage.cost, balance, provider: choice.provider, model: choice.model });
-        }
-        if (!failed) emit({ type: "done" });
-        try { controller.close(); } catch { /* already closed */ }
-      }
+      });
+      try { controller.close(); } catch { /* already closed */ }
     },
   });
 

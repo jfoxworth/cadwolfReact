@@ -11,6 +11,7 @@ const fake = vi.hoisted(() => ({
   fail: new Set<number>(),
   abortAfter: null as null | { n: number; controller: AbortController },
   cost: 0.1,
+  holdUntilStopped: false,
 }));
 
 vi.mock("@/agents/runner", async () => {
@@ -31,6 +32,10 @@ vi.mock("@/agents/runner", async () => {
       const entry = ctx.usage.byModel[0];
       if (entry) { entry.input += 100; entry.output += 50; entry.cost += fake.cost; }
       else ctx.usage.byModel.push({ provider: "anthropic", model: "sonnet", modelId: "claude-sonnet-5-5", input: 100, cacheRead: 0, cacheWrite: 0, output: 50, reasoning: 0, cost: fake.cost, rates: [] } as never);
+      if (fake.holdUntilStopped) {
+        for (let i = 0; i < 400 && !ctx.signal.aborted; i++) await new Promise((r) => setTimeout(r, 25));
+        return null;
+      }
       if (fake.abortAfter && fake.calls.length >= fake.abortAfter.n) { fake.abortAfter.controller.abort(); return null; }
       if (fake.fail.has(target)) throw new Error("the model refused");
       if (task.agent === "part-agent") {
@@ -56,6 +61,7 @@ vi.mock("@/agents/runner", async () => {
 
 import { POST as build } from "@/app/api/part-tree/build/route";
 import { GET as status } from "@/app/api/part-tree/[id]/build-status/route";
+import { POST as stop } from "@/app/api/part-tree/[id]/build-stop/route";
 import { grantCredits, getBalanceUnits } from "@/utils/aiCredits";
 import { makeUser, makeFile, grant, setPerm } from "../helpers/factories";
 import { actAs } from "../helpers/session";
@@ -92,7 +98,7 @@ const getStatus = async (w: W) => {
 const light = (r: { body: any }, id: number) => r.body.items.find((i: any) => i.fileId === id)?.light;
 const called = () => fake.calls.map((c) => `${c.agent}:${c.target}`);
 
-beforeEach(() => { resetRateLimits(); fake.calls = []; fake.fail = new Set(); fake.abortAfter = null; fake.cost = 0.1; });
+beforeEach(() => { resetRateLimits(); fake.calls = []; fake.fail = new Set(); fake.abortAfter = null; fake.cost = 0.1; fake.holdUntilStopped = false; process.env.PART_TREE_STOP_CHECK_MS = "50"; });
 
 describe("a first build records where each system and part is", () => {
   it("PT-20 every system and part is built (green), with what each cost, and the run is done", async () => {
@@ -315,5 +321,61 @@ describe("who may read the lights", () => {
     const r = await run(() => status(req(`/api/part-tree/${w.A.id}/build-status`), ctx({ id: w.A.id })));
     expect(r.status).toBe(404);
     expect((await run(() => status(req(`/api/part-tree/abc/build-status`), ctx({ id: "abc" })))).status).toBe(400);
+  });
+});
+
+describe("running in the background", () => {
+  const waitFor = async (check: () => Promise<boolean>, ms = 8000) => {
+    for (let t = 0; t < ms; t += 25) { if (await check()) return true; await sleep(25); }
+    return false;
+  };
+  const doStop = (w: W) => run(() => stop(req(`/api/part-tree/${w.tree.id}/build-stop`, { method: "POST" }), ctx({ id: w.tree.id })));
+
+  it("PT-38 a background run answers at once with a run id, goes on without the request, builds everything and charges once", async () => {
+    const w = await world();
+    const before = await getBalanceUnits({ userId: w.owner.id, teamId: null });
+    const started = await go(w, { background: true });
+    expect(started.status).toBe(202);
+    expect(started.body).toMatchObject({ background: true });
+    expect(typeof started.body.runId).toBe("string");
+    expect(await waitFor(async () => (await getStatus(w)).body.run?.status === "done")).toBe(true);
+    const s = await getStatus(w);
+    for (const id of [w.tree.id, w.A.id, w.B.id, w.a1.id, w.b1.id]) expect(light(s, id)).toBe("done");
+    expect(s.body.run).toMatchObject({ runId: started.body.runId, background: true, done: 5 });
+    expect(await waitFor(async () => (await db.aiUsageLog.count({ where: { userId: w.owner.id } })) === 1)).toBe(true);
+    expect(Number(before - (await getBalanceUnits({ userId: w.owner.id, teamId: null })))).toBeGreaterThan(0);
+  });
+
+  it("PT-39 the stop route stops a background run within moments: it is marked stopped, keeps what it built and is charged", async () => {
+    const w = await world();
+    fake.holdUntilStopped = true;
+    expect((await go(w, { background: true })).status).toBe(202);
+    expect(await waitFor(async () => (await getStatus(w)).body.run?.status === "running" && fake.calls.length > 0)).toBe(true);
+    expect((await go(w, { background: true })).status).toBe(409);   // another run on the same tree is refused while it goes
+    const asked = await doStop(w);
+    expect(asked.body).toEqual({ stopping: 1 });
+    expect(["stopping", "stopped"]).toContain((await getStatus(w)).body.run.status);
+    expect(await waitFor(async () => (await getStatus(w)).body.run?.status === "stopped")).toBe(true);
+    expect(await waitFor(async () => (await db.aiUsageLog.count({ where: { userId: w.owner.id } })) === 1)).toBe(true);
+    expect((await doStop(w)).body).toEqual({ stopping: 0 });   // nothing left to stop
+  });
+
+  it("PT-40b a build tied to a tab is not touched by the stop route; a stranger or a viewer cannot stop one", async () => {
+    const w = await world();
+    await db.partTreeBuildRun.create({ data: { runId: "tab", partTreeId: w.tree.id, userId: w.owner.id, scope: JSON.stringify({ itemIds: null }), status: "running", startedAt: new Date(), heartbeatAt: new Date() } });
+    expect((await doStop(w)).body).toEqual({ stopping: 0 });
+    expect((await db.partTreeBuildRun.findUniqueOrThrow({ where: { runId: "tab" } })).status).toBe("running");
+    await db.partTreeBuildRun.create({ data: { runId: "bg", partTreeId: w.tree.id, userId: w.owner.id, scope: JSON.stringify({ itemIds: null, background: true }), status: "running", startedAt: new Date(), heartbeatAt: new Date() } });
+    const stranger = await makeUser();
+    const viewer = await makeUser();
+    await setPerm(w.tree.id, { viewPerm: "list" }); await grant(w.tree.id, "user", viewer.id, "view");
+    for (const who of [stranger, viewer]) {
+      await actAs(who);
+      expect((await doStop(w)).status).toBe(403);
+    }
+    expect((await db.partTreeBuildRun.findUniqueOrThrow({ where: { runId: "bg" } })).status).toBe("running");
+    await actAs(w.owner);
+    expect((await run(() => stop(req("/x", { method: "POST" }), ctx({ id: "abc" })))).status).toBe(400);
+    expect((await doStop(w)).body).toEqual({ stopping: 1 });
   });
 });

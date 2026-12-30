@@ -354,6 +354,9 @@ Other
 - [x] PT-35 A: A run that stops partway is marked stopped; what it was doing shows as stopped, what had not started shows as not built.
 - [x] PT-36 A: A run with no sign of life for two minutes is reported interrupted; a fresh one is running with its step.
 - [x] PT-37 A: `part-tree/[id]/build-status`: anyone who can view the tree can read it; a stranger gets 404; a file that is not a part tree gets 404; a bad id gets 400.
+- [x] PT-38 A: A background run answers 202 with a run id at once, goes on without the request, builds everything and is charged once.
+- [x] PT-39 A: `part-tree/[id]/build-stop` stops a background run within moments: marked stopped, what it built is kept, it is charged, and a second run on the same tree is refused (409) while it goes.
+- [x] PT-40b A: The stop route leaves a tab-tied build alone; a stranger or a viewer gets 403; a bad id gets 400.
 - [x] PT-40 U: Build selection (`lib/part-tree/buildSelection.ts`): ticking a system ticks everything beneath it.
 - [x] PT-41 U: Unticking unticks everything beneath it.
 - [x] PT-42 U: With a branch ticked, items outside it cannot be ticked.

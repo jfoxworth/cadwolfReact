@@ -44,6 +44,9 @@ export default function PartTreeBuildPanel() {
   // What the next run covers: the ticked items, or what is missing or out of date, or everything.
   const [missing, setMissing] = useState(false);
   const [replaceEdits, setReplaceEdits] = useState(false);
+  // Run on the server without this tab: closing the tab does not stop it. Progress is the tree's lights and the run summary.
+  const [background, setBackground] = useState(false);
+  const [stopAsked, setStopAsked] = useState(false);
   const [plan, setPlan] = useState<Plan | null>(null);
   const selected = buildSelection.length > 0;
   const run = buildStatus?.run ?? null;
@@ -94,8 +97,34 @@ export default function PartTreeBuildPanel() {
     }
   }
 
+  async function handleStop() {
+    if (currentFileId === null) return;
+    setStopAsked(true);
+    await fetch(`/api/part-tree/${currentFileId}/build-stop`, { method: "POST" }).catch(() => {});
+    bumpBuild();
+  }
+
   async function handleStart(resume = false) {
     if (currentFileId === null) return;
+    if (background) {
+      // The server starts the run and answers at once; nothing is streamed to this tab.
+      setStopAsked(false);
+      setLog([]);
+      const res = await fetch("/api/part-tree/build", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          partTreeId: currentFileId, prompt: BUILD_PROMPT, provider, modelKey, effortKey, designOnly, teamId: account, background: true,
+          scope: resume ? { missing: true, replaceEdits } : scopeBody(buildSelection, missing, replaceEdits),
+        }),
+      }).catch(() => null);
+      const body = res ? await res.json().catch(() => null) as { error?: string } | null : null;
+      setLog(res?.ok
+        ? ["The build is running on the server. You can close this tab. The lights in the tree and the summary above show where it is."]
+        : [res?.status === 402 ? (body?.error ?? "Your AI balance is used up. Add more on the Billing page to continue.") : (body?.error ?? "Error: the build could not start.")]);
+      bumpBuild();
+      return;
+    }
     setRunning(true);
     setBuildRunning(true);
     setWroteChanges(false);
@@ -174,11 +203,20 @@ export default function PartTreeBuildPanel() {
       {run && (
         <div className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-700">
           <div className="font-medium text-gray-900">
-            {run.status === "running" ? "Build running" : run.status === "done" ? "Last build finished" : run.status === "stopped" ? "Last build was stopped" : run.status === "interrupted" ? "Last build was interrupted" : "Last build failed"}
+            {run.status === "stopping" ? "Build stopping…" : run.status === "running" ? (run.background ? "Build running in the background" : "Build running") : run.status === "done" ? "Last build finished" : run.status === "stopped" ? "Last build was stopped" : run.status === "interrupted" ? "Last build was interrupted" : "Last build failed"}
           </div>
           <div>
             {run.done} done, {run.running} running, {run.queued} waiting, {run.failed} failed, {money(run.cost)} so far
           </div>
+          {!running && run.background && run.status === "running" && (
+            <button
+              onClick={handleStop}
+              disabled={stopAsked}
+              className="mt-1 px-2 py-1 rounded bg-gray-200 text-gray-800 hover:bg-gray-300 disabled:opacity-50"
+            >
+              {stopAsked ? "Stop asked, it stops within a few seconds" : "Stop the background build"}
+            </button>
+          )}
           {!running && (run.status === "interrupted" || run.status === "stopped" || run.status === "failed") && (
             <button
               onClick={() => handleStart(true)}
@@ -194,6 +232,11 @@ export default function PartTreeBuildPanel() {
       <label className="flex items-center gap-2 text-sm text-gray-700">
         <input type="checkbox" checked={designOnly} onChange={(e) => setDesignOnly(e.target.checked)} disabled={running} />
         Design documents only (don&apos;t build the parts)
+      </label>
+
+      <label className="flex items-start gap-2 text-sm text-gray-700">
+        <input type="checkbox" className="mt-1" checked={background} onChange={(e) => setBackground(e.target.checked)} disabled={running} />
+        <span>Run in the background (you can close this tab; a restart of the server ends it, then use Resume)</span>
       </label>
 
       {selected ? (
@@ -253,10 +296,10 @@ export default function PartTreeBuildPanel() {
         )}
         <button
           onClick={() => handleStart()}
-          disabled={running || currentFileId === null || outOfCredits || plan?.items?.length === 0}
+          disabled={running || (run?.status === "running" || run?.status === "stopping") && run.background || currentFileId === null || outOfCredits || plan?.items?.length === 0}
           className="px-3 py-1.5 text-sm rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 transition"
         >
-          {running ? "Running…" : selected ? "Build " + buildSelection.length + " ticked" : missing ? "Build what is missing" : designOnly ? "Build design documents" : "Build everything"}
+          {running ? "Running…" : background ? "Start in the background" : selected ? "Build " + buildSelection.length + " ticked" : missing ? "Build what is missing" : designOnly ? "Build design documents" : "Build everything"}
         </button>
       </div>
 
