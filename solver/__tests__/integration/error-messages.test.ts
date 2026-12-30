@@ -68,7 +68,7 @@ describe("mistakes that used to give a wrong number or an unclear message (MATH-
   const refusedOrRight = (r: { solved: boolean }) => !r.solved;
 
   it("a square root or logarithm of a negative number, and asin/acos out of range, say so", async () => {
-    for (const line of ["a = sqrt(-4)", "a = ln(-1)", "a = asin(2)"]) expect(await msg(line), line).toMatch(/negative|out of range|domain|not defined|complex/i);
+    for (const [line, name] of [["a = sqrt(-4)", "sqrt"], ["a = ln(-1)", "ln"], ["a = asin(2)", "asin"]]) expect(await msg(line), line).toMatch(new RegExp(`${name}\\(\\) has no real answer for this input`));
   });
   it("a variable that uses itself is reported as a circular reference", async () => {
     expect(await msg("x = x + 1")).toMatch(/circular|itself/i);

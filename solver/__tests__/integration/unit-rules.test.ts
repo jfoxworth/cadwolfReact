@@ -90,11 +90,12 @@ const rows: Row[] = [
     "ln({P})", "exp({P})", "erf({P})", "gamma({P})", "sinh({P})", "asin(0.5)", "log10({P})", "expm([0, 0; 0, 0])",
   ].map((call): Row => ({ name: call.split("(")[0], call, unit: NONE })),
   { name: "norminv", call: "norminv(0.5, 3 m, 1 m)", unit: M },
+  // (asin, acos, atanh and asech get X / 10: they have no real answer above 1, and that is now an error.)
   // ── functions of a number use the SI value of the argument and give a plain number (sin(1 ft) is sin(0.3048))
   ...[
     "exp({X})", "expm1({X})", "ln({X})", "log1p({X})", "log({X})", "log10({X})", "log2({X})", "sin({X})", "cos({X})",
     "tan({X})", "sec({X})", "csc({X})", "cot({X})", "sinh({X})", "cosh({X})", "tanh({X})", "asinh({X})", "acosh({X})",
-    "atanh({X})", "acoth({X})", "asech({X})", "acsch({X})", "asin({X})", "acos({X})", "atan({X})", "acot({X})",
+    "atanh({X} / 10)", "acoth({X})", "asech({X} / 10)", "acsch({X})", "asin({X} / 10)", "acos({X} / 10)", "atan({X})", "acot({X})",
     "asec({X})", "acsc({X})", "sinc({X})", "erf({X})", "erfc({X})", "gamma({X})", "lgamma({X})", "factorial({X})",
     "nchoosek(5 m, 2)", "expm({A})", "logspace(1 m, 2 m, 3)", "binocdf(1 m, 5, 0.5)", "binopdf(1 m, 5, 0.5)",
     "chi2cdf({X}, 3)", "chi2inv(0.5 m, 3)", "tcdf({X}, 3)", "tinv(0.5 m, 3)", "fcdf({X}, 3, 4)", "finv(0.5 m, 3, 4)",

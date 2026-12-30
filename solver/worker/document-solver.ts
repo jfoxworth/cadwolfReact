@@ -279,7 +279,7 @@ async function preProcessSubEquationCalls(
   if (eqIdx < 0) return raw;
 
   const lhs = raw.slice(0, eqIdx + 1);
-  let rhs = raw.slice(eqIdx + 1).trim();
+  const rhs = raw.slice(eqIdx + 1).trim();
 
   // Set of known builtin function names (avoid treating sin(x) as a sub-eq call)
   const BUILTIN_NAMES = new Set([

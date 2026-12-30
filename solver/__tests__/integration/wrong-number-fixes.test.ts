@@ -3,6 +3,7 @@
 import { describe, it, expect } from "vitest";
 import { eq, solveBlocks } from "../numerical/solve-blocks";
 import { solveDocument } from "../../worker/document-solver";
+import { solvePartEquations } from "../../../agents/solvePartDocument";
 import type { OrderedBlock } from "../../types";
 
 async function run(...lines: string[]) {
@@ -110,5 +111,9 @@ describe("a variable that is defined further down the page", () => {
   });
   it("a name that is defined nowhere is still 'not defined'", async () => {
     expect((await errorsOfDoc(["a = foo + 1"]))[0]).toMatch(/'foo' is not defined/);
+  });
+  it("the AI's solver gives the same message", async () => {
+    const out = await solvePartEquations([{ index: 0, raw: "a = b + 1" }, { index: 1, raw: "b = 2" }], []);
+    expect(out[0].error).toMatch(/'b' is defined in a block further down/);
   });
 });

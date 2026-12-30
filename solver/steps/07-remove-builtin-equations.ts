@@ -262,7 +262,17 @@ export const removeBuiltinEquations: StepFn = async (ctx: SolveContext): Promise
     const parsed = parseFunctionToken(tokens[i]);
     if (!parsed) continue;
 
-    const fn = BUILTIN_FUNCTIONS.get(parsed.name)!;
+    const builtin = BUILTIN_FUNCTIONS.get(parsed.name)!;
+    // A function that turns numbers into NaN has been given something outside what it accepts (sqrt(-4), ln(-1), asin(2)).
+    // Say which function, instead of letting the NaN reach step 26 as "not a number".
+    const fn: typeof builtin = async (fnArgs, fnCtx) => {
+      const out = await builtin(fnArgs, fnCtx);
+      const hasNaN = (m: unknown) => !!m && typeof m === "object" && Object.values(m as Record<string, unknown>).some((v) => typeof v === "number" && Number.isNaN(v));
+      if (hasNaN(out) && !fnArgs.some(hasNaN)) {
+        throw new Error(`${parsed.name}() has no real answer for this input. The square root or logarithm of a negative number, and asin or acos of a value outside -1 to 1, are examples.`);
+      }
+      return out;
+    };
     // For the unit rules in `finally` below: the token this function replaces, the number of tokens before it ran,
     // and its arguments once they are solved.
     const tokenBefore = tokens[i];
