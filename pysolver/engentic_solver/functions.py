@@ -90,7 +90,15 @@ def _abs(args):
 
 @fn("sign")
 def _sign(args):
-    return Q(np.sign(args[0].a.real))
+    """sign(x): -1, 0 or 1. sign(x, pos, neg, zero): pos where x > 0, neg where x < 0, zero where x = 0; left out they
+    are 1, -1 and 0, so sign(x, 1, 0) is 1 for x > 0 and 0 otherwise. pos, neg and zero are plain numbers."""
+    x = args[0].a.real
+    if len(args) == 1:
+        return Q(np.sign(x))
+    pos = args[1].scalar()
+    neg = args[2].scalar() if len(args) > 2 else -1.0
+    zero = args[3].scalar() if len(args) > 3 else 0.0
+    return Q(np.where(np.isnan(x), np.nan, np.where(x > 0, pos, np.where(x < 0, neg, zero))))
 
 
 def _keep(name, f):

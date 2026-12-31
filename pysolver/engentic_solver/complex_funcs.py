@@ -38,6 +38,8 @@ def _per_element(args: List[Q], f) -> np.ndarray:
 # ── elementwise ──────────────────────────────────────────────────────────────────────
 @impl("sign")
 def _sign(args):
+    if len(args) > 1:
+        raise SolveError("sign() with a value for each case needs a real number: a complex number has no positive or negative")
     m = np.abs(args[0].a)
     with np.errstate(all="ignore"):
         return Q(np.where(m == 0, 0, args[0].a / np.where(m == 0, 1, m)), args[0].dims * 0)

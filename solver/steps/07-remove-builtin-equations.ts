@@ -300,6 +300,10 @@ export const removeBuiltinEquations: StepFn = async (ctx: SolveContext): Promise
         throw new Error(`complex numbers cannot be ordered; use ${parsed.name}(abs(z)) to compare magnitudes`);
       }
 
+      if (parsed.name === "sign" && complexArgs.length > 1 && hasImag(complexArgs[0])) {
+        throw new Error("sign() with a value for each case needs a real number: a complex number has no positive or negative");
+      }
+
       const anyImag = complexArgs.some((a) => hasImag(a));
       if (anyImag) {
         const n = parsed.name;

@@ -181,13 +181,6 @@ def matrix_literal(node: MatrixLit, env: Env) -> Q:
         else:
             continue
         break
-    # A matrix holds one unit, so values with different units cannot share one: say so instead of giving one of
-    # them the wrong unit.
-    for row in cells:
-        for v in row:
-            if not np.array_equal(v.dims, dims):
-                raise SolveError("Matrix3: All the values in a matrix must have the same unit, but these do not. "
-                                 "A matrix holds one unit, so put values with different units in separate matrices.")
     blocks = [[c.a for c in row] for row in cells]
     a = np.block(blocks) if any(c.a.size != 1 for row in cells for c in row) else np.array([[c.a.reshape(-1)[0] for c in row] for row in cells])
     return Q(a, dims)

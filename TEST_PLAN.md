@@ -300,6 +300,37 @@ Other
 - [x] MATH-15 U: The worker handles messages for solve document, loop, while loop and if/else and reports errors without crashing. `worker/worker.test.ts` (16 tests): each message type, empty and runaway loops (10,000 pass cap), errors inside a pass, malformed messages answered with ERROR, next message still answered, unknown type ignored.
 - [x] MATH-16 U: Results are the same in the browser worker and in the server solver used by the AI (`solveDocument`). `integration/worker-vs-ai-solver.test.ts` (5 tests): 24 mixed lines (units, vectors, matrices, functions, errors) give the same values, units, sizes and errors by the worker in one call, one block at a time, and by `solvePartEquations`.
 
+## PY. Python solver on the user's computer
+
+What it is: a local server the user downloads (`public/engentic-solver.zip`, built by `pysolver/make_zip.py` and linked from `/python-solver`; run with `python3 start.py`) or installs, which solves documents with NumPy and SciPy. The page finds it on load and uses it when it is running; otherwise the browser solves. Tests: `pysolver/tests/` (run with pytest in a Python that has NumPy, SciPy and pytest) and `solver/__tests__/python/`, `solver/__tests__/parity/`. Details: `pysolver/README.md` and `solver/__tests__/TEST_CATALOG.md`.
+
+Answers
+- [x] PY-01 U: Every case in the parity corpus gives the same answers (value, size, unit, error) in Python as in the browser solver. `pysolver/corpus/cases.json` (1,062 documents), compared with `corpus/expected.json`; the browser side keeps that file honest (`pnpm vitest run solver/__tests__/parity`). Last run: 1,056 passed, 6 handed to the browser, 24 known differences.
+- [x] PY-02 U: Complex numbers work in every function and give the browser's answer (cases in the same corpus).
+- [x] PY-03 U: Each known difference has a written reason (`pysolver/tests/known_differences.json`, 24 entries): the places where the browser solver is wrong and Python is right.
+- [ ] PY-04 U: Fix the browser bugs the comparison found: `derivative()` drops the imaginary part when the data mixes real and complex values; complex `sinc`, `diag` and `fft` differ from the real versions; `erf`/`normcdf` are only good to about 1e-7; `gamma(-1)`; `Integrate` returns 0 under 5 points; `csnorm` with units; `svd` rounding noise.
+- [x] PY-05 U: Units in function inputs: separate arguments keep their own unit; `ode4` with starting values of different units (`[0m, 0m/s]`) gives each state its own unit and returns plain SI numbers, in both solvers (`numerical/ode4.test.ts`, corpus `mu-*` and `ou-*`).
+- [x] PY-06 U: `sign(x, pos, neg, zero)` in both solvers (`basic/sign-cases.test.ts`, corpus `sg-*`); the Bungee Jumper page's `Jumper2` ends at the value saved on that page.
+- [ ] PY-07 U: Mixed units inside one matrix: both solvers still give every entry the first entry's unit (`[1 m, 2 m/s]` shows both in m). Owner decision needed on the rule before it is built.
+
+The local server and the page
+- [x] PY-10 A: The server answers only allowed sites, only for a request that names this computer, and solves only with the token; other sites, other hosts and requests without a token are refused (`pysolver/tests/test_server.py`, 15 tests).
+- [x] PY-11 U: Large results (more than 10,000 values) come back as a summary and are still usable by the blocks below; a stored value is never used for changed text; a failure inside the solver is reported, never shown as an answer; a matrix of more than 250 million numbers is refused (`test_large.py`, `test_server.py`).
+- [x] PY-12 U: The page's side: the message to the server, the answer shown on the page, the fall back to the browser with the reason, large results shown as a summary, loop and if/else blocks that use a large result stop with a message (`solver/__tests__/python/`, 19 tests; 3 live tests need a running server).
+- [x] PY-13 U: The unit and constant data used by Python is the same file content as the browser's (`test_data_in_sync.py`).
+- [~] PY-14 U: Nothing solves when a document page loads, in production or in the development build. `regression/no-solve-on-load.test.ts` checks the import, function and dataset effects; the CAD effect and the development build's double run are fixed in code but have no test.
+- [ ] PY-15 E: The page finds the server on load and the Doc hexagon gets a green outline; it goes off when the server is stopped and the browser solves; picking Automatic, Python or JavaScript in Properties works and is not saved on the document. Checked by hand once (headless Chrome, 2026-12-31); no automated test.
+- [~] PY-16 M: The server's terminal shows the page that opened, "Ready", each equation as it is solved and each error, and stays quiet when the browser drops a connection. Checked by hand; no automated test.
+
+Install and platforms
+- [~] PY-20 M: Download route: build the zip (`python3 make_zip.py`), unzip it, run `python3 start.py`. Checked on Python 3.12; NOT yet on Python 3.9 (the oldest supported) with NumPy and SciPy installed.
+- [ ] PY-21 M: The same on Windows and on Linux.
+- [ ] PY-22 M: From the real site (`https://engentic.tech` to the server on `127.0.0.1`): the browser's local-network permission prompt in Chrome, Edge and Brave; what Safari and Firefox do; the staging site's address in the allowed sites.
+- [ ] PY-23 M: Install route: publish to PyPI (needs the owner's account; check the name is free), then `python3 -m pip install engentic-solver` and `engentic-solver`.
+- [~] PY-24 M: The Python Solver page (`/python-solver`: what it is, download, install, what you will see, safety, limits) and the link and text in Document Properties are built and have not been checked in a browser by the owner. The PyPI link shows "Coming soon" until `PYPI_PUBLISHED` in `app/python-solver/page.tsx` is set to true. A licence file is still missing.
+- [ ] PY-25 M: Security review of the local server by someone who did not write it.
+- [ ] PY-26 M: The Bungee Jumper document and the Air Pressure document solve with no errors on the page with the server running, and give the same results with it stopped.
+
 ## DS. Datasets
 
 - [x] DS-01 A: Create, rename, delete a dataset; owner set.

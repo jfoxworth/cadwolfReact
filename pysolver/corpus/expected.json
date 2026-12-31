@@ -4586,14 +4586,25 @@
  "fn-sign-argcount": [
   {
    "variable": "a",
-   "real": null,
-   "imag": null,
-   "size": null,
-   "units": null,
-   "base": null,
-   "errors": [
-    "Solve5: Error in sign(): sign() takes 1 argument, but was given 2."
+   "real": {
+    "0-0": 2
+   },
+   "imag": {
+    "0-0": 0
+   },
+   "size": "1x1",
+   "units": "",
+   "base": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
    ],
+   "errors": [],
    "outputs": []
   }
  ],
@@ -4606,7 +4617,7 @@
    "units": null,
    "base": null,
    "errors": [
-    "Solve5: Error in sign(): sign() takes 1 argument, but was given 0."
+    "Solve5: Error in sign(): sign() takes 1 or 4 arguments, but was given 0."
    ],
    "outputs": []
   }
@@ -48098,14 +48109,36 @@
   },
   {
    "variable": "J",
-   "real": null,
+   "real": {
+    "0-0": 0,
+    "1-0": 0,
+    "0-1": 4.691920967417115,
+    "1-1": 9.152049581125635,
+    "0-2": 17.79159662145339,
+    "1-2": 16.77506430992527,
+    "0-3": 37.70162186176407,
+    "1-3": 22.04149696131351,
+    "0-4": 58.12579564830292,
+    "1-4": 17.142109712742013,
+    "0-5": 69.36199009568182,
+    "1-5": 4.720300358803133,
+    "0-6": 67.30008595665309,
+    "1-6": -8.310136637741387
+   },
    "imag": null,
-   "size": null,
-   "units": null,
-   "base": null,
-   "errors": [
-    "Solve5: Error in ode4(): \"grav-sign(y1)*Cd/mass*power(2,y1)-sign(y0-L,1,0)*k/mass*(y0-L)-Gamma/mass*y1\" could not be evaluated at x = 0, y0 = 0, y1 = 0: Solve5: Error in sign(): sign() takes 1 argument, but was given 3."
+   "size": "2x7",
+   "units": "",
+   "base": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
    ],
+   "errors": [],
    "outputs": []
   }
  ],
@@ -48214,6 +48247,656 @@
    "base": null,
    "errors": [
     "Solve5: Error in ode4(): \"grav-Cd/mass*y0\" could not be evaluated at x = 0, y0 = 0, y1 = 0: Cannot add/subtract values with different units (mix of dimensioned and dimensionless)"
+   ],
+   "outputs": []
+  }
+ ],
+ "ou-xs-y0mixed": [
+  {
+   "variable": "a",
+   "real": {
+    "0-0": -9.81
+   },
+   "imag": {
+    "0-0": 0
+   },
+   "size": "1x1",
+   "units": "\\frac{m}{s^2}",
+   "base": [
+    0,
+    0,
+    -2,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "errors": [],
+   "outputs": []
+  },
+  {
+   "variable": "J",
+   "real": {
+    "0-0": 0,
+    "1-0": 5,
+    "0-1": 1.2737499999999997,
+    "1-1": 0.09500000000000064,
+    "0-2": 0.0950000000000002,
+    "1-2": -4.809999999999999,
+    "0-3": -3.53625,
+    "1-3": -9.714999999999998,
+    "0-4": -9.62,
+    "1-4": -14.619999999999997
+   },
+   "imag": null,
+   "size": "2x5",
+   "units": "",
+   "base": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "errors": [],
+   "outputs": []
+  },
+  {
+   "variable": "p",
+   "real": {
+    "0-0": -9.62
+   },
+   "imag": {
+    "0-0": 0
+   },
+   "size": "1x1",
+   "units": "",
+   "base": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "errors": [],
+   "outputs": []
+  },
+  {
+   "variable": "v",
+   "real": {
+    "0-0": -14.619999999999997
+   },
+   "imag": {
+    "0-0": 0
+   },
+   "size": "1x1",
+   "units": "",
+   "base": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "errors": [],
+   "outputs": []
+  }
+ ],
+ "ou-xs-y0mixed-km": [
+  {
+   "variable": "a",
+   "real": {
+    "0-0": -2
+   },
+   "imag": {
+    "0-0": 0
+   },
+   "size": "1x1",
+   "units": "\\frac{m}{s^2}",
+   "base": [
+    0,
+    0,
+    -2,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "errors": [],
+   "outputs": []
+  },
+  {
+   "variable": "J",
+   "real": {
+    "0-0": 1000,
+    "1-0": 10,
+    "0-1": 1009,
+    "1-1": 8,
+    "0-2": 1016,
+    "1-2": 6,
+    "0-3": 1021,
+    "1-3": 4
+   },
+   "imag": null,
+   "size": "2x4",
+   "units": "",
+   "base": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "errors": [],
+   "outputs": []
+  },
+  {
+   "variable": "p",
+   "real": {
+    "0-0": 1021
+   },
+   "imag": {
+    "0-0": 0
+   },
+   "size": "1x1",
+   "units": "",
+   "base": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "errors": [],
+   "outputs": []
+  },
+  {
+   "variable": "v",
+   "real": {
+    "0-0": 4
+   },
+   "imag": {
+    "0-0": 0
+   },
+   "size": "1x1",
+   "units": "",
+   "base": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "errors": [],
+   "outputs": []
+  }
+ ],
+ "ou-mass-spring": [
+  {
+   "variable": "m1",
+   "real": {
+    "0-0": 2
+   },
+   "imag": null,
+   "size": "1x1",
+   "units": "kg",
+   "base": [
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0
+   ],
+   "errors": [],
+   "outputs": []
+  },
+  {
+   "variable": "k",
+   "real": {
+    "0-0": 50
+   },
+   "imag": null,
+   "size": "1x1",
+   "units": "\\frac{kg}{s^2}",
+   "base": [
+    0,
+    0,
+    -2,
+    0,
+    1,
+    0,
+    0,
+    0
+   ],
+   "errors": [],
+   "outputs": []
+  },
+  {
+   "variable": "J",
+   "real": {
+    "0-0": 0.1,
+    "1-0": 0,
+    "0-1": 0.08776041666666667,
+    "1-1": -0.23958333333333334,
+    "0-2": 0.05405883789062501,
+    "1-2": -0.4205186631944445,
+    "0-3": 0.007142556155169441,
+    "1-3": -0.4985648967601636,
+    "0-4": -0.04151079889708832,
+    "1-4": -0.4546550048722162,
+    "0-5": -0.08000115470733417,
+    "1-5": -0.29955417098076986,
+    "0-6": -0.09891662142829152,
+    "1-6": -0.07122055544211467,
+    "0-7": -0.09363494234792726,
+    "1-7": 0.17448428263030089,
+    "0-8": -0.06545300513139692,
+    "1-8": 0.3774618494961054,
+    "0-9": -0.021268402780791895,
+    "1-9": 0.48807658333612675,
+    "0-10": 0.028108767004277585,
+    "1-10": 0.479293591517196
+   },
+   "imag": null,
+   "size": "2x11",
+   "units": "",
+   "base": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "errors": [],
+   "outputs": []
+  },
+  {
+   "variable": "p",
+   "real": {
+    "0-0": 0.028108767004277585
+   },
+   "imag": {
+    "0-0": 0
+   },
+   "size": "1x1",
+   "units": "",
+   "base": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "errors": [],
+   "outputs": []
+  }
+ ],
+ "ou-same-unit": [
+  {
+   "variable": "a",
+   "real": {
+    "0-0": 3
+   },
+   "imag": null,
+   "size": "1x1",
+   "units": "\\frac{m}{s^2}",
+   "base": [
+    0,
+    0,
+    -2,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "errors": [],
+   "outputs": []
+  },
+  {
+   "variable": "J",
+   "real": {
+    "0-0": 0,
+    "1-0": 0,
+    "0-1": 1.5,
+    "1-1": 3,
+    "0-2": 6,
+    "1-2": 6
+   },
+   "imag": null,
+   "size": "2x3",
+   "units": "m",
+   "base": [
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "errors": [],
+   "outputs": []
+  },
+  {
+   "variable": "p",
+   "real": {
+    "0-0": 6
+   },
+   "imag": null,
+   "size": "1x1",
+   "units": "m",
+   "base": [
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "errors": [],
+   "outputs": []
+  }
+ ],
+ "ou-no-x-unit": [
+  {
+   "variable": "J",
+   "real": {
+    "0-0": 0,
+    "1-0": 5,
+    "0-1": 4,
+    "1-1": 3,
+    "0-2": 6,
+    "1-2": 1
+   },
+   "imag": null,
+   "size": "2x3",
+   "units": "",
+   "base": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "errors": [],
+   "outputs": []
+  },
+  {
+   "variable": "p",
+   "real": {
+    "0-0": 6
+   },
+   "imag": {
+    "0-0": 0
+   },
+   "size": "1x1",
+   "units": "",
+   "base": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "errors": [],
+   "outputs": []
+  },
+  {
+   "variable": "v",
+   "real": {
+    "0-0": 1
+   },
+   "imag": {
+    "0-0": 0
+   },
+   "size": "1x1",
+   "units": "",
+   "base": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "errors": [],
+   "outputs": []
+  }
+ ],
+ "sg-1-arg": [
+  {
+   "variable": "a",
+   "real": {
+    "0-0": -1,
+    "0-1": 0,
+    "0-2": 1
+   },
+   "imag": null,
+   "size": "1x3",
+   "units": "",
+   "base": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "errors": [],
+   "outputs": []
+  }
+ ],
+ "sg-pos-neg": [
+  {
+   "variable": "a",
+   "real": {
+    "0-0": 7,
+    "0-1": 0,
+    "0-2": 5
+   },
+   "imag": null,
+   "size": "1x3",
+   "units": "",
+   "base": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "errors": [],
+   "outputs": []
+  }
+ ],
+ "sg-pos-neg-zero": [
+  {
+   "variable": "a",
+   "real": {
+    "0-0": 7,
+    "0-1": 9,
+    "0-2": 5
+   },
+   "imag": null,
+   "size": "1x3",
+   "units": "",
+   "base": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "errors": [],
+   "outputs": []
+  }
+ ],
+ "sg-two-args": [
+  {
+   "variable": "a",
+   "real": {
+    "0-0": -1,
+    "0-1": 0,
+    "0-2": 5
+   },
+   "imag": null,
+   "size": "1x3",
+   "units": "",
+   "base": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "errors": [],
+   "outputs": []
+  }
+ ],
+ "sg-step": [
+  {
+   "variable": "L",
+   "real": {
+    "0-0": 30
+   },
+   "imag": null,
+   "size": "1x1",
+   "units": "m",
+   "base": [
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "errors": [],
+   "outputs": []
+  },
+  {
+   "variable": "y",
+   "real": {
+    "0-0": 10,
+    "0-1": 30,
+    "0-2": 45
+   },
+   "imag": null,
+   "size": "1x3",
+   "units": "m",
+   "base": [
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "errors": [],
+   "outputs": []
+  },
+  {
+   "variable": "a",
+   "real": {
+    "0-0": 0,
+    "0-1": 0,
+    "0-2": 1
+   },
+   "imag": null,
+   "size": "1x3",
+   "units": "",
+   "base": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "errors": [],
+   "outputs": []
+  }
+ ],
+ "sg-five-args": [
+  {
+   "variable": "a",
+   "real": null,
+   "imag": null,
+   "size": null,
+   "units": null,
+   "base": null,
+   "errors": [
+    "Solve5: Error in sign(): sign() takes 1 or 4 arguments, but was given 5."
+   ],
+   "outputs": []
+  }
+ ],
+ "sg-complex": [
+  {
+   "variable": "a",
+   "real": null,
+   "imag": null,
+   "size": null,
+   "units": null,
+   "base": null,
+   "errors": [
+    "Solve5: Error in sign(): sign() with a value for each case needs a real number: a complex number has no positive or negative"
    ],
    "outputs": []
   }

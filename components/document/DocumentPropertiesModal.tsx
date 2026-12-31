@@ -31,12 +31,12 @@ const SOLVER_OPTIONS: { value: SolverChoice | "server"; label: string; descripti
   {
     value: "auto",
     label: "Automatic",
-    description: "Use the Engentic solver running on your computer if it is running, otherwise your browser.",
+    description: "Use the Python Solver running on your computer when it is running, otherwise your browser.",
   },
   {
     value: "python",
     label: "Python on Your Computer",
-    description: "Always use the Engentic solver running on your computer, and say so when it is not running.",
+    description: "Always use the Python Solver on your computer. It takes the load of large data off your browser. Says so when it is not running.",
   },
   {
     value: "browser",
@@ -228,6 +228,13 @@ export default function DocumentPropertiesModal({
                 </label>
               ))}
             </div>
+            <p className="mt-2 text-xs text-gray-500">
+              The Python Solver is a small program you run on your own computer.{" "}
+              <a href="/python-solver" target="_blank" rel="noreferrer" className="text-blue-600 underline">
+                Learn what it does and how to get it
+              </a>
+              .
+            </p>
           </section>
 
           {/* Dates */}

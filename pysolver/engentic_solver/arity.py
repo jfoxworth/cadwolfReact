@@ -18,9 +18,10 @@ def _set(names: str, rng):
 
 
 _set("""sin cos tan asin acos atan sinh cosh tanh asinh acosh atanh sec csc cot asec acsc acot asech acsch acoth
- abs sign floor ceil trunc sqrt cbrt exp expm1 log1p ln log2 log10 deg2rad rad2deg factorial erf erfc gamma lgamma sinc
+ abs floor ceil trunc sqrt cbrt exp expm1 log1p ln log2 log10 deg2rad rad2deg factorial erf erfc gamma lgamma sinc
  isnan isinf det transpose trace fliplr flipud conj real imag""", _ONE)
 _set("atan2 mod hypot gcd lcm nchoosek root power dotmult dotdiv cross", _TWO)
+TABLE["sign"] = (1, 4)
 _set("round log ones zeros identity size", _ONE_OR_TWO)
 _set("max min maxu minu sum mean median mode range", _ONE_OR_MORE)
 

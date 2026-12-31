@@ -5,7 +5,7 @@ Solves the equation blocks of an Engentic document with NumPy and SciPy, on your
 ## Use it with Engentic
 There are two ways to get it. Both run the same code.
 
-**1. Download the folder (nothing to install).** Download `engentic-solver.zip`, unzip it, open a terminal in the
+**1. Download the folder (nothing to install).** Download `engentic-solver.zip` (from the site's Python Solver page, `/python-solver`), unzip it, open a terminal in the
 unzipped folder and run:
 ```
 python3 start.py
@@ -31,7 +31,7 @@ page is given, and a request that names any other host is refused.
 
 ## Build the download
 ```
-python3 make_zip.py        # writes engentic-solver.zip next to this file
+python3 make_zip.py        # writes ../public/engentic-solver.zip, which the site serves at /engentic-solver.zip
 ```
 Until the package is published to PyPI, `uv build --wheel` makes a file that `python3 -m pip install <file>.whl` installs.
 

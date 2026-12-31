@@ -10,9 +10,10 @@ const table: Record<string, [number, number]> = {};
 const set = (names: string, range: [number, number]) => { for (const n of names.split(/\s+/)) if (n) table[n] = range; };
 
 set(`sin cos tan asin acos atan sinh cosh tanh asinh acosh atanh sec csc cot asec acsc acot asech acsch acoth
-     abs sign floor ceil trunc sqrt cbrt exp expm1 log1p ln log2 log10 deg2rad rad2deg factorial erf erfc gamma lgamma sinc
+     abs floor ceil trunc sqrt cbrt exp expm1 log1p ln log2 log10 deg2rad rad2deg factorial erf erfc gamma lgamma sinc
      isnan isinf det transpose trace fliplr flipud conj real imag`, ONE);
 set("atan2 mod hypot gcd lcm nchoosek root power dotmult dotdiv cross", TWO);
+set("sign", [1, 4]);
 set("round log ones zeros identity size", ONE_OR_TWO);
 set("max min maxu minu sum mean median mode range", ONE_OR_MORE);
 

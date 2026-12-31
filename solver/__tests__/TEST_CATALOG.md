@@ -19,6 +19,7 @@ This file documents all unit tests across `solver/__tests__/`. Update it wheneve
 | `minu` | `__tests__/basic/minu.test.ts` | 12 | Scalar (+/−/0), vector (basic/all-neg/mixed/floats), 2D matrix (2×2, 3×2), pipeline (2 scalar), pipeline vector (2 cases) |
 | `round` | `__tests__/basic/round.test.ts` | 22 | n=0 (pos/neg/half/int/zero), n=2, n=3, n=-1 (×2), row vector (2 cases), 2D matrix (2×2, 3×3), empty, pipeline (5 scalar), pipeline vector, pipeline inline 2D |
 | `sign` | `__tests__/basic/sign.test.ts` | 18 | Scalar (+int/−int/0/+float/−float/large+/large−), vector (mixed/all-pos/all-neg), 2D matrix (2×2, 3×3), empty, pipeline (5 scalar), pipeline vector (2 cases), pipeline inline 2D |
+| `sign` with values | `__tests__/basic/sign-cases.test.ts` | 6 | `sign(x, pos, neg, zero)`: the value for each case (left out: 1, −1, 0), `sign(y − L, 1, 0)` as a step, more than four arguments and a complex x are errors |
 
 **Total basic tests: ~170**
 
@@ -536,7 +537,7 @@ The rules (all in `steps/unit-rules.ts`, applied in step 07 after the function r
 - `integration/worker-vs-ai-solver.test.ts` (5 tests): a mixed document with good and bad lines gives the same values, units, sizes and errors from the worker (one call), the page's one-block-at-a-time path, and the AI's `solvePartEquations`.
 
 ## Parity corpus for the Python solver (`solver/__tests__/parity/generate-expected.test.ts`)
-`pysolver/corpus/cases.json` holds 1050 equation documents (numbers, operators, units, vectors and matrices, indexing, about 180 functions, root finders, ode4, nsolve, derivatives, matrix part assignment, multi-name lines, complex-number cases for every function, small whole documents, and the mistakes that must be errors). `pysolver/corpus/expected.json` holds what this solver gives for each block (value in SI, size, units, errors; Infinity and NaN written as words). The test fails when the solver's answers drift from the file, so the Python solver is never compared against stale answers. After a deliberate change: `WRITE_PARITY=1 pnpm vitest run solver/__tests__/parity`.
+`pysolver/corpus/cases.json` holds 1062 equation documents (numbers, operators, units, vectors and matrices, indexing, about 180 functions, root finders, ode4, nsolve, derivatives, matrix part assignment, multi-name lines, complex-number cases for every function, small whole documents, and the mistakes that must be errors). `pysolver/corpus/expected.json` holds what this solver gives for each block (value in SI, size, units, errors; Infinity and NaN written as words). The test fails when the solver's answers drift from the file, so the Python solver is never compared against stale answers. After a deliberate change: `WRITE_PARITY=1 pnpm vitest run solver/__tests__/parity`.
 
 The Python side lives in `pysolver/` (`pysolver/README.md`): `tests/test_parity.py` runs the same 1034 cases through the Python engine and compares (12 are known differences with reasons in `tests/known_differences.json`; a case where a line is handed to the browser solver is skipped); `tests/test_server.py` covers the helper (origins, host, token, large results, size limit); `tests/test_data_in_sync.py` and `tests/test_large.py` cover the shared unit tables and large results. They are not part of `pnpm test`; run them as the README says.
 
