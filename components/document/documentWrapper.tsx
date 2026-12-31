@@ -25,6 +25,7 @@ import { rawToLatex } from "@/utils/rawToLatex";
 import type { SolverLocation, TocSettings, FunctionSettings, ImportedFunction } from "@/types/item";
 import type { ImportedFunction as SolverImportedFunction, ResolvedEquation, SolveResult } from "@/solver/types";
 import DocumentPropertiesModal from "./DocumentPropertiesModal";
+import { readSolverChoice, writeSolverChoice, type SolverChoice } from "@/solver/python/choice";
 import DocumentHideShowModal from "./DocumentHideShowModal";
 import DocumentTocModal from "./DocumentTocModal";
 import DocumentTableOfContents from "./DocumentTableOfContents";
@@ -113,6 +114,11 @@ const INPUT_BLOCK_TYPES = new Set(["SLIDER", "DROPDOWN", "SELECT_BLOCK"]);
 
 // ── Build a flat list of solver blocks, including synthetic blocks for ─────────
 // FOR_LOOP start / end / step expressions (so the main solver resolves them).
+/** What a list of solver blocks says, so a new list with the same equations can be told from a changed one. */
+function blocksKey(blocks: VirtualBlock[]): string {
+  return JSON.stringify(blocks.map((b) => [b.id, b.order, b.definition.raw]));
+}
+
 function buildSolverBlocks(vblocks: VirtualBlock[]): {
   id: string;
   order: number;
@@ -1009,7 +1015,10 @@ function DocumentWrapperInner({
     [], // stable on mount; updated via handleRawChange / handleSliderChange / handleDefinitionChange
   );
 
-  const { results: solverResults, solvingIds, solve, setEnergyUnit } = useSolver(solverBlocks, solverImportedFunctions, initialCadParts, undefined, document.energyUnit);
+  // Which solver this browser session uses: the Python helper when it is running (the default), or the user's choice.
+  // It is kept for the session only and is not part of the document.
+  const [solverChoice, setSolverChoiceState] = useState<SolverChoice>(readSolverChoice);
+  const { results: solverResults, solvingIds, solve, setEnergyUnit, setSolverLocation, pythonActive } = useSolver(solverBlocks, solverImportedFunctions, initialCadParts, undefined, document.energyUnit, solverChoice);
 
   // Debug: expose blocks on window for console inspection
   if (typeof window !== "undefined") (window as unknown as Record<string, unknown>).cwBlocks = virtualBlocks;
@@ -1025,10 +1034,14 @@ function DocumentWrapperInner({
 
 
   // Re-solve with updated cadParts when localImportedCad changes (e.g. after a refresh).
-  // Skip the initial mount — initialCadParts already seeds the solver.
-  const cadRefreshCount = useRef(0);
+  // Nothing is solved on mount — initialCadParts already seeds the solver. Told apart by what the values are, not by
+  // counting runs: a development build runs every effect twice on mount.
+  const cadKey = (cad: typeof localImportedCad) => JSON.stringify((cad ?? []).map((e) => [e.eqname, e.properties]));
+  const solvedCadKey = useRef(cadKey(localImportedCad));
   useEffect(() => {
-    if (cadRefreshCount.current === 0) { cadRefreshCount.current = 1; return; }
+    const key = cadKey(localImportedCad);
+    if (key === solvedCadKey.current) return;
+    solvedCadKey.current = key;
     const newCadParts: Record<string, import("@/solver/types").CadPart> = {};
     for (const entry of localImportedCad ?? []) {
       if (!entry.eqname || !entry.properties) continue;
@@ -1111,9 +1124,14 @@ function DocumentWrapperInner({
 
   // Re-solve all equations when file imports change so existing equations
   // immediately pick up newly imported variables.
+  // A new list with the same contents is not a change: nothing is solved for it.
+  const importsKey = useRef(blocksKey(importSolverBlocks));
   const isFirstImportRender = useRef(true);
   useEffect(() => {
     if (isFirstImportRender.current) { isFirstImportRender.current = false; return; }
+    const key = blocksKey(importSolverBlocks);
+    if (key === importsKey.current) return;
+    importsKey.current = key;
     const allBlocks = buildSolverBlocks([...datasetSolverBlocks, ...importSolverBlocks, ...virtualBlocks]);
     const eqBlocks = allBlocks.filter((b) => b.type === "EQUATION" && b.definition.raw)
       .sort((a, b) => a.order - b.order);
@@ -1128,10 +1146,17 @@ function DocumentWrapperInner({
   // solverImportedFunctions fires twice during initial page load:
   //   1) on mount (initial [] state)
   //   2) when the async fetch completes (populated state)
-  // Both must be skipped to satisfy the "no solve on page load" rule.
-  const isFirstFunctionLoad = useRef(2);
+  // Both must be skipped to satisfy the "no solve on page load" rule. They are told apart by what the list holds, not
+  // by counting runs (a development build runs every effect twice on mount, and a document with no imported
+  // functions still sets a new empty list): an unchanged list is skipped, and so is the list arriving from the load.
+  const functionsKey = useRef(JSON.stringify(solverImportedFunctions));
+  // True until the list that comes from the page load has arrived (a document with no imported functions has none to wait for).
+  const isFirstFunctionLoad = useRef((document.importedFunctions ?? []).length > 0);
   useEffect(() => {
-    if (isFirstFunctionLoad.current > 0) { isFirstFunctionLoad.current--; return; }
+    const key = JSON.stringify(solverImportedFunctions);
+    if (key === functionsKey.current) return;
+    functionsKey.current = key;
+    if (isFirstFunctionLoad.current) { isFirstFunctionLoad.current = false; return; }
     const allBlocks = buildSolverBlocks([...datasetSolverBlocks, ...importSolverBlocks, ...virtualBlocks]);
     const eqBlocks = allBlocks.filter((b) => b.type === "EQUATION" && b.definition.raw)
       .sort((a, b) => a.order - b.order);
@@ -1143,9 +1168,13 @@ function DocumentWrapperInner({
 
   // Re-solve all equations when dataset imports change so existing equations
   // immediately pick up newly added dataset variables.
+  const datasetsKey = useRef(blocksKey(datasetSolverBlocks));
   const isFirstDatasetRender = useRef(true);
   useEffect(() => {
     if (isFirstDatasetRender.current) { isFirstDatasetRender.current = false; return; }
+    const key = blocksKey(datasetSolverBlocks);
+    if (key === datasetsKey.current) return;
+    datasetsKey.current = key;
     const allBlocks = buildSolverBlocks([...datasetSolverBlocks, ...importSolverBlocks, ...virtualBlocks]);
     const eqBlocks = allBlocks.filter((b) => b.type === "EQUATION" && b.definition.raw)
       .sort((a, b) => a.order - b.order);
@@ -1181,7 +1210,9 @@ function DocumentWrapperInner({
         return {
           ...b,
           solution: {
-            real: r.solution.real,
+            // A result the Python solver keeps on the user's computer has no values here to save: only its size,
+            // units and text are saved, marked like any result over the saving limit (utils/blockLimits.ts).
+            ...(r.solution.large ? { notStored: true, cells: r.solution.large.cells } : { real: r.solution.real }),
             size: r.solution.size,
             units: r.solution.units,
             display: displayStr,
@@ -1229,6 +1260,20 @@ function DocumentWrapperInner({
     if (first) solve(allBlocks, first.id);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [docMeta.energyUnit]);
+
+  // Re-solve from the top when the user changes the solver (automatic, Python on the user's computer, or the browser),
+  // so every result comes from the solver now chosen.
+  const solvedLocation = useRef(solverChoice);
+  useEffect(() => {
+    if (solvedLocation.current === solverChoice) return;
+    solvedLocation.current = solverChoice;
+    setSolverLocation(solverChoice);
+    const allBlocks = buildSolverBlocks([...datasetSolverBlocks, ...importSolverBlocks, ...virtualBlocks]);
+    const first = allBlocks.filter((b) => b.type === "EQUATION" && b.definition.raw)
+      .sort((a, b) => a.order - b.order)[0];
+    if (first) solve(allBlocks, first.id);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [solverChoice]);
 
   // Fetch equation blocks for each imported function so the solver can execute them.
   useEffect(() => {
@@ -2242,7 +2287,12 @@ function DocumentWrapperInner({
   );
 
   // ── Side-menu Add + Save ──────────────────────────────────────────────────
-  const { setAddConfig, setSaveConfig, setDocConfig, setConnectConfig } = useSideMenuAdd();
+  const { setAddConfig, setSaveConfig, setDocConfig, setConnectConfig, setPythonActive } = useSideMenuAdd();
+  // The Doc hex in the side menu gets a green outline while the Python solver is in use.
+  useEffect(() => {
+    setPythonActive(pythonActive);
+    return () => setPythonActive(false);
+  }, [pythonActive, setPythonActive]);
   const handleAddBlockRef = useRef(handleAddBlock);
   useEffect(() => { handleAddBlockRef.current = handleAddBlock; }, [handleAddBlock]);
 
@@ -2432,6 +2482,8 @@ function DocumentWrapperInner({
           document={{ ...document, ...docMeta }}
           onClose={() => setShowProperties(false)}
           onSave={async (updates) => { await handleSaveProperties(updates); }}
+          solverChoice={solverChoice}
+          onSolverChoice={(choice) => { writeSolverChoice(choice); setSolverChoiceState(choice); }}
           readOnly={!effectiveCanEdit}
           versionInfo={versionInfo}
           canCreateVersion={canEdit && !versionInfo.isLocked}

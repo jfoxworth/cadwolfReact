@@ -1,0 +1,7073 @@
+[
+ {
+  "name": "number-0",
+  "lines": [
+   "a = 1 + 2"
+  ]
+ },
+ {
+  "name": "number-1",
+  "lines": [
+   "a = 7 - 10"
+  ]
+ },
+ {
+  "name": "number-2",
+  "lines": [
+   "a = 3 * 4"
+  ]
+ },
+ {
+  "name": "number-3",
+  "lines": [
+   "a = 7 / 2"
+  ]
+ },
+ {
+  "name": "number-4",
+  "lines": [
+   "a = 2 ^ 10"
+  ]
+ },
+ {
+  "name": "number-5",
+  "lines": [
+   "a = 2 ^ 0.5"
+  ]
+ },
+ {
+  "name": "number-6",
+  "lines": [
+   "a = -(3 + 4)"
+  ]
+ },
+ {
+  "name": "number-7",
+  "lines": [
+   "a = (1 + 2) * (3 + 4)"
+  ]
+ },
+ {
+  "name": "number-8",
+  "lines": [
+   "a = 2 ^ 3 ^ 2"
+  ]
+ },
+ {
+  "name": "number-9",
+  "lines": [
+   "a = 10 / 4 / 5"
+  ]
+ },
+ {
+  "name": "number-10",
+  "lines": [
+   "a = 6 / -3"
+  ]
+ },
+ {
+  "name": "number-11",
+  "lines": [
+   "a = 2 ^ -2"
+  ]
+ },
+ {
+  "name": "number-12",
+  "lines": [
+   "a = - - 4"
+  ]
+ },
+ {
+  "name": "number-13",
+  "lines": [
+   "a = 3 * - - 4"
+  ]
+ },
+ {
+  "name": "number-14",
+  "lines": [
+   "a = 5 - - 4"
+  ]
+ },
+ {
+  "name": "number-15",
+  "lines": [
+   "a = 1e3 + 1e-3"
+  ]
+ },
+ {
+  "name": "number-16",
+  "lines": [
+   "a = 1.5e2 * 2"
+  ]
+ },
+ {
+  "name": "number-17",
+  "lines": [
+   "a = 0.1 + 0.2"
+  ]
+ },
+ {
+  "name": "number-18",
+  "lines": [
+   "a = 1 / 3"
+  ]
+ },
+ {
+  "name": "number-19",
+  "lines": [
+   "a = 1e308 * 10"
+  ]
+ },
+ {
+  "name": "number-20",
+  "lines": [
+   "a = -(1e308 * 10)"
+  ]
+ },
+ {
+  "name": "number-21",
+  "lines": [
+   "a = 0 * (1e308 * 10)"
+  ]
+ },
+ {
+  "name": "number-22",
+  "lines": [
+   "a = 1 / 0"
+  ]
+ },
+ {
+  "name": "number-23",
+  "lines": [
+   "a = 2 + 3i"
+  ]
+ },
+ {
+  "name": "number-24",
+  "lines": [
+   "a = (1 + 2i) * (3 - 1i)"
+  ]
+ },
+ {
+  "name": "number-25",
+  "lines": [
+   "a = (1 + 2i) / (3 - 1i)"
+  ]
+ },
+ {
+  "name": "number-26",
+  "lines": [
+   "a = abs(3 + 4i)"
+  ]
+ },
+ {
+  "name": "number-27",
+  "lines": [
+   "a = -1i"
+  ]
+ },
+ {
+  "name": "number-28",
+  "lines": [
+   "a = 2 * -1i"
+  ]
+ },
+ {
+  "name": "number-29",
+  "lines": [
+   "a = 5!"
+  ]
+ },
+ {
+  "name": "number-30",
+  "lines": [
+   "a = 50%"
+  ]
+ },
+ {
+  "name": "number-31",
+  "lines": [
+   "a = 1.2.3"
+  ]
+ },
+ {
+  "name": "number-32",
+  "lines": [
+   "a = pi"
+  ]
+ },
+ {
+  "name": "number-33",
+  "lines": [
+   "a = 2 * pi"
+  ]
+ },
+ {
+  "name": "number-34",
+  "lines": [
+   "a = e"
+  ]
+ },
+ {
+  "name": "number-35",
+  "lines": [
+   "a = 5 +"
+  ]
+ },
+ {
+  "name": "number-36",
+  "lines": [
+   "a = (1 + 2"
+  ]
+ },
+ {
+  "name": "number-37",
+  "lines": [
+   "a = foo + 1"
+  ]
+ },
+ {
+  "name": "var-chain",
+  "lines": [
+   "x = 3",
+   "y = x * 2",
+   "z = x + y"
+  ]
+ },
+ {
+  "name": "var-case",
+  "lines": [
+   "Width = 4",
+   "a = Width * 2"
+  ]
+ },
+ {
+  "name": "self-ref",
+  "lines": [
+   "x = x + 1"
+  ]
+ },
+ {
+  "name": "later-def",
+  "lines": [
+   "a = b + 1",
+   "b = 2"
+  ]
+ },
+ {
+  "name": "circular",
+  "lines": [
+   "a = b + 1",
+   "b = a + 1"
+  ]
+ },
+ {
+  "name": "reserved-e",
+  "lines": [
+   "e = 3"
+  ]
+ },
+ {
+  "name": "reserved-sin",
+  "lines": [
+   "sin = 2"
+  ]
+ },
+ {
+  "name": "unit-0",
+  "lines": [
+   "a = 5 m + 3 m"
+  ]
+ },
+ {
+  "name": "unit-1",
+  "lines": [
+   "a = 5 m * 3 m"
+  ]
+ },
+ {
+  "name": "unit-2",
+  "lines": [
+   "a = 6 m / 3 s"
+  ]
+ },
+ {
+  "name": "unit-3",
+  "lines": [
+   "a = 5 m + 3 s"
+  ]
+ },
+ {
+  "name": "unit-4",
+  "lines": [
+   "a = 5 m + 3"
+  ]
+ },
+ {
+  "name": "unit-5",
+  "lines": [
+   "a = 5 ft"
+  ]
+ },
+ {
+  "name": "unit-6",
+  "lines": [
+   "a = 5 ft + 2 m"
+  ]
+ },
+ {
+  "name": "unit-7",
+  "lines": [
+   "a = 2 m ^ 2"
+  ]
+ },
+ {
+  "name": "unit-8",
+  "lines": [
+   "a = 9 m ^ 2 ^ 0.5"
+  ]
+ },
+ {
+  "name": "unit-9",
+  "lines": [
+   "a = 1 kg * 9.81 m / s ^ 2"
+  ]
+ },
+ {
+  "name": "unit-10",
+  "lines": [
+   "a = 200 GPa"
+  ]
+ },
+ {
+  "name": "unit-11",
+  "lines": [
+   "a = 250e6 Pa"
+  ]
+ },
+ {
+  "name": "unit-12",
+  "lines": [
+   "a = 1.5e-3 m"
+  ]
+ },
+ {
+  "name": "unit-13",
+  "lines": [
+   "a = 3 N * 2 m"
+  ]
+ },
+ {
+  "name": "unit-14",
+  "lines": [
+   "a = 100 km / 2 hr"
+  ]
+ },
+ {
+  "name": "unit-15",
+  "lines": [
+   "a = 5 m / 0 m"
+  ]
+ },
+ {
+  "name": "unit-16",
+  "lines": [
+   "a = sqrt(16 m ^ 2)"
+  ]
+ },
+ {
+  "name": "unit-17",
+  "lines": [
+   "a = 1 psi"
+  ]
+ },
+ {
+  "name": "unit-18",
+  "lines": [
+   "a = 5 mph"
+  ]
+ },
+ {
+  "name": "unit-19",
+  "lines": [
+   "a = 30 deg"
+  ]
+ },
+ {
+  "name": "unit-20",
+  "lines": [
+   "a = sin(30 deg)"
+  ]
+ },
+ {
+  "name": "unit-21",
+  "lines": [
+   "a = 10 degC"
+  ]
+ },
+ {
+  "name": "unit-22",
+  "lines": [
+   "a = 1 kWh"
+  ]
+ },
+ {
+  "name": "unit-var",
+  "lines": [
+   "L = 4 m",
+   "F = 40 kN",
+   "a = F * L"
+  ]
+ },
+ {
+  "name": "unit-var2",
+  "lines": [
+   "E_mod = 200 GPa",
+   "I = 8e-5 m ^ 4",
+   "L = 4 m",
+   "F = 40 kN",
+   "delta = F * L ^ 3 / (3 * E_mod * I)"
+  ]
+ },
+ {
+  "name": "matrix-0",
+  "lines": [
+   "a = [1, 2, 3]"
+  ]
+ },
+ {
+  "name": "matrix-1",
+  "lines": [
+   "a = [1, 2, 3] * 2"
+  ]
+ },
+ {
+  "name": "matrix-2",
+  "lines": [
+   "a = [1, 2, 3] + [4, 5, 6]"
+  ]
+ },
+ {
+  "name": "matrix-3",
+  "lines": [
+   "a = [1, 2, 3] .* [4, 5, 6]"
+  ]
+ },
+ {
+  "name": "matrix-4",
+  "lines": [
+   "a = [1, 2; 3, 4]"
+  ]
+ },
+ {
+  "name": "matrix-5",
+  "lines": [
+   "a = [1, 2; 3, 4] * [5, 6; 7, 8]"
+  ]
+ },
+ {
+  "name": "matrix-6",
+  "lines": [
+   "a = [1, 2; 3, 4] * [1; 1]"
+  ]
+ },
+ {
+  "name": "matrix-7",
+  "lines": [
+   "a = transpose([1, 2; 3, 4])"
+  ]
+ },
+ {
+  "name": "matrix-8",
+  "lines": [
+   "a = [1, 2, 3] + [1, 2]"
+  ]
+ },
+ {
+  "name": "matrix-9",
+  "lines": [
+   "a = [1, 2; 3]"
+  ]
+ },
+ {
+  "name": "matrix-10",
+  "lines": [
+   "a = [1, 2] [3, 4]"
+  ]
+ },
+ {
+  "name": "matrix-11",
+  "lines": [
+   "a = [1, foo, 3]"
+  ]
+ },
+ {
+  "name": "matrix-12",
+  "lines": [
+   "a = [0:5]"
+  ]
+ },
+ {
+  "name": "matrix-13",
+  "lines": [
+   "a = [0:2:10]"
+  ]
+ },
+ {
+  "name": "matrix-14",
+  "lines": [
+   "a = [1, 2, 3] m"
+  ]
+ },
+ {
+  "name": "matrix-15",
+  "lines": [
+   "a = [1, 2, 3] m * 2 s"
+  ]
+ },
+ {
+  "name": "matrix-16",
+  "lines": [
+   "a = [1, 2, 3] / [1, 0, 1]"
+  ]
+ },
+ {
+  "name": "matrix-17",
+  "lines": [
+   "a = [1, -1i]"
+  ]
+ },
+ {
+  "name": "matrix-18",
+  "lines": [
+   "a = [1+1i, 2]"
+  ]
+ },
+ {
+  "name": "matrix-19",
+  "lines": [
+   "a = linspace(0, 1, 5)"
+  ]
+ },
+ {
+  "name": "matrix-20",
+  "lines": [
+   "a = ones(2, 3)"
+  ]
+ },
+ {
+  "name": "matrix-21",
+  "lines": [
+   "a = zeros(2, 2)"
+  ]
+ },
+ {
+  "name": "matrix-22",
+  "lines": [
+   "a = identity(3)"
+  ]
+ },
+ {
+  "name": "matrix-23",
+  "lines": [
+   "a = ones(-1, 2)"
+  ]
+ },
+ {
+  "name": "matrix-24",
+  "lines": [
+   "a = [1, 2, 3] ^ 2"
+  ]
+ },
+ {
+  "name": "matrix-25",
+  "lines": [
+   "a = [1, 2, 3] / 2"
+  ]
+ },
+ {
+  "name": "index-1",
+  "lines": [
+   "v = [10, 20, 30]",
+   "a = v[0]"
+  ]
+ },
+ {
+  "name": "index-2",
+  "lines": [
+   "v = [10, 20, 30]",
+   "a = v[2]"
+  ]
+ },
+ {
+  "name": "index-3",
+  "lines": [
+   "v = [10, 20, 30]",
+   "a = v[5]"
+  ]
+ },
+ {
+  "name": "index-4",
+  "lines": [
+   "v = [10, 20, 30]",
+   "a = v[-1]"
+  ]
+ },
+ {
+  "name": "index-5",
+  "lines": [
+   "v = [10, 20, 30]",
+   "a = v[1.5]"
+  ]
+ },
+ {
+  "name": "index-6",
+  "lines": [
+   "v = [10, 20, 30]",
+   "a = v[0:1]"
+  ]
+ },
+ {
+  "name": "index-7",
+  "lines": [
+   "m = [1, 2; 3, 4]",
+   "a = m[1, 1]"
+  ]
+ },
+ {
+  "name": "index-8",
+  "lines": [
+   "m = [1, 2; 3, 4]",
+   "a = m[1][0]"
+  ]
+ },
+ {
+  "name": "index-9",
+  "lines": [
+   "m = [1, 2; 3, 4]",
+   "a = m[0]"
+  ]
+ },
+ {
+  "name": "index-10",
+  "lines": [
+   "m = [1, 2; 3, 4]",
+   "a = m[2, 0]"
+  ]
+ },
+ {
+  "name": "index-11",
+  "lines": [
+   "m = [1, 2; 3, 4]",
+   "a = m[0:1, 1]"
+  ]
+ },
+ {
+  "name": "index-12",
+  "lines": [
+   "v = [10, 20, 30]",
+   "i = 1",
+   "a = v[i + 1]"
+  ]
+ },
+ {
+  "name": "fn-sin-0.5",
+  "lines": [
+   "a = sin(0.5)"
+  ]
+ },
+ {
+  "name": "fn-sin-2",
+  "lines": [
+   "a = sin(2)"
+  ]
+ },
+ {
+  "name": "fn-sin--1",
+  "lines": [
+   "a = sin(-1)"
+  ]
+ },
+ {
+  "name": "fn-sin-vec",
+  "lines": [
+   "a = sin([0.1, 0.2, 0.3])"
+  ]
+ },
+ {
+  "name": "fn-sin-argcount",
+  "lines": [
+   "a = sin(1, 2)"
+  ]
+ },
+ {
+  "name": "fn-sin-noarg",
+  "lines": [
+   "a = sin()"
+  ]
+ },
+ {
+  "name": "fn-cos-0.5",
+  "lines": [
+   "a = cos(0.5)"
+  ]
+ },
+ {
+  "name": "fn-cos-2",
+  "lines": [
+   "a = cos(2)"
+  ]
+ },
+ {
+  "name": "fn-cos--1",
+  "lines": [
+   "a = cos(-1)"
+  ]
+ },
+ {
+  "name": "fn-cos-vec",
+  "lines": [
+   "a = cos([0.1, 0.2, 0.3])"
+  ]
+ },
+ {
+  "name": "fn-cos-argcount",
+  "lines": [
+   "a = cos(1, 2)"
+  ]
+ },
+ {
+  "name": "fn-cos-noarg",
+  "lines": [
+   "a = cos()"
+  ]
+ },
+ {
+  "name": "fn-tan-0.5",
+  "lines": [
+   "a = tan(0.5)"
+  ]
+ },
+ {
+  "name": "fn-tan-2",
+  "lines": [
+   "a = tan(2)"
+  ]
+ },
+ {
+  "name": "fn-tan--1",
+  "lines": [
+   "a = tan(-1)"
+  ]
+ },
+ {
+  "name": "fn-tan-vec",
+  "lines": [
+   "a = tan([0.1, 0.2, 0.3])"
+  ]
+ },
+ {
+  "name": "fn-tan-argcount",
+  "lines": [
+   "a = tan(1, 2)"
+  ]
+ },
+ {
+  "name": "fn-tan-noarg",
+  "lines": [
+   "a = tan()"
+  ]
+ },
+ {
+  "name": "fn-asin-0.5",
+  "lines": [
+   "a = asin(0.5)"
+  ]
+ },
+ {
+  "name": "fn-asin-2",
+  "lines": [
+   "a = asin(2)"
+  ]
+ },
+ {
+  "name": "fn-asin--1",
+  "lines": [
+   "a = asin(-1)"
+  ]
+ },
+ {
+  "name": "fn-asin-vec",
+  "lines": [
+   "a = asin([0.1, 0.2, 0.3])"
+  ]
+ },
+ {
+  "name": "fn-asin-argcount",
+  "lines": [
+   "a = asin(1, 2)"
+  ]
+ },
+ {
+  "name": "fn-asin-noarg",
+  "lines": [
+   "a = asin()"
+  ]
+ },
+ {
+  "name": "fn-acos-0.5",
+  "lines": [
+   "a = acos(0.5)"
+  ]
+ },
+ {
+  "name": "fn-acos-2",
+  "lines": [
+   "a = acos(2)"
+  ]
+ },
+ {
+  "name": "fn-acos--1",
+  "lines": [
+   "a = acos(-1)"
+  ]
+ },
+ {
+  "name": "fn-acos-vec",
+  "lines": [
+   "a = acos([0.1, 0.2, 0.3])"
+  ]
+ },
+ {
+  "name": "fn-acos-argcount",
+  "lines": [
+   "a = acos(1, 2)"
+  ]
+ },
+ {
+  "name": "fn-acos-noarg",
+  "lines": [
+   "a = acos()"
+  ]
+ },
+ {
+  "name": "fn-atan-0.5",
+  "lines": [
+   "a = atan(0.5)"
+  ]
+ },
+ {
+  "name": "fn-atan-2",
+  "lines": [
+   "a = atan(2)"
+  ]
+ },
+ {
+  "name": "fn-atan--1",
+  "lines": [
+   "a = atan(-1)"
+  ]
+ },
+ {
+  "name": "fn-atan-vec",
+  "lines": [
+   "a = atan([0.1, 0.2, 0.3])"
+  ]
+ },
+ {
+  "name": "fn-atan-argcount",
+  "lines": [
+   "a = atan(1, 2)"
+  ]
+ },
+ {
+  "name": "fn-atan-noarg",
+  "lines": [
+   "a = atan()"
+  ]
+ },
+ {
+  "name": "fn-sinh-0.5",
+  "lines": [
+   "a = sinh(0.5)"
+  ]
+ },
+ {
+  "name": "fn-sinh-2",
+  "lines": [
+   "a = sinh(2)"
+  ]
+ },
+ {
+  "name": "fn-sinh--1",
+  "lines": [
+   "a = sinh(-1)"
+  ]
+ },
+ {
+  "name": "fn-sinh-vec",
+  "lines": [
+   "a = sinh([0.1, 0.2, 0.3])"
+  ]
+ },
+ {
+  "name": "fn-sinh-argcount",
+  "lines": [
+   "a = sinh(1, 2)"
+  ]
+ },
+ {
+  "name": "fn-sinh-noarg",
+  "lines": [
+   "a = sinh()"
+  ]
+ },
+ {
+  "name": "fn-cosh-0.5",
+  "lines": [
+   "a = cosh(0.5)"
+  ]
+ },
+ {
+  "name": "fn-cosh-2",
+  "lines": [
+   "a = cosh(2)"
+  ]
+ },
+ {
+  "name": "fn-cosh--1",
+  "lines": [
+   "a = cosh(-1)"
+  ]
+ },
+ {
+  "name": "fn-cosh-vec",
+  "lines": [
+   "a = cosh([0.1, 0.2, 0.3])"
+  ]
+ },
+ {
+  "name": "fn-cosh-argcount",
+  "lines": [
+   "a = cosh(1, 2)"
+  ]
+ },
+ {
+  "name": "fn-cosh-noarg",
+  "lines": [
+   "a = cosh()"
+  ]
+ },
+ {
+  "name": "fn-tanh-0.5",
+  "lines": [
+   "a = tanh(0.5)"
+  ]
+ },
+ {
+  "name": "fn-tanh-2",
+  "lines": [
+   "a = tanh(2)"
+  ]
+ },
+ {
+  "name": "fn-tanh--1",
+  "lines": [
+   "a = tanh(-1)"
+  ]
+ },
+ {
+  "name": "fn-tanh-vec",
+  "lines": [
+   "a = tanh([0.1, 0.2, 0.3])"
+  ]
+ },
+ {
+  "name": "fn-tanh-argcount",
+  "lines": [
+   "a = tanh(1, 2)"
+  ]
+ },
+ {
+  "name": "fn-tanh-noarg",
+  "lines": [
+   "a = tanh()"
+  ]
+ },
+ {
+  "name": "fn-asinh-0.5",
+  "lines": [
+   "a = asinh(0.5)"
+  ]
+ },
+ {
+  "name": "fn-asinh-2",
+  "lines": [
+   "a = asinh(2)"
+  ]
+ },
+ {
+  "name": "fn-asinh--1",
+  "lines": [
+   "a = asinh(-1)"
+  ]
+ },
+ {
+  "name": "fn-asinh-vec",
+  "lines": [
+   "a = asinh([0.1, 0.2, 0.3])"
+  ]
+ },
+ {
+  "name": "fn-asinh-argcount",
+  "lines": [
+   "a = asinh(1, 2)"
+  ]
+ },
+ {
+  "name": "fn-asinh-noarg",
+  "lines": [
+   "a = asinh()"
+  ]
+ },
+ {
+  "name": "fn-atanh-0.5",
+  "lines": [
+   "a = atanh(0.5)"
+  ]
+ },
+ {
+  "name": "fn-atanh-2",
+  "lines": [
+   "a = atanh(2)"
+  ]
+ },
+ {
+  "name": "fn-atanh--1",
+  "lines": [
+   "a = atanh(-1)"
+  ]
+ },
+ {
+  "name": "fn-atanh-vec",
+  "lines": [
+   "a = atanh([0.1, 0.2, 0.3])"
+  ]
+ },
+ {
+  "name": "fn-atanh-argcount",
+  "lines": [
+   "a = atanh(1, 2)"
+  ]
+ },
+ {
+  "name": "fn-atanh-noarg",
+  "lines": [
+   "a = atanh()"
+  ]
+ },
+ {
+  "name": "fn-abs-0.5",
+  "lines": [
+   "a = abs(0.5)"
+  ]
+ },
+ {
+  "name": "fn-abs-2",
+  "lines": [
+   "a = abs(2)"
+  ]
+ },
+ {
+  "name": "fn-abs--1",
+  "lines": [
+   "a = abs(-1)"
+  ]
+ },
+ {
+  "name": "fn-abs-vec",
+  "lines": [
+   "a = abs([0.1, 0.2, 0.3])"
+  ]
+ },
+ {
+  "name": "fn-abs-argcount",
+  "lines": [
+   "a = abs(1, 2)"
+  ]
+ },
+ {
+  "name": "fn-abs-noarg",
+  "lines": [
+   "a = abs()"
+  ]
+ },
+ {
+  "name": "fn-sign-0.5",
+  "lines": [
+   "a = sign(0.5)"
+  ]
+ },
+ {
+  "name": "fn-sign-2",
+  "lines": [
+   "a = sign(2)"
+  ]
+ },
+ {
+  "name": "fn-sign--1",
+  "lines": [
+   "a = sign(-1)"
+  ]
+ },
+ {
+  "name": "fn-sign-vec",
+  "lines": [
+   "a = sign([0.1, 0.2, 0.3])"
+  ]
+ },
+ {
+  "name": "fn-sign-argcount",
+  "lines": [
+   "a = sign(1, 2)"
+  ]
+ },
+ {
+  "name": "fn-sign-noarg",
+  "lines": [
+   "a = sign()"
+  ]
+ },
+ {
+  "name": "fn-round-0.5",
+  "lines": [
+   "a = round(0.5)"
+  ]
+ },
+ {
+  "name": "fn-round-2",
+  "lines": [
+   "a = round(2)"
+  ]
+ },
+ {
+  "name": "fn-round--1",
+  "lines": [
+   "a = round(-1)"
+  ]
+ },
+ {
+  "name": "fn-round-vec",
+  "lines": [
+   "a = round([0.1, 0.2, 0.3])"
+  ]
+ },
+ {
+  "name": "fn-round-argcount",
+  "lines": [
+   "a = round(1, 2)"
+  ]
+ },
+ {
+  "name": "fn-round-noarg",
+  "lines": [
+   "a = round()"
+  ]
+ },
+ {
+  "name": "fn-floor-0.5",
+  "lines": [
+   "a = floor(0.5)"
+  ]
+ },
+ {
+  "name": "fn-floor-2",
+  "lines": [
+   "a = floor(2)"
+  ]
+ },
+ {
+  "name": "fn-floor--1",
+  "lines": [
+   "a = floor(-1)"
+  ]
+ },
+ {
+  "name": "fn-floor-vec",
+  "lines": [
+   "a = floor([0.1, 0.2, 0.3])"
+  ]
+ },
+ {
+  "name": "fn-floor-argcount",
+  "lines": [
+   "a = floor(1, 2)"
+  ]
+ },
+ {
+  "name": "fn-floor-noarg",
+  "lines": [
+   "a = floor()"
+  ]
+ },
+ {
+  "name": "fn-ceil-0.5",
+  "lines": [
+   "a = ceil(0.5)"
+  ]
+ },
+ {
+  "name": "fn-ceil-2",
+  "lines": [
+   "a = ceil(2)"
+  ]
+ },
+ {
+  "name": "fn-ceil--1",
+  "lines": [
+   "a = ceil(-1)"
+  ]
+ },
+ {
+  "name": "fn-ceil-vec",
+  "lines": [
+   "a = ceil([0.1, 0.2, 0.3])"
+  ]
+ },
+ {
+  "name": "fn-ceil-argcount",
+  "lines": [
+   "a = ceil(1, 2)"
+  ]
+ },
+ {
+  "name": "fn-ceil-noarg",
+  "lines": [
+   "a = ceil()"
+  ]
+ },
+ {
+  "name": "fn-sqrt-0.5",
+  "lines": [
+   "a = sqrt(0.5)"
+  ]
+ },
+ {
+  "name": "fn-sqrt-2",
+  "lines": [
+   "a = sqrt(2)"
+  ]
+ },
+ {
+  "name": "fn-sqrt--1",
+  "lines": [
+   "a = sqrt(-1)"
+  ]
+ },
+ {
+  "name": "fn-sqrt-vec",
+  "lines": [
+   "a = sqrt([0.1, 0.2, 0.3])"
+  ]
+ },
+ {
+  "name": "fn-sqrt-argcount",
+  "lines": [
+   "a = sqrt(1, 2)"
+  ]
+ },
+ {
+  "name": "fn-sqrt-noarg",
+  "lines": [
+   "a = sqrt()"
+  ]
+ },
+ {
+  "name": "fn-exp-0.5",
+  "lines": [
+   "a = exp(0.5)"
+  ]
+ },
+ {
+  "name": "fn-exp-2",
+  "lines": [
+   "a = exp(2)"
+  ]
+ },
+ {
+  "name": "fn-exp--1",
+  "lines": [
+   "a = exp(-1)"
+  ]
+ },
+ {
+  "name": "fn-exp-vec",
+  "lines": [
+   "a = exp([0.1, 0.2, 0.3])"
+  ]
+ },
+ {
+  "name": "fn-exp-argcount",
+  "lines": [
+   "a = exp(1, 2)"
+  ]
+ },
+ {
+  "name": "fn-exp-noarg",
+  "lines": [
+   "a = exp()"
+  ]
+ },
+ {
+  "name": "fn-ln-0.5",
+  "lines": [
+   "a = ln(0.5)"
+  ]
+ },
+ {
+  "name": "fn-ln-2",
+  "lines": [
+   "a = ln(2)"
+  ]
+ },
+ {
+  "name": "fn-ln--1",
+  "lines": [
+   "a = ln(-1)"
+  ]
+ },
+ {
+  "name": "fn-ln-vec",
+  "lines": [
+   "a = ln([0.1, 0.2, 0.3])"
+  ]
+ },
+ {
+  "name": "fn-ln-argcount",
+  "lines": [
+   "a = ln(1, 2)"
+  ]
+ },
+ {
+  "name": "fn-ln-noarg",
+  "lines": [
+   "a = ln()"
+  ]
+ },
+ {
+  "name": "fn-log-0.5",
+  "lines": [
+   "a = log(0.5)"
+  ]
+ },
+ {
+  "name": "fn-log-2",
+  "lines": [
+   "a = log(2)"
+  ]
+ },
+ {
+  "name": "fn-log--1",
+  "lines": [
+   "a = log(-1)"
+  ]
+ },
+ {
+  "name": "fn-log-vec",
+  "lines": [
+   "a = log([0.1, 0.2, 0.3])"
+  ]
+ },
+ {
+  "name": "fn-log-argcount",
+  "lines": [
+   "a = log(1, 2)"
+  ]
+ },
+ {
+  "name": "fn-log-noarg",
+  "lines": [
+   "a = log()"
+  ]
+ },
+ {
+  "name": "fn-log2-0.5",
+  "lines": [
+   "a = log2(0.5)"
+  ]
+ },
+ {
+  "name": "fn-log2-2",
+  "lines": [
+   "a = log2(2)"
+  ]
+ },
+ {
+  "name": "fn-log2--1",
+  "lines": [
+   "a = log2(-1)"
+  ]
+ },
+ {
+  "name": "fn-log2-vec",
+  "lines": [
+   "a = log2([0.1, 0.2, 0.3])"
+  ]
+ },
+ {
+  "name": "fn-log2-argcount",
+  "lines": [
+   "a = log2(1, 2)"
+  ]
+ },
+ {
+  "name": "fn-log2-noarg",
+  "lines": [
+   "a = log2()"
+  ]
+ },
+ {
+  "name": "fn-log10-0.5",
+  "lines": [
+   "a = log10(0.5)"
+  ]
+ },
+ {
+  "name": "fn-log10-2",
+  "lines": [
+   "a = log10(2)"
+  ]
+ },
+ {
+  "name": "fn-log10--1",
+  "lines": [
+   "a = log10(-1)"
+  ]
+ },
+ {
+  "name": "fn-log10-vec",
+  "lines": [
+   "a = log10([0.1, 0.2, 0.3])"
+  ]
+ },
+ {
+  "name": "fn-log10-argcount",
+  "lines": [
+   "a = log10(1, 2)"
+  ]
+ },
+ {
+  "name": "fn-log10-noarg",
+  "lines": [
+   "a = log10()"
+  ]
+ },
+ {
+  "name": "fn-factorial-0.5",
+  "lines": [
+   "a = factorial(0.5)"
+  ]
+ },
+ {
+  "name": "fn-factorial-2",
+  "lines": [
+   "a = factorial(2)"
+  ]
+ },
+ {
+  "name": "fn-factorial--1",
+  "lines": [
+   "a = factorial(-1)"
+  ]
+ },
+ {
+  "name": "fn-factorial-vec",
+  "lines": [
+   "a = factorial([0.1, 0.2, 0.3])"
+  ]
+ },
+ {
+  "name": "fn-factorial-argcount",
+  "lines": [
+   "a = factorial(1, 2)"
+  ]
+ },
+ {
+  "name": "fn-factorial-noarg",
+  "lines": [
+   "a = factorial()"
+  ]
+ },
+ {
+  "name": "fn-gamma-0.5",
+  "lines": [
+   "a = gamma(0.5)"
+  ]
+ },
+ {
+  "name": "fn-gamma-2",
+  "lines": [
+   "a = gamma(2)"
+  ]
+ },
+ {
+  "name": "fn-gamma--1",
+  "lines": [
+   "a = gamma(-1)"
+  ]
+ },
+ {
+  "name": "fn-gamma-vec",
+  "lines": [
+   "a = gamma([0.1, 0.2, 0.3])"
+  ]
+ },
+ {
+  "name": "fn-gamma-argcount",
+  "lines": [
+   "a = gamma(1, 2)"
+  ]
+ },
+ {
+  "name": "fn-gamma-noarg",
+  "lines": [
+   "a = gamma()"
+  ]
+ },
+ {
+  "name": "fn-erf-0.5",
+  "lines": [
+   "a = erf(0.5)"
+  ]
+ },
+ {
+  "name": "fn-erf-2",
+  "lines": [
+   "a = erf(2)"
+  ]
+ },
+ {
+  "name": "fn-erf--1",
+  "lines": [
+   "a = erf(-1)"
+  ]
+ },
+ {
+  "name": "fn-erf-vec",
+  "lines": [
+   "a = erf([0.1, 0.2, 0.3])"
+  ]
+ },
+ {
+  "name": "fn-erf-argcount",
+  "lines": [
+   "a = erf(1, 2)"
+  ]
+ },
+ {
+  "name": "fn-erf-noarg",
+  "lines": [
+   "a = erf()"
+  ]
+ },
+ {
+  "name": "fn-258",
+  "lines": [
+   "a = atan2(1, 2)"
+  ]
+ },
+ {
+  "name": "fn-259",
+  "lines": [
+   "a = mod(7, 3)"
+  ]
+ },
+ {
+  "name": "fn-260",
+  "lines": [
+   "a = mod(-7, 3)"
+  ]
+ },
+ {
+  "name": "fn-261",
+  "lines": [
+   "a = mod(5)"
+  ]
+ },
+ {
+  "name": "fn-262",
+  "lines": [
+   "a = hypot(3, 4)"
+  ]
+ },
+ {
+  "name": "fn-263",
+  "lines": [
+   "a = gcd(12, 18)"
+  ]
+ },
+ {
+  "name": "fn-264",
+  "lines": [
+   "a = lcm(4, 6)"
+  ]
+ },
+ {
+  "name": "fn-265",
+  "lines": [
+   "a = nchoosek(5, 2)"
+  ]
+ },
+ {
+  "name": "fn-266",
+  "lines": [
+   "a = root(3, 27)"
+  ]
+ },
+ {
+  "name": "fn-267",
+  "lines": [
+   "a = power(2, 8)"
+  ]
+ },
+ {
+  "name": "fn-268",
+  "lines": [
+   "a = round(1.234, 2)"
+  ]
+ },
+ {
+  "name": "fn-269",
+  "lines": [
+   "a = round(1.5)"
+  ]
+ },
+ {
+  "name": "fn-270",
+  "lines": [
+   "a = log(8, 2)"
+  ]
+ },
+ {
+  "name": "fn-271",
+  "lines": [
+   "a = max(1, 5, 3)"
+  ]
+ },
+ {
+  "name": "fn-272",
+  "lines": [
+   "a = min(4, 2, 8)"
+  ]
+ },
+ {
+  "name": "fn-273",
+  "lines": [
+   "a = max()"
+  ]
+ },
+ {
+  "name": "fn-274",
+  "lines": [
+   "a = max([1, 5, 3])"
+  ]
+ },
+ {
+  "name": "fn-275",
+  "lines": [
+   "a = min([4, 2; 8, 1])"
+  ]
+ },
+ {
+  "name": "fn-276",
+  "lines": [
+   "a = sum([1, 2, 3])"
+  ]
+ },
+ {
+  "name": "fn-277",
+  "lines": [
+   "a = sum([1, 2; 3, 4])"
+  ]
+ },
+ {
+  "name": "fn-278",
+  "lines": [
+   "a = mean([1, 2, 3, 4])"
+  ]
+ },
+ {
+  "name": "fn-279",
+  "lines": [
+   "a = median([5, 1, 3])"
+  ]
+ },
+ {
+  "name": "fn-280",
+  "lines": [
+   "a = mode([1, 2, 2, 3])"
+  ]
+ },
+ {
+  "name": "fn-281",
+  "lines": [
+   "a = range([1, 5, 3])"
+  ]
+ },
+ {
+  "name": "fn-282",
+  "lines": [
+   "a = stdev([1, 2, 3, 4])"
+  ]
+ },
+ {
+  "name": "fn-283",
+  "lines": [
+   "a = variance([1, 2, 3, 4])"
+  ]
+ },
+ {
+  "name": "fn-284",
+  "lines": [
+   "a = prod([1, 2, 3, 4])"
+  ]
+ },
+ {
+  "name": "fn-285",
+  "lines": [
+   "a = cumsum([1, 2, 3])"
+  ]
+ },
+ {
+  "name": "fn-286",
+  "lines": [
+   "a = norm([3, 4])"
+  ]
+ },
+ {
+  "name": "fn-287",
+  "lines": [
+   "a = dot([1, 2, 3], [4, 5, 6])"
+  ]
+ },
+ {
+  "name": "fn-288",
+  "lines": [
+   "a = cross([1, 0, 0], [0, 1, 0])"
+  ]
+ },
+ {
+  "name": "fn-289",
+  "lines": [
+   "a = det([1, 2; 3, 4])"
+  ]
+ },
+ {
+  "name": "fn-290",
+  "lines": [
+   "a = det([1, 2, 3])"
+  ]
+ },
+ {
+  "name": "fn-291",
+  "lines": [
+   "a = trace([1, 2; 3, 4])"
+  ]
+ },
+ {
+  "name": "fn-292",
+  "lines": [
+   "a = size([1, 2, 3])"
+  ]
+ },
+ {
+  "name": "fn-293",
+  "lines": [
+   "a = numel([1, 2; 3, 4])"
+  ]
+ },
+ {
+  "name": "fn-294",
+  "lines": [
+   "a = length([1, 2, 3])"
+  ]
+ },
+ {
+  "name": "fn-295",
+  "lines": [
+   "a = fliplr([1, 2, 3])"
+  ]
+ },
+ {
+  "name": "fn-296",
+  "lines": [
+   "a = flipud([1; 2; 3])"
+  ]
+ },
+ {
+  "name": "fn-297",
+  "lines": [
+   "a = inverselu([1, 2; 3, 4])"
+  ]
+ },
+ {
+  "name": "fn-298",
+  "lines": [
+   "a = solve([2, 1; 1, 3], [3; 5])"
+  ]
+ },
+ {
+  "name": "fn-299",
+  "lines": [
+   "a = matpow([1, 1; 0, 1], 3)"
+  ]
+ },
+ {
+  "name": "fn-300",
+  "lines": [
+   "a = diag([1, 2, 3])"
+  ]
+ },
+ {
+  "name": "fn-301",
+  "lines": [
+   "a = sort([3, 1, 2])"
+  ]
+ },
+ {
+  "name": "fn-302",
+  "lines": [
+   "a = cumprod([1, 2, 3])"
+  ]
+ },
+ {
+  "name": "fn-303",
+  "lines": [
+   "a = abs([-1, 2, -3])"
+  ]
+ },
+ {
+  "name": "fn-304",
+  "lines": [
+   "a = sqrt([4, 9, 16])"
+  ]
+ },
+ {
+  "name": "fn-305",
+  "lines": [
+   "a = sqrt(-4)"
+  ]
+ },
+ {
+  "name": "fn-306",
+  "lines": [
+   "a = ln(-1)"
+  ]
+ },
+ {
+  "name": "fn-307",
+  "lines": [
+   "a = asin(2)"
+  ]
+ },
+ {
+  "name": "fn-308",
+  "lines": [
+   "a = sum([1, 2, 3] m)"
+  ]
+ },
+ {
+  "name": "fn-309",
+  "lines": [
+   "a = mean([1, 2, 3] m)"
+  ]
+ },
+ {
+  "name": "fn-310",
+  "lines": [
+   "a = max([1, 2, 3] m)"
+  ]
+ },
+ {
+  "name": "fn-311",
+  "lines": [
+   "a = sin(2 m)"
+  ]
+ },
+ {
+  "name": "fn-312",
+  "lines": [
+   "a = sqrt(9 m ^ 2)"
+  ]
+ },
+ {
+  "name": "fn-313",
+  "lines": [
+   "a = abs(-3 m)"
+  ]
+ },
+ {
+  "name": "fn-314",
+  "lines": [
+   "a = factorial(-1)"
+  ]
+ },
+ {
+  "name": "fn-315",
+  "lines": [
+   "a = factorial(2.5)"
+  ]
+ },
+ {
+  "name": "fn-316",
+  "lines": [
+   "a = factorial(5)"
+  ]
+ },
+ {
+  "name": "fn-317",
+  "lines": [
+   "a = IfElse(3, >, 2, 10, 20)"
+  ]
+ },
+ {
+  "name": "fn-318",
+  "lines": [
+   "a = IfElse(3, ==, 2, 10, 20)"
+  ]
+ },
+ {
+  "name": "fn-319",
+  "lines": [
+   "a = IfElse(2, <=, 2, 10, 20)"
+  ]
+ },
+ {
+  "name": "fn-320",
+  "lines": [
+   "a = IfElse(3, !=, 2, 1, 0)"
+  ]
+ },
+ {
+  "name": "fn-mean-big",
+  "lines": [
+   "v = linspace(0, 1, 1001)",
+   "a = mean(v)"
+  ]
+ },
+ {
+  "name": "fn-fft",
+  "lines": [
+   "v = [1, 0, -1, 0]",
+   "a = abs(fft(v, 1))"
+  ]
+ },
+ {
+  "name": "fn-polyfit",
+  "lines": [
+   "x = [0, 1, 2, 3]",
+   "y = [1, 3, 5, 7]",
+   "a = polyfit(1, x, y)"
+  ]
+ },
+ {
+  "name": "fn-trapz",
+  "lines": [
+   "x = [0, 1, 2]",
+   "y = [0, 1, 4]",
+   "a = Integrate(x, y)"
+  ]
+ },
+ {
+  "name": "fn-interp",
+  "lines": [
+   "x = [0, 1, 2]",
+   "y = [0, 1, 4]",
+   "a = interpolate(y, 5)"
+  ]
+ },
+ {
+  "name": "doc-beam",
+  "lines": [
+   "E_mod = 200 GPa",
+   "L = 4 m",
+   "F = 40 kN",
+   "I = 8e-5 m ^ 4",
+   "delta = F * L ^ 3 / (3 * E_mod * I)",
+   "k = F / delta",
+   "ratio = delta / L"
+  ]
+ },
+ {
+  "name": "doc-vectors",
+  "lines": [
+   "v = [1, 2, 3] m",
+   "w = v * 2",
+   "s = sum(v)",
+   "M = [1, 2; 3, 4]",
+   "N = M * M",
+   "T = transpose(M)"
+  ]
+ },
+ {
+  "name": "doc-bignum",
+  "lines": [
+   "big = 1e308 * 10",
+   "a = big + 1",
+   "b = big - big",
+   "c = 1 / big"
+  ]
+ },
+ {
+  "name": "fn-asec-scalar",
+  "lines": [
+   "a = asec(2)"
+  ]
+ },
+ {
+  "name": "fn-asec-vec",
+  "lines": [
+   "v = [2, 3, 4]",
+   "a = asec(v)"
+  ]
+ },
+ {
+  "name": "fn-asec-small",
+  "lines": [
+   "a = asec(0.5)"
+  ]
+ },
+ {
+  "name": "fn-acsc-scalar",
+  "lines": [
+   "a = acsc(2)"
+  ]
+ },
+ {
+  "name": "fn-acsc-vec",
+  "lines": [
+   "v = [2, 3, 4]",
+   "a = acsc(v)"
+  ]
+ },
+ {
+  "name": "fn-acsc-small",
+  "lines": [
+   "a = acsc(0.5)"
+  ]
+ },
+ {
+  "name": "fn-acot-scalar",
+  "lines": [
+   "a = acot(2)"
+  ]
+ },
+ {
+  "name": "fn-acot-vec",
+  "lines": [
+   "v = [2, 3, 4]",
+   "a = acot(v)"
+  ]
+ },
+ {
+  "name": "fn-acot-small",
+  "lines": [
+   "a = acot(0.5)"
+  ]
+ },
+ {
+  "name": "fn-asech-scalar",
+  "lines": [
+   "a = asech(2)"
+  ]
+ },
+ {
+  "name": "fn-asech-vec",
+  "lines": [
+   "v = [2, 3, 4]",
+   "a = asech(v)"
+  ]
+ },
+ {
+  "name": "fn-asech-small",
+  "lines": [
+   "a = asech(0.5)"
+  ]
+ },
+ {
+  "name": "fn-acsch-scalar",
+  "lines": [
+   "a = acsch(2)"
+  ]
+ },
+ {
+  "name": "fn-acsch-vec",
+  "lines": [
+   "v = [2, 3, 4]",
+   "a = acsch(v)"
+  ]
+ },
+ {
+  "name": "fn-acsch-small",
+  "lines": [
+   "a = acsch(0.5)"
+  ]
+ },
+ {
+  "name": "fn-acoth-scalar",
+  "lines": [
+   "a = acoth(2)"
+  ]
+ },
+ {
+  "name": "fn-acoth-vec",
+  "lines": [
+   "v = [2, 3, 4]",
+   "a = acoth(v)"
+  ]
+ },
+ {
+  "name": "fn-acoth-small",
+  "lines": [
+   "a = acoth(0.5)"
+  ]
+ },
+ {
+  "name": "fn-isnan-vec",
+  "lines": [
+   "v = [1, 2, 3]",
+   "a = isnan(v)"
+  ]
+ },
+ {
+  "name": "fn-isnan-nan",
+  "lines": [
+   "a = isnan(0 / 0.0)"
+  ]
+ },
+ {
+  "name": "fn-isinf-inf",
+  "lines": [
+   "a = isinf(1 / 0.0)"
+  ]
+ },
+ {
+  "name": "fn-isinf-vec",
+  "lines": [
+   "v = [1, 2, 3]",
+   "a = isinf(v)"
+  ]
+ },
+ {
+  "name": "fn-maxu",
+  "lines": [
+   "a = maxu(3 m, 5 m, 1 m)"
+  ]
+ },
+ {
+  "name": "fn-maxu-vec",
+  "lines": [
+   "v = [3, 9, 1] m",
+   "a = maxu(v, 4 m)"
+  ]
+ },
+ {
+  "name": "fn-minu",
+  "lines": [
+   "a = minu(3 m, 5 m, 1 m)"
+  ]
+ },
+ {
+  "name": "fn-maxind",
+  "lines": [
+   "v = [3, 9, 1, 9]",
+   "a = maxind(v)"
+  ]
+ },
+ {
+  "name": "fn-minind",
+  "lines": [
+   "v = [3, 9, 1, 9]",
+   "a = minind(v)"
+  ]
+ },
+ {
+  "name": "fn-maxind-matrix",
+  "lines": [
+   "M = [1, 5; 7, 2]",
+   "a = maxind(M)"
+  ]
+ },
+ {
+  "name": "fn-minind-unit",
+  "lines": [
+   "v = [3, 9, 1] m",
+   "a = minind(v)"
+  ]
+ },
+ {
+  "name": "fn-cv",
+  "lines": [
+   "v = [2, 4, 4, 4, 5, 5, 7, 9]",
+   "a = cv(v)"
+  ]
+ },
+ {
+  "name": "fn-cv-small",
+  "lines": [
+   "a = cv([1, 2, 3])"
+  ]
+ },
+ {
+  "name": "fn-percentile",
+  "lines": [
+   "v = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]",
+   "a = percentile(v, 25)"
+  ]
+ },
+ {
+  "name": "fn-percentile-50",
+  "lines": [
+   "v = [9, 1, 5, 3]",
+   "a = percentile(v, 50)"
+  ]
+ },
+ {
+  "name": "fn-percentile-clip",
+  "lines": [
+   "v = [9, 1, 5, 3]",
+   "a = percentile(v, 150)"
+  ]
+ },
+ {
+  "name": "fn-percentile-unit",
+  "lines": [
+   "v = [9, 1, 5, 3] m",
+   "a = percentile(v, 75)"
+  ]
+ },
+ {
+  "name": "fn-percentile-matrix",
+  "lines": [
+   "M = [1, 2; 3, 4]",
+   "a = percentile(M, 90)"
+  ]
+ },
+ {
+  "name": "fn-quantile",
+  "lines": [
+   "v = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]",
+   "a = quantile(v, 0.25)"
+  ]
+ },
+ {
+  "name": "fn-quantile-unit",
+  "lines": [
+   "v = [9, 1, 5, 3] kg",
+   "a = quantile(v, 0.5)"
+  ]
+ },
+ {
+  "name": "fn-quantile-one",
+  "lines": [
+   "a = quantile([4], 0.3)"
+  ]
+ },
+ {
+  "name": "fn-diff-row",
+  "lines": [
+   "v = [1, 4, 9, 16]",
+   "a = diff(v)"
+  ]
+ },
+ {
+  "name": "fn-diff-col",
+  "lines": [
+   "v = [1; 4; 9; 16]",
+   "a = diff(v)"
+  ]
+ },
+ {
+  "name": "fn-diff-unit",
+  "lines": [
+   "v = [1, 4, 9, 16] m",
+   "a = diff(v)"
+  ]
+ },
+ {
+  "name": "fn-diff-matrix",
+  "lines": [
+   "M = [1, 2; 4, 8]",
+   "a = diff(M)"
+  ]
+ },
+ {
+  "name": "fn-skewness",
+  "lines": [
+   "v = [1, 2, 3, 4, 10]",
+   "a = skewness(v)"
+  ]
+ },
+ {
+  "name": "fn-skewness-few",
+  "lines": [
+   "a = skewness([1, 2])"
+  ]
+ },
+ {
+  "name": "fn-skewness-flat",
+  "lines": [
+   "a = skewness([3, 3, 3, 3])"
+  ]
+ },
+ {
+  "name": "fn-kurtosis",
+  "lines": [
+   "v = [1, 2, 3, 4, 10, 2]",
+   "a = kurtosis(v)"
+  ]
+ },
+ {
+  "name": "fn-kurtosis-few",
+  "lines": [
+   "a = kurtosis([1, 2, 3])"
+  ]
+ },
+ {
+  "name": "fn-kurtosis-flat",
+  "lines": [
+   "a = kurtosis([3, 3, 3, 3, 3])"
+  ]
+ },
+ {
+  "name": "fn-corr",
+  "lines": [
+   "x = [1, 2, 3, 4, 5]",
+   "y = [2, 4, 5, 4, 5]",
+   "a = corr(x, y)"
+  ]
+ },
+ {
+  "name": "fn-corr-unit",
+  "lines": [
+   "x = [1, 2, 3] m",
+   "y = [3, 2, 1] s",
+   "a = corr(x, y)"
+  ]
+ },
+ {
+  "name": "fn-corr-flat",
+  "lines": [
+   "a = corr([1, 1, 1], [1, 2, 3])"
+  ]
+ },
+ {
+  "name": "fn-corr-one",
+  "lines": [
+   "a = corr([1], [2])"
+  ]
+ },
+ {
+  "name": "fn-cov",
+  "lines": [
+   "x = [1, 2, 3, 4, 5]",
+   "y = [2, 4, 5, 4, 5]",
+   "a = cov(x, y)"
+  ]
+ },
+ {
+  "name": "fn-cov-unit",
+  "lines": [
+   "x = [1, 2, 3] m",
+   "y = [3, 2, 1] s",
+   "a = cov(x, y)"
+  ]
+ },
+ {
+  "name": "fn-cov-one",
+  "lines": [
+   "x = [1, 2, 3, 4]",
+   "a = cov(x)"
+  ]
+ },
+ {
+  "name": "fn-cummax",
+  "lines": [
+   "v = [1, 3, 2, 5, 4]",
+   "a = cummax(v)"
+  ]
+ },
+ {
+  "name": "fn-cummax-col",
+  "lines": [
+   "v = [1; 3; 2; 5; 4] m",
+   "a = cummax(v)"
+  ]
+ },
+ {
+  "name": "fn-cummin",
+  "lines": [
+   "v = [5, 3, 4, 1, 2]",
+   "a = cummin(v)"
+  ]
+ },
+ {
+  "name": "fn-cummax-matrix",
+  "lines": [
+   "M = [1, 3; 2, 0]",
+   "a = cummax(M)"
+  ]
+ },
+ {
+  "name": "fn-createmat",
+  "lines": [
+   "M = creatematrix(7, 0, 2, 3)"
+  ]
+ },
+ {
+  "name": "fn-createmat-dash",
+  "lines": [
+   "M = create-matrix(7, 0, 2, 3)"
+  ]
+ },
+ {
+  "name": "fn-createmat-default",
+  "lines": [
+   "M = creatematrix(4, 0, 3)"
+  ]
+ },
+ {
+  "name": "fn-createmat-unit",
+  "lines": [
+   "M = creatematrix(7 m, 0, 2, 2)"
+  ]
+ },
+ {
+  "name": "fn-csnorm",
+  "lines": [
+   "M = [1, -2; 3, 4]",
+   "a = csnorm(M)"
+  ]
+ },
+ {
+  "name": "fn-rsnorm",
+  "lines": [
+   "M = [1, -2; 3, 4]",
+   "a = rsnorm(M)"
+  ]
+ },
+ {
+  "name": "fn-csnorm-unit",
+  "lines": [
+   "M = [1, -2; 3, 4] m",
+   "a = csnorm(M)"
+  ]
+ },
+ {
+  "name": "fn-rsnorm-vec",
+  "lines": [
+   "v = [1, -2, 5]",
+   "a = rsnorm(v)"
+  ]
+ },
+ {
+  "name": "fn-dotmult",
+  "lines": [
+   "A = [1, 2; 3, 4]",
+   "B = [5, 6; 7, 8]",
+   "C = dotmult(A, B)"
+  ]
+ },
+ {
+  "name": "fn-dotmult-unit",
+  "lines": [
+   "A = [1, 2; 3, 4] m",
+   "B = [5, 6; 7, 8] s",
+   "C = dotmult(A, B)"
+  ]
+ },
+ {
+  "name": "fn-dotdiv",
+  "lines": [
+   "A = [1, 2; 3, 4]",
+   "B = [5, 6; 7, 8]",
+   "C = dotdiv(A, B)"
+  ]
+ },
+ {
+  "name": "fn-dotdiv-unit",
+  "lines": [
+   "A = [10, 20] m",
+   "B = [5, 4] s",
+   "C = dotdiv(A, B)"
+  ]
+ },
+ {
+  "name": "fn-dotmult-short",
+  "lines": [
+   "A = [1, 2, 3]",
+   "B = [4, 5]",
+   "C = dotmult(A, B)"
+  ]
+ },
+ {
+  "name": "fn-dotdiv-short",
+  "lines": [
+   "A = [1, 2, 3]",
+   "B = [4, 5]",
+   "C = dotdiv(A, B)"
+  ]
+ },
+ {
+  "name": "fn-dotdiv-zero",
+  "lines": [
+   "A = [1, 2]",
+   "B = [0, 2]",
+   "C = dotdiv(A, B)"
+  ]
+ },
+ {
+  "name": "fn-threshold",
+  "lines": [
+   "v = [1, 5, 9, 3]",
+   "a = threshold(v, 2, 6)"
+  ]
+ },
+ {
+  "name": "fn-threshold-low",
+  "lines": [
+   "v = [1, 5, 9, 3]",
+   "a = threshold(v, 4)"
+  ]
+ },
+ {
+  "name": "fn-threshold-unit",
+  "lines": [
+   "v = [1, 5, 9, 3] m",
+   "a = threshold(v, 2 m, 6 m)"
+  ]
+ },
+ {
+  "name": "fn-threshold-mixed-unit",
+  "lines": [
+   "v = [1, 5] m",
+   "a = threshold(v, 2 s, 6 s)"
+  ]
+ },
+ {
+  "name": "fn-threshold-only",
+  "lines": [
+   "v = [1, 5]",
+   "a = threshold(v)"
+  ]
+ },
+ {
+  "name": "fn-isrow",
+  "lines": [
+   "a = isrow([1, 2, 3])",
+   "b = isrow([1; 2])",
+   "c = isrow(5)"
+  ]
+ },
+ {
+  "name": "fn-iscolumn",
+  "lines": [
+   "a = iscolumn([1; 2; 3])",
+   "b = iscolumn([1, 2])",
+   "c = iscolumn(5)"
+  ]
+ },
+ {
+  "name": "fn-ismatrix",
+  "lines": [
+   "a = ismatrix([1, 2; 3, 4])",
+   "b = ismatrix([1, 2])",
+   "c = ismatrix(5)"
+  ]
+ },
+ {
+  "name": "fn-reshape",
+  "lines": [
+   "A = [1, 2, 3; 4, 5, 6]",
+   "B = reshape(A, 3, 2)"
+  ]
+ },
+ {
+  "name": "fn-reshape-vec",
+  "lines": [
+   "v = [1, 2, 3, 4, 5, 6]",
+   "B = reshape(v, 2, 3)"
+  ]
+ },
+ {
+  "name": "fn-reshape-long",
+  "lines": [
+   "v = [1, 2, 3, 4, 5, 6]",
+   "B = reshape(v, 2, 2)"
+  ]
+ },
+ {
+  "name": "fn-reshape-short",
+  "lines": [
+   "v = [1, 2, 3, 4, 5]",
+   "B = reshape(v, 2, 4)"
+  ]
+ },
+ {
+  "name": "fn-reshape-short2",
+  "lines": [
+   "v = [1, 2, 3, 4, 5]",
+   "B = reshape(v, 2, 3)"
+  ]
+ },
+ {
+  "name": "fn-reshape-unit",
+  "lines": [
+   "v = [1, 2, 3, 4] m",
+   "B = reshape(v, 2, 2)"
+  ]
+ },
+ {
+  "name": "fn-repmat",
+  "lines": [
+   "A = [1, 2; 3, 4]",
+   "B = repmat(A, 2, 3)"
+  ]
+ },
+ {
+  "name": "fn-repmat-one",
+  "lines": [
+   "A = [1, 2]",
+   "B = repmat(A, 2)"
+  ]
+ },
+ {
+  "name": "fn-repmat-unit",
+  "lines": [
+   "A = [1, 2] m",
+   "B = repmat(A, 2, 1)"
+  ]
+ },
+ {
+  "name": "fn-triu",
+  "lines": [
+   "A = [1, 2, 3; 4, 5, 6; 7, 8, 9]",
+   "B = triu(A)"
+  ]
+ },
+ {
+  "name": "fn-triu-k",
+  "lines": [
+   "A = [1, 2, 3; 4, 5, 6; 7, 8, 9]",
+   "B = triu(A, 1)"
+  ]
+ },
+ {
+  "name": "fn-tril",
+  "lines": [
+   "A = [1, 2, 3; 4, 5, 6; 7, 8, 9]",
+   "B = tril(A)"
+  ]
+ },
+ {
+  "name": "fn-tril-k",
+  "lines": [
+   "A = [1, 2, 3; 4, 5, 6; 7, 8, 9]",
+   "B = tril(A, -1)"
+  ]
+ },
+ {
+  "name": "fn-matur",
+  "lines": [
+   "A = [1, 2, 3; 4, 5, 6; 7, 8, 9]",
+   "B = matur(A)"
+  ]
+ },
+ {
+  "name": "fn-matll",
+  "lines": [
+   "A = [1, 2, 3; 4, 5, 6; 7, 8, 9]",
+   "B = matll(A)"
+  ]
+ },
+ {
+  "name": "fn-matll-k",
+  "lines": [
+   "A = [1, 2, 3; 4, 5, 6; 7, 8, 9]",
+   "B = matll(A, -1)"
+  ]
+ },
+ {
+  "name": "fn-triu-rect",
+  "lines": [
+   "A = [1, 2, 3; 4, 5, 6]",
+   "B = triu(A)"
+  ]
+ },
+ {
+  "name": "fn-kron",
+  "lines": [
+   "A = [1, 2; 3, 4]",
+   "B = [0, 1; 1, 0]",
+   "C = kron(A, B)"
+  ]
+ },
+ {
+  "name": "fn-kron-unit",
+  "lines": [
+   "A = [1, 2] m",
+   "B = [3; 4] s",
+   "C = kron(A, B)"
+  ]
+ },
+ {
+  "name": "fn-full",
+  "lines": [
+   "A = full(2, 3, 7)"
+  ]
+ },
+ {
+  "name": "fn-full-square",
+  "lines": [
+   "A = full(2, 7)"
+  ]
+ },
+ {
+  "name": "fn-full-unit",
+  "lines": [
+   "A = full(2, 2, 7 m)"
+  ]
+ },
+ {
+  "name": "fn-cholesky",
+  "lines": [
+   "A = [4, 2; 2, 3]",
+   "U = cholesky(A)"
+  ]
+ },
+ {
+  "name": "fn-cholesky-3",
+  "lines": [
+   "A = [25, 15, -5; 15, 18, 0; -5, 0, 11]",
+   "U = cholesky(A)"
+  ]
+ },
+ {
+  "name": "fn-cholesky-unit",
+  "lines": [
+   "A = [4, 2; 2, 3] m^2",
+   "U = cholesky(A)"
+  ]
+ },
+ {
+  "name": "fn-ludecomp",
+  "lines": [
+   "A = [2, 1, 1; 4, 3, 3; 8, 7, 9]",
+   "U = ludecomp(A)"
+  ]
+ },
+ {
+  "name": "fn-ludecomp-zero",
+  "lines": [
+   "A = [0, 1; 1, 1]",
+   "U = ludecomp(A)"
+  ]
+ },
+ {
+  "name": "fn-ludecomp-unit",
+  "lines": [
+   "A = [2, 1; 4, 3] m",
+   "U = ludecomp(A)"
+  ]
+ },
+ {
+  "name": "fn-gausse",
+  "lines": [
+   "A = [2, 1, -1; -3, -1, 2; -2, 1, 2]",
+   "b = [8; -11; -3]",
+   "x = gausse(A, b)"
+  ]
+ },
+ {
+  "name": "fn-gausse-pivot",
+  "lines": [
+   "A = [0, 2; 1, 1]",
+   "b = [4; 3]",
+   "x = gausse(A, b)"
+  ]
+ },
+ {
+  "name": "fn-gausse-unit",
+  "lines": [
+   "A = [2, 1; 1, 3] m",
+   "b = [3; 5] N",
+   "x = gausse(A, b)"
+  ]
+ },
+ {
+  "name": "fn-gausse-singular",
+  "lines": [
+   "A = [1, 2; 2, 4]",
+   "b = [1; 2]",
+   "x = gausse(A, b)"
+  ]
+ },
+ {
+  "name": "fn-squash-2d",
+  "lines": [
+   "A = [1, 2, 3]",
+   "B = squash(A)"
+  ]
+ },
+ {
+  "name": "fn-squash-3d",
+  "lines": [
+   "A = ones(2, 2) * 3",
+   "A[:][:][1] = ones(2, 2)",
+   "B = squash(A)"
+  ]
+ },
+ {
+  "name": "fn-isposdef",
+  "lines": [
+   "a = isposdef([4, 2; 2, 3])",
+   "b = isposdef([1, 2; 2, 1])",
+   "c = isposdef([2, 0; 0, 5])"
+  ]
+ },
+ {
+  "name": "fn-isposdef-zero",
+  "lines": [
+   "a = isposdef([0, 1; 1, 1])"
+  ]
+ },
+ {
+  "name": "fn-eig-sym",
+  "lines": [
+   "A = [2, 1; 1, 2]",
+   "e = eig(A)"
+  ]
+ },
+ {
+  "name": "fn-eig-sym3",
+  "lines": [
+   "A = [4, 1, 0; 1, 3, 1; 0, 1, 2]",
+   "e = eig(A)"
+  ]
+ },
+ {
+  "name": "fn-eig-diag",
+  "lines": [
+   "A = [5, 0; 0, -7]",
+   "e = eig(A)"
+  ]
+ },
+ {
+  "name": "fn-eig-unit",
+  "lines": [
+   "A = [2, 1; 1, 2] Pa",
+   "e = eig(A)"
+  ]
+ },
+ {
+  "name": "fn-eig-nonsym",
+  "lines": [
+   "A = [2, 1; 0, 3]",
+   "e = eig(A)"
+  ]
+ },
+ {
+  "name": "fn-svd",
+  "lines": [
+   "A = [3, 0; 0, 4]",
+   "s = svd(A)"
+  ]
+ },
+ {
+  "name": "fn-svd-rect",
+  "lines": [
+   "A = [1, 2; 3, 4; 5, 6]",
+   "s = svd(A)"
+  ]
+ },
+ {
+  "name": "fn-svd-wide",
+  "lines": [
+   "A = [1, 2, 3; 4, 5, 6]",
+   "s = svd(A)"
+  ]
+ },
+ {
+  "name": "fn-svd-unit",
+  "lines": [
+   "A = [3, 0; 0, 4] m",
+   "s = svd(A)"
+  ]
+ },
+ {
+  "name": "fn-rank",
+  "lines": [
+   "A = [1, 2; 2, 4]",
+   "r = rank(A)"
+  ]
+ },
+ {
+  "name": "fn-rank-full",
+  "lines": [
+   "A = [1, 2; 3, 5]",
+   "r = rank(A)"
+  ]
+ },
+ {
+  "name": "fn-rank-rect",
+  "lines": [
+   "A = [1, 2, 3; 4, 5, 6]",
+   "r = rank(A)"
+  ]
+ },
+ {
+  "name": "fn-cond",
+  "lines": [
+   "A = [2, 0; 0, 1]",
+   "c = cond(A)"
+  ]
+ },
+ {
+  "name": "fn-cond-sing",
+  "lines": [
+   "A = [1, 2; 2, 4]",
+   "c = cond(A)"
+  ]
+ },
+ {
+  "name": "fn-cond-mild",
+  "lines": [
+   "A = [4, 1; 2, 3]",
+   "c = cond(A)"
+  ]
+ },
+ {
+  "name": "fn-pinv-tall",
+  "lines": [
+   "A = [1, 2; 3, 4; 5, 6]",
+   "P = pinv(A)"
+  ]
+ },
+ {
+  "name": "fn-pinv-wide",
+  "lines": [
+   "A = [1, 2, 3; 4, 5, 6]",
+   "P = pinv(A)"
+  ]
+ },
+ {
+  "name": "fn-pinv-unit",
+  "lines": [
+   "A = [2, 0; 0, 4] m",
+   "P = pinv(A)"
+  ]
+ },
+ {
+  "name": "fn-lstsq",
+  "lines": [
+   "A = [1, 1; 1, 2; 1, 3]",
+   "b = [1; 2; 2]",
+   "x = lstsq(A, b)"
+  ]
+ },
+ {
+  "name": "fn-lstsq-unit",
+  "lines": [
+   "A = [1, 1; 1, 2; 1, 3] m",
+   "b = [1; 2; 2] N",
+   "x = lstsq(A, b)"
+  ]
+ },
+ {
+  "name": "fn-expm",
+  "lines": [
+   "A = [0, 1; 0, 0]",
+   "E = expm(A)"
+  ]
+ },
+ {
+  "name": "fn-expm-rot",
+  "lines": [
+   "A = [0, -1; 1, 0]",
+   "E = expm(A)"
+  ]
+ },
+ {
+  "name": "fn-expm-diag",
+  "lines": [
+   "A = [1, 0; 0, 2]",
+   "E = expm(A)"
+  ]
+ },
+ {
+  "name": "fn-expm-nonsquare",
+  "lines": [
+   "A = [1, 2, 3]",
+   "E = expm(A)"
+  ]
+ },
+ {
+  "name": "fn-qr-q",
+  "lines": [
+   "A = [1, 1; 1, 2; 1, 3]",
+   "Q1 = qr(A, 1)"
+  ]
+ },
+ {
+  "name": "fn-qr-r",
+  "lines": [
+   "A = [1, 1; 1, 2; 1, 3]",
+   "R = qr(A, 2)"
+  ]
+ },
+ {
+  "name": "fn-qr-default",
+  "lines": [
+   "A = [3, 1; 4, 2]",
+   "Q1 = qr(A)"
+  ]
+ },
+ {
+  "name": "fn-qr-r-unit",
+  "lines": [
+   "A = [3, 1; 4, 2] m",
+   "R = qr(A, 2)"
+  ]
+ },
+ {
+  "name": "fn-orth",
+  "lines": [
+   "A = [1, 2; 2, 4; 3, 6]",
+   "O = orth(A)"
+  ]
+ },
+ {
+  "name": "fn-orth-full",
+  "lines": [
+   "A = [1, 0; 1, 1; 0, 1]",
+   "O = orth(A)"
+  ]
+ },
+ {
+  "name": "fn-nullspace",
+  "lines": [
+   "A = [1, 2, 3; 4, 5, 6; 7, 8, 9]",
+   "N = nullspace(A)"
+  ]
+ },
+ {
+  "name": "fn-nullspace-full",
+  "lines": [
+   "A = [1, 0; 0, 1]",
+   "N = nullspace(A)"
+  ]
+ },
+ {
+  "name": "fn-nullspace-wide",
+  "lines": [
+   "A = [1, 2, 3, 4]",
+   "N = null-space(A)"
+  ]
+ },
+ {
+  "name": "assign-element",
+  "lines": [
+   "M = [1, 2; 3, 4]",
+   "M[0][1] = 9"
+  ]
+ },
+ {
+  "name": "assign-comma",
+  "lines": [
+   "M = [1, 2; 3, 4]",
+   "M[1,0] = 7"
+  ]
+ },
+ {
+  "name": "assign-column",
+  "lines": [
+   "M = [1, 2; 3, 4]",
+   "M[:][1] = [8; 9]"
+  ]
+ },
+ {
+  "name": "assign-row",
+  "lines": [
+   "M = [1, 2; 3, 4]",
+   "M[0][:] = [5, 6]"
+  ]
+ },
+ {
+  "name": "assign-block",
+  "lines": [
+   "M = [1, 2, 3; 4, 5, 6; 7, 8, 9]",
+   "M[0:1][1:2] = [0, 0; 0, 0]"
+  ]
+ },
+ {
+  "name": "assign-grow",
+  "lines": [
+   "M = [1, 2; 3, 4]",
+   "M[3][3] = 5"
+  ]
+ },
+ {
+  "name": "assign-grow-vec",
+  "lines": [
+   "v = [1, 2, 3]",
+   "v[0][5] = 9"
+  ]
+ },
+ {
+  "name": "assign-new-dim",
+  "lines": [
+   "M = [1, 2; 3, 4]",
+   "M[:][:][1] = [5, 6; 7, 8]"
+  ]
+ },
+ {
+  "name": "assign-new-dim-size",
+  "lines": [
+   "M = [1, 2; 3, 4]",
+   "M[:][:][1] = [5, 6; 7, 8]",
+   "s = size(M, 3)"
+  ]
+ },
+ {
+  "name": "assign-expr-index",
+  "lines": [
+   "M = [1, 2; 3, 4]",
+   "i = 1",
+   "M[i][i - 1] = 99"
+  ]
+ },
+ {
+  "name": "assign-open-span",
+  "lines": [
+   "M = [1, 2, 3; 4, 5, 6]",
+   "M[0][1:] = [0, 0]"
+  ]
+ },
+ {
+  "name": "assign-unit-ok",
+  "lines": [
+   "L = [1, 2; 3, 4] m",
+   "L[0][0] = 5 m"
+  ]
+ },
+ {
+  "name": "assign-unit-bad",
+  "lines": [
+   "L = [1, 2; 3, 4] m",
+   "L[0][0] = 5 s"
+  ]
+ },
+ {
+  "name": "assign-size-bad",
+  "lines": [
+   "M = [1, 2; 3, 4]",
+   "M[:][0] = [1, 2, 3]"
+  ]
+ },
+ {
+  "name": "assign-no-base",
+  "lines": [
+   "N[0][0] = 5"
+  ]
+ },
+ {
+  "name": "assign-negative",
+  "lines": [
+   "M = [1, 2; 3, 4]",
+   "M[-1][0] = 5"
+  ]
+ },
+ {
+  "name": "assign-fraction",
+  "lines": [
+   "M = [1, 2; 3, 4]",
+   "M[0.5][0] = 5"
+  ]
+ },
+ {
+  "name": "assign-too-many",
+  "lines": [
+   "M = [1, 2; 3, 4]",
+   "M[0][0][0][0] = 5"
+  ]
+ },
+ {
+  "name": "assign-reversed",
+  "lines": [
+   "M = [1, 2; 3, 4]",
+   "M[1:0][0] = 5"
+  ]
+ },
+ {
+  "name": "assign-then-use",
+  "lines": [
+   "M = [1, 2; 3, 4]",
+   "M[0][0] = 10",
+   "s = sum(M)"
+  ]
+ },
+ {
+  "name": "assign-scalar-base",
+  "lines": [
+   "x = 5",
+   "x[0][1] = 6"
+  ]
+ },
+ {
+  "name": "assign-complex",
+  "lines": [
+   "M = [1, 2; 3, 4]",
+   "M[0][0] = 2i"
+  ]
+ },
+ {
+  "name": "fn-binocdf",
+  "lines": [
+   "a = binocdf(3, 10, 0.4)"
+  ]
+ },
+ {
+  "name": "fn-binocdf-vec",
+  "lines": [
+   "k = [0, 2, 5, 10]",
+   "a = binocdf(k, 10, 0.5)"
+  ]
+ },
+ {
+  "name": "fn-binocdf-edges",
+  "lines": [
+   "a = binocdf(-1, 10, 0.5)",
+   "b = binocdf(10, 10, 0.5)",
+   "c = binocdf(3, 10, 0)",
+   "d = binocdf(3, 10, 1)",
+   "e = binocdf(3, 0, 0.5)"
+  ]
+ },
+ {
+  "name": "fn-binocdf-badp",
+  "lines": [
+   "a = binocdf(3, 10, 1.5)"
+  ]
+ },
+ {
+  "name": "fn-binopdf",
+  "lines": [
+   "a = binopdf(3, 10, 0.4)"
+  ]
+ },
+ {
+  "name": "fn-binopdf-vec",
+  "lines": [
+   "k = [0, 1, 2, 3]",
+   "a = binopdf(k, 3, 0.5)"
+  ]
+ },
+ {
+  "name": "fn-binopdf-edges",
+  "lines": [
+   "a = binopdf(11, 10, 0.5)",
+   "b = binopdf(0, 10, 0)",
+   "c = binopdf(10, 10, 1)",
+   "d = binopdf(-1, 10, 0.5)"
+  ]
+ },
+ {
+  "name": "fn-binopdf-big",
+  "lines": [
+   "a = binopdf(500, 1000, 0.5)"
+  ]
+ },
+ {
+  "name": "fn-chi2cdf",
+  "lines": [
+   "a = chi2cdf(3.84, 1)",
+   "b = chi2cdf(10, 5)"
+  ]
+ },
+ {
+  "name": "fn-chi2cdf-vec",
+  "lines": [
+   "x = [0, 1, 2, 5]",
+   "a = chi2cdf(x, 3)"
+  ]
+ },
+ {
+  "name": "fn-chi2cdf-bad",
+  "lines": [
+   "a = chi2cdf(2, 0)"
+  ]
+ },
+ {
+  "name": "fn-chi2inv",
+  "lines": [
+   "a = chi2inv(0.95, 1)",
+   "b = chi2inv(0.5, 5)"
+  ]
+ },
+ {
+  "name": "fn-chi2inv-edges",
+  "lines": [
+   "a = chi2inv(0, 3)"
+  ]
+ },
+ {
+  "name": "fn-chi2inv-bad",
+  "lines": [
+   "a = chi2inv(1, 3)"
+  ]
+ },
+ {
+  "name": "fn-expcdf",
+  "lines": [
+   "a = expcdf(2, 3)",
+   "b = expcdf(1)"
+  ]
+ },
+ {
+  "name": "fn-expcdf-vec",
+  "lines": [
+   "x = [-1, 0, 1, 2]",
+   "a = expcdf(x, 2)"
+  ]
+ },
+ {
+  "name": "fn-expcdf-bad",
+  "lines": [
+   "a = expcdf(1, -1)"
+  ]
+ },
+ {
+  "name": "fn-fcdf",
+  "lines": [
+   "a = fcdf(2.5, 4, 10)"
+  ]
+ },
+ {
+  "name": "fn-fcdf-vec",
+  "lines": [
+   "x = [0, 1, 2, 3]",
+   "a = fcdf(x, 5, 7)"
+  ]
+ },
+ {
+  "name": "fn-fcdf-bad",
+  "lines": [
+   "a = fcdf(1, 0, 3)"
+  ]
+ },
+ {
+  "name": "fn-finv",
+  "lines": [
+   "a = finv(0.95, 4, 10)",
+   "b = finv(0.5, 3, 3)"
+  ]
+ },
+ {
+  "name": "fn-finv-bad",
+  "lines": [
+   "a = finv(1, 4, 10)"
+  ]
+ },
+ {
+  "name": "fn-poisscdf",
+  "lines": [
+   "a = poisscdf(3, 2.5)"
+  ]
+ },
+ {
+  "name": "fn-poisscdf-vec",
+  "lines": [
+   "k = [0, 1, 2, 5, 10]",
+   "a = poisscdf(k, 4)"
+  ]
+ },
+ {
+  "name": "fn-poisscdf-edges",
+  "lines": [
+   "a = poisscdf(-1, 2)",
+   "b = poisscdf(3, 0)"
+  ]
+ },
+ {
+  "name": "fn-tcdf",
+  "lines": [
+   "a = tcdf(2.0, 10)",
+   "b = tcdf(-1.5, 4)",
+   "c = tcdf(0, 7)"
+  ]
+ },
+ {
+  "name": "fn-tcdf-vec",
+  "lines": [
+   "t = [-2, -1, 0, 1, 2]",
+   "a = tcdf(t, 5)"
+  ]
+ },
+ {
+  "name": "fn-tcdf-bad",
+  "lines": [
+   "a = tcdf(1, 0)"
+  ]
+ },
+ {
+  "name": "fn-tinv",
+  "lines": [
+   "a = tinv(0.975, 10)",
+   "b = tinv(0.1, 4)"
+  ]
+ },
+ {
+  "name": "fn-tinv-bad",
+  "lines": [
+   "a = tinv(0, 4)"
+  ]
+ },
+ {
+  "name": "fn-normcdf",
+  "lines": [
+   "a = normcdf(0)",
+   "b = normcdf(1.96)"
+  ]
+ },
+ {
+  "name": "fn-normcdf-musig",
+  "lines": [
+   "a = normcdf(12, 10, 2)"
+  ]
+ },
+ {
+  "name": "fn-normcdf-unit",
+  "lines": [
+   "a = normcdf(12 m, 10 m, 2 m)"
+  ]
+ },
+ {
+  "name": "fn-normcdf-unit-bad",
+  "lines": [
+   "a = normcdf(12 m, 10 s, 2 m)"
+  ]
+ },
+ {
+  "name": "fn-norminv",
+  "lines": [
+   "a = norminv(0.975)",
+   "b = norminv(0.5)",
+   "c = norminv(0.001)"
+  ]
+ },
+ {
+  "name": "fn-norminv-musig",
+  "lines": [
+   "a = norminv(0.9, 10, 2)"
+  ]
+ },
+ {
+  "name": "fn-norminv-unit",
+  "lines": [
+   "a = norminv(0.9, 10 m, 2 m)"
+  ]
+ },
+ {
+  "name": "fn-norminv-edges",
+  "lines": [
+   "a = norminv(0)",
+   "b = norminv(1)"
+  ]
+ },
+ {
+  "name": "fn-any",
+  "lines": [
+   "a = any([0, 0, 3])",
+   "b = any([0, 0])"
+  ]
+ },
+ {
+  "name": "fn-all",
+  "lines": [
+   "a = all([1, 2, 3])",
+   "b = all([1, 0, 3])"
+  ]
+ },
+ {
+  "name": "fn-countnonzero",
+  "lines": [
+   "a = countnonzero([0, 2, 0, 5, 7])"
+  ]
+ },
+ {
+  "name": "fn-count-nonzero",
+  "lines": [
+   "a = count-nonzero([0, 2, 0, 5])"
+  ]
+ },
+ {
+  "name": "fn-numinds",
+  "lines": [
+   "a = numinds(5)",
+   "b = numinds([1, 2])"
+  ]
+ },
+ {
+  "name": "fn-nonzero",
+  "lines": [
+   "v = [0, 3, 0, 5]",
+   "a = nonzero(v)"
+  ]
+ },
+ {
+  "name": "fn-nonzero-matrix",
+  "lines": [
+   "M = [0, 1; 2, 0]",
+   "a = nonzero(M)"
+  ]
+ },
+ {
+  "name": "fn-nonzero-none",
+  "lines": [
+   "a = nonzero([0, 0])"
+  ]
+ },
+ {
+  "name": "fn-argsort",
+  "lines": [
+   "v = [30, 10, 20]",
+   "a = argsort(v)"
+  ]
+ },
+ {
+  "name": "fn-argsort-desc",
+  "lines": [
+   "v = [30, 10, 20, 10]",
+   "a = argsort(v, -1)"
+  ]
+ },
+ {
+  "name": "fn-argsort-ties",
+  "lines": [
+   "v = [2, 1, 2, 1]",
+   "a = argsort(v)"
+  ]
+ },
+ {
+  "name": "fn-flatten",
+  "lines": [
+   "M = [1, 2; 3, 4]",
+   "a = flatten(M)"
+  ]
+ },
+ {
+  "name": "fn-flatten-unit",
+  "lines": [
+   "L = [1, 2; 3, 4] m",
+   "a = flatten(L)"
+  ]
+ },
+ {
+  "name": "fn-roll",
+  "lines": [
+   "v = [1, 2, 3, 4, 5]",
+   "a = roll(v, 2)"
+  ]
+ },
+ {
+  "name": "fn-roll-neg",
+  "lines": [
+   "v = [1, 2, 3, 4, 5]",
+   "a = roll(v, -1)"
+  ]
+ },
+ {
+  "name": "fn-roll-matrix",
+  "lines": [
+   "M = [1, 2; 3, 4]",
+   "a = roll(M, 1)"
+  ]
+ },
+ {
+  "name": "fn-roll-big",
+  "lines": [
+   "v = [1, 2, 3]",
+   "a = roll(v, 7)"
+  ]
+ },
+ {
+  "name": "fn-repeat",
+  "lines": [
+   "v = [1, 2, 3]",
+   "a = repeat(v, 2)"
+  ]
+ },
+ {
+  "name": "fn-repeat-matrix",
+  "lines": [
+   "M = [1, 2; 3, 4]",
+   "a = repeat(M, 2)"
+  ]
+ },
+ {
+  "name": "fn-unique",
+  "lines": [
+   "v = [3, 1, 2, 3, 1]",
+   "a = unique(v)"
+  ]
+ },
+ {
+  "name": "fn-unique-col",
+  "lines": [
+   "v = [3; 1; 2; 3; 1]",
+   "a = unique(v)"
+  ]
+ },
+ {
+  "name": "fn-unique-matrix",
+  "lines": [
+   "M = [3, 1; 1, 2]",
+   "a = unique(M)"
+  ]
+ },
+ {
+  "name": "fn-unique-unit",
+  "lines": [
+   "v = [3, 1, 3] m",
+   "a = unique(v)"
+  ]
+ },
+ {
+  "name": "fn-clip",
+  "lines": [
+   "v = [1, 5, 9]",
+   "a = clip(v, 2, 6)"
+  ]
+ },
+ {
+  "name": "fn-clip-unit",
+  "lines": [
+   "v = [1, 5, 9] m",
+   "a = clip(v, 2 m, 6 m)"
+  ]
+ },
+ {
+  "name": "fn-clip-low",
+  "lines": [
+   "v = [1, 5, 9]",
+   "a = clip(v, 4)"
+  ]
+ },
+ {
+  "name": "fn-where",
+  "lines": [
+   "c = [1, 0, 1]",
+   "a = where(c, [10, 20, 30], [1, 2, 3])"
+  ]
+ },
+ {
+  "name": "fn-where-scalar",
+  "lines": [
+   "c = [1, 0, 1]",
+   "a = where(c, 7, 0)"
+  ]
+ },
+ {
+  "name": "fn-where-unit",
+  "lines": [
+   "c = [1, 0]",
+   "a = where(c, [1, 2] m, [3, 4] m)"
+  ]
+ },
+ {
+  "name": "fn-where-matrix",
+  "lines": [
+   "c = [1, 0; 0, 1]",
+   "a = where(c, 5, 6)"
+  ]
+ },
+ {
+  "name": "fn-searchsorted",
+  "lines": [
+   "v = [1, 3, 5, 7]",
+   "a = searchsorted(v, 4)",
+   "b = searchsorted(v, [0, 3, 8])"
+  ]
+ },
+ {
+  "name": "fn-searchsorted-unsorted",
+  "lines": [
+   "v = [3, 1, 2]",
+   "a = searchsorted(v, 2)"
+  ]
+ },
+ {
+  "name": "fn-meshgrid-x",
+  "lines": [
+   "x = [1, 2, 3]",
+   "y = [10, 20]",
+   "X = meshgrid(x, y, 1)"
+  ]
+ },
+ {
+  "name": "fn-meshgrid-y",
+  "lines": [
+   "x = [1, 2, 3]",
+   "y = [10, 20]",
+   "Y = meshgrid(x, y, 2)"
+  ]
+ },
+ {
+  "name": "fn-meshgrid-unit",
+  "lines": [
+   "x = [1, 2] m",
+   "y = [10, 20, 30] s",
+   "Y = meshgrid(x, y, 2)"
+  ]
+ },
+ {
+  "name": "fn-append-rows",
+  "lines": [
+   "A = [1, 2; 3, 4]",
+   "B = [5, 6]",
+   "C = append(A, B, 0)"
+  ]
+ },
+ {
+  "name": "fn-append-cols",
+  "lines": [
+   "A = [1, 2; 3, 4]",
+   "B = [5; 6]",
+   "C = append(A, B, 1)"
+  ]
+ },
+ {
+  "name": "fn-append-pad",
+  "lines": [
+   "A = [1, 2, 3]",
+   "B = [4]",
+   "C = append(A, B, 0)"
+  ]
+ },
+ {
+  "name": "fn-append-unit",
+  "lines": [
+   "A = [1, 2] m",
+   "B = [5, 6] m",
+   "C = append(A, B, 0)"
+  ]
+ },
+ {
+  "name": "fn-append-unit-one",
+  "lines": [
+   "A = [1, 2] m",
+   "B = [5, 6]",
+   "C = append(A, B, 0)"
+  ]
+ },
+ {
+  "name": "fn-append-unit-bad",
+  "lines": [
+   "A = [1, 2] m",
+   "B = [5, 6] s",
+   "C = append(A, B, 0)"
+  ]
+ },
+ {
+  "name": "fn-intvec",
+  "lines": [
+   "x = [0, 1, 2, 3]",
+   "y = [0, 1, 4, 9]",
+   "a = intvec(x, y)"
+  ]
+ },
+ {
+  "name": "fn-intvec-short",
+  "lines": [
+   "x = [0, 1]",
+   "y = [0, 1]",
+   "a = intvec(x, y)"
+  ]
+ },
+ {
+  "name": "fn-intvec-unit",
+  "lines": [
+   "x = [0, 1, 2] s",
+   "y = [0, 2, 4] m",
+   "a = intvec(x, y)"
+  ]
+ },
+ {
+  "name": "fn-row2mat",
+  "lines": [
+   "v = [1, 2, 3]",
+   "M = row2mat(v, 2)"
+  ]
+ },
+ {
+  "name": "fn-row2mat-unit",
+  "lines": [
+   "v = [1, 2, 3] m",
+   "M = row2mat(v, 2)"
+  ]
+ },
+ {
+  "name": "fn-col2mat",
+  "lines": [
+   "v = [1; 2; 3]",
+   "M = col2mat(v, 2)"
+  ]
+ },
+ {
+  "name": "fn-arange",
+  "lines": [
+   "a = arange(5)",
+   "b = arange(2, 6)",
+   "c = arange(0, 1, 0.25)"
+  ]
+ },
+ {
+  "name": "fn-arange-neg",
+  "lines": [
+   "a = arange(5, 0, -2)"
+  ]
+ },
+ {
+  "name": "fn-arange-empty",
+  "lines": [
+   "a = arange(3, 3)"
+  ]
+ },
+ {
+  "name": "fn-arange-zero-step",
+  "lines": [
+   "a = arange(0, 5, 0)"
+  ]
+ },
+ {
+  "name": "fn-arange-unit",
+  "lines": [
+   "a = arange(0 m, 4 m, 1 m)"
+  ]
+ },
+ {
+  "name": "fn-arange-float",
+  "lines": [
+   "a = arange(0, 1, 0.1)"
+  ]
+ },
+ {
+  "name": "fn-logspace",
+  "lines": [
+   "a = logspace(0, 3, 4)",
+   "b = logspace(1, 2)"
+  ]
+ },
+ {
+  "name": "fn-rotate",
+  "lines": [
+   "M = [1, 2, 3; 4, 5, 6]",
+   "R = rotate(M)"
+  ]
+ },
+ {
+  "name": "fn-rotate-unit",
+  "lines": [
+   "L = [1, 2; 3, 4] m",
+   "R = rotate(L)"
+  ]
+ },
+ {
+  "name": "fn-firstpos",
+  "lines": [
+   "v = [-1, -2, 3, 4]",
+   "a = firstpos(v)"
+  ]
+ },
+ {
+  "name": "fn-firstpos-none",
+  "lines": [
+   "v = [-1, -2]",
+   "a = firstpos(v)"
+  ]
+ },
+ {
+  "name": "fn-firstpos-multi",
+  "lines": [
+   "v = [-1, 2, -3, 4]",
+   "a = firstpos(v)"
+  ]
+ },
+ {
+  "name": "fn-firstpos-matrix",
+  "lines": [
+   "M = [-1, 2; 3, -4]",
+   "a = firstpos(M)"
+  ]
+ },
+ {
+  "name": "fn-firstpos-col",
+  "lines": [
+   "v = [-1; 2; -3; 4]",
+   "a = firstpos(v)"
+  ]
+ },
+ {
+  "name": "fn-spline",
+  "lines": [
+   "x = [0, 1, 2, 3]",
+   "y = [0, 1, 8, 27]",
+   "a = spline(x, y, 1.5)"
+  ]
+ },
+ {
+  "name": "fn-spline-vec",
+  "lines": [
+   "x = [0, 1, 2, 3]",
+   "y = [0, 1, 8, 27]",
+   "a = spline(x, y, [0.5, 1.5, 2.5])"
+  ]
+ },
+ {
+  "name": "fn-spline-extrap",
+  "lines": [
+   "x = [0, 1, 2, 3]",
+   "y = [0, 1, 8, 27]",
+   "a = spline(x, y, [-1, 4])"
+  ]
+ },
+ {
+  "name": "fn-spline-unit",
+  "lines": [
+   "x = [0, 1, 2] s",
+   "y = [0, 1, 4] m",
+   "a = spline(x, y, [0.5, 1.5] s)"
+  ]
+ },
+ {
+  "name": "fn-spline-two",
+  "lines": [
+   "x = [0, 2]",
+   "y = [1, 5]",
+   "a = spline(x, y, 1)"
+  ]
+ },
+ {
+  "name": "fn-spline-col",
+  "lines": [
+   "x = [0, 1, 2, 3]",
+   "y = [0, 1, 8, 27]",
+   "a = spline(x, y, [0.5; 1.5])"
+  ]
+ },
+ {
+  "name": "calc-trapz",
+  "lines": [
+   "y = [1, 2, 3, 4]",
+   "x = [0, 1, 2, 3]",
+   "a = trapz(y, x)"
+  ]
+ },
+ {
+  "name": "calc-trapz-nox",
+  "lines": [
+   "y = [1, 2, 3, 4]",
+   "a = trapz(y)"
+  ]
+ },
+ {
+  "name": "calc-trapz-unit",
+  "lines": [
+   "y = [1, 2, 3] N",
+   "x = [0, 1, 2] m",
+   "a = trapz(y, x)"
+  ]
+ },
+ {
+  "name": "calc-trapz-unit-nox",
+  "lines": [
+   "y = [1, 2, 3] N",
+   "a = trapz(y)"
+  ]
+ },
+ {
+  "name": "calc-trapz-one",
+  "lines": [
+   "a = trapz([5])"
+  ]
+ },
+ {
+  "name": "calc-cumtrapz",
+  "lines": [
+   "y = [1, 2, 3, 4]",
+   "x = [0, 1, 2, 3]",
+   "a = cumtrapz(y, x)"
+  ]
+ },
+ {
+  "name": "calc-cumtrapz-nox",
+  "lines": [
+   "y = [1, 2, 3, 4]",
+   "a = cumtrapz(y)"
+  ]
+ },
+ {
+  "name": "calc-cumtrapz-col",
+  "lines": [
+   "y = [1; 2; 3; 4]",
+   "x = [0; 1; 2; 3]",
+   "a = cumtrapz(y, x)"
+  ]
+ },
+ {
+  "name": "calc-cumtrapz-unit",
+  "lines": [
+   "y = [1, 2, 3] N",
+   "x = [0, 1, 2] m",
+   "a = cumtrapz(y, x)"
+  ]
+ },
+ {
+  "name": "calc-gradient",
+  "lines": [
+   "v = [1, 4, 9, 16]",
+   "a = gradient(v)"
+  ]
+ },
+ {
+  "name": "calc-gradient-h",
+  "lines": [
+   "v = [1, 4, 9, 16]",
+   "a = gradient(v, 0.5)"
+  ]
+ },
+ {
+  "name": "calc-gradient-unit",
+  "lines": [
+   "v = [1, 4, 9, 16] m",
+   "a = gradient(v, 2 s)"
+  ]
+ },
+ {
+  "name": "calc-gradient-col",
+  "lines": [
+   "v = [1; 4; 9]",
+   "a = gradient(v)"
+  ]
+ },
+ {
+  "name": "calc-gradient-one",
+  "lines": [
+   "a = gradient([5])"
+  ]
+ },
+ {
+  "name": "calc-newtoncotes-1",
+  "lines": [
+   "x = [0, 1, 2, 3, 4]",
+   "y = [0, 1, 4, 9, 16]",
+   "a = newtoncotes(x, y, 1)"
+  ]
+ },
+ {
+  "name": "calc-newtoncotes-2",
+  "lines": [
+   "x = [0, 1, 2, 3, 4]",
+   "y = [0, 1, 4, 9, 16]",
+   "a = newtoncotes(x, y, 2)"
+  ]
+ },
+ {
+  "name": "calc-newtoncotes-3",
+  "lines": [
+   "x = [0, 1, 2, 3, 4, 5, 6]",
+   "y = [0, 1, 4, 9, 16, 25, 36]",
+   "a = newtoncotes(x, y, 3)"
+  ]
+ },
+ {
+  "name": "calc-newtoncotes-4",
+  "lines": [
+   "x = [0, 1, 2, 3, 4]",
+   "y = [0, 1, 4, 9, 16]",
+   "a = newtoncotes(x, y, 4)"
+  ]
+ },
+ {
+  "name": "calc-newtoncotes-hyphen",
+  "lines": [
+   "x = [0, 1, 2, 3, 4]",
+   "y = [0, 1, 4, 9, 16]",
+   "a = newton-cotes(x, y, 2)"
+  ]
+ },
+ {
+  "name": "calc-newtoncotes-few",
+  "lines": [
+   "x = [0, 1, 2]",
+   "y = [0, 1, 4]",
+   "a = newtoncotes(x, y, 1)"
+  ]
+ },
+ {
+  "name": "calc-newtoncotes-bad-order",
+  "lines": [
+   "x = [0, 1, 2, 3, 4]",
+   "y = [0, 1, 4, 9, 16]",
+   "a = newtoncotes(x, y, 5)"
+  ]
+ },
+ {
+  "name": "calc-newtoncotes-3-bad",
+  "lines": [
+   "x = [0, 1, 2, 3, 4]",
+   "y = [0, 1, 4, 9, 16]",
+   "a = newtoncotes(x, y, 3)"
+  ]
+ },
+ {
+  "name": "calc-newtoncotes-unit",
+  "lines": [
+   "x = [0, 1, 2, 3, 4] s",
+   "y = [0, 1, 4, 9, 16] m",
+   "a = newtoncotes(x, y, 2)"
+  ]
+ },
+ {
+  "name": "calc-conv",
+  "lines": [
+   "a = conv([1, 2, 3], [0, 1, 0.5])"
+  ]
+ },
+ {
+  "name": "calc-conv-col",
+  "lines": [
+   "a = conv([1; 2; 3], [1; 1])"
+  ]
+ },
+ {
+  "name": "calc-conv-mixed",
+  "lines": [
+   "a = conv([1; 2; 3], [1, 1])"
+  ]
+ },
+ {
+  "name": "calc-conv-unit",
+  "lines": [
+   "a = conv([1, 2] m, [1, 1] s)"
+  ]
+ },
+ {
+  "name": "fit-polyfit-2",
+  "lines": [
+   "x = [0, 1, 2, 3, 4]",
+   "y = [1, 3, 7, 13, 21]",
+   "[C, R] = polyfit(2, x, y)"
+  ]
+ },
+ {
+  "name": "fit-polyfit-1",
+  "lines": [
+   "x = [0, 1, 2, 3]",
+   "y = [1, 2.9, 5.1, 7]",
+   "[C, R] = polyfit(1, x, y)"
+  ]
+ },
+ {
+  "name": "fit-polyfit-single",
+  "lines": [
+   "x = [0, 1, 2, 3]",
+   "y = [1, 2.9, 5.1, 7]",
+   "C = polyfit(1, x, y)"
+  ]
+ },
+ {
+  "name": "fit-polyfit-unit",
+  "lines": [
+   "x = [0, 1, 2, 3] s",
+   "y = [1, 2.9, 5.1, 7] m",
+   "[C, R] = polyfit(1, x, y)"
+  ]
+ },
+ {
+  "name": "fit-polyfit-too-few",
+  "lines": [
+   "x = [0, 1]",
+   "y = [1, 2]",
+   "[C, R] = polyfit(3, x, y)"
+  ]
+ },
+ {
+  "name": "fit-polyfit-three-names",
+  "lines": [
+   "x = [0, 1, 2, 3]",
+   "y = [1, 2.9, 5.1, 7]",
+   "[C, R, Z] = polyfit(1, x, y)"
+  ]
+ },
+ {
+  "name": "fit-polyfit-use-r",
+  "lines": [
+   "x = [0, 1, 2, 3]",
+   "y = [1, 2.9, 5.1, 7]",
+   "[C, R] = polyfit(1, x, y)",
+   "S = R * 2",
+   "T = sum(C)"
+  ]
+ },
+ {
+  "name": "fit-powerfit",
+  "lines": [
+   "x = [1, 2, 3, 4]",
+   "y = [2, 8, 18, 32]",
+   "[P, R] = powerfit(x, y)"
+  ]
+ },
+ {
+  "name": "fit-powerfit-noisy",
+  "lines": [
+   "x = [1, 2, 3, 4, 5]",
+   "y = [2.1, 7.9, 18.2, 31.8, 50.3]",
+   "[P, R] = powerfit(x, y)"
+  ]
+ },
+ {
+  "name": "fit-powerfit-single",
+  "lines": [
+   "x = [1, 2, 3, 4]",
+   "y = [2, 8, 18, 32]",
+   "P = powerfit(x, y)"
+  ]
+ },
+ {
+  "name": "fit-powerfit-few",
+  "lines": [
+   "P = powerfit([1], [2])"
+  ]
+ },
+ {
+  "name": "fit-powerfit-negative",
+  "lines": [
+   "x = [1, 2, 3, 4]",
+   "y = [-2, 8, 18, 32]",
+   "[P, R] = powerfit(x, y)"
+  ]
+ },
+ {
+  "name": "fit-logfit",
+  "lines": [
+   "x = [1, 2, 3, 4]",
+   "y = [1, 1.7, 2.1, 2.4]",
+   "[P, R] = logfit(x, y)"
+  ]
+ },
+ {
+  "name": "fit-logfit-unit",
+  "lines": [
+   "x = [1, 2, 3, 4]",
+   "y = [1, 1.7, 2.1, 2.4] m",
+   "[P, R] = logfit(x, y)"
+  ]
+ },
+ {
+  "name": "fit-logfit-few",
+  "lines": [
+   "P = logfit([1], [2])"
+  ]
+ },
+ {
+  "name": "fit-expfit",
+  "lines": [
+   "x = [0, 1, 2, 3]",
+   "y = [1, 2.7, 7.4, 20]",
+   "[P, R] = expfit(x, y)"
+  ]
+ },
+ {
+  "name": "fit-expfit-single",
+  "lines": [
+   "x = [0, 1, 2, 3]",
+   "y = [1, 2.7, 7.4, 20]",
+   "P = expfit(x, y)"
+  ]
+ },
+ {
+  "name": "fit-expfit-negative-y",
+  "lines": [
+   "x = [0, 1, 2, 3]",
+   "y = [1, -2.7, 7.4, 20]",
+   "[P, R] = expfit(x, y)"
+  ]
+ },
+ {
+  "name": "fit-histogram-bins",
+  "lines": [
+   "d = [1, 2, 2, 3, 3, 3, 4, 4, 5]",
+   "H = histogram(d, 4)"
+  ]
+ },
+ {
+  "name": "fit-histogram-default",
+  "lines": [
+   "d = [1, 2, 2, 3, 3, 3, 4, 4, 5]",
+   "H = histogram(d)"
+  ]
+ },
+ {
+  "name": "fit-histogram-edges",
+  "lines": [
+   "d = [1, 2, 2, 3, 3, 3, 4, 4, 5]",
+   "H = histogram(d, [0, 2, 4, 6])"
+  ]
+ },
+ {
+  "name": "fit-histogram-split",
+  "lines": [
+   "d = [1, 2, 2, 3, 3, 3, 4, 4, 5]",
+   "[X, Y] = histogram(d, 4)"
+  ]
+ },
+ {
+  "name": "fit-histogram-split-use",
+  "lines": [
+   "d = [1, 2, 2, 3, 3, 3, 4, 4, 5]",
+   "[X, Y] = histogram(d, 4)",
+   "s = sum(Y)"
+  ]
+ },
+ {
+  "name": "fit-histogram-flat",
+  "lines": [
+   "d = [3, 3, 3]",
+   "H = histogram(d, 3)"
+  ]
+ },
+ {
+  "name": "fit-multi-not-a-call",
+  "lines": [
+   "[A, B] = 5"
+  ]
+ },
+ {
+  "name": "fit-multi-one-value",
+  "lines": [
+   "[A, B] = sum([1, 2])"
+  ]
+ },
+ {
+  "name": "fit-multi-scalar",
+  "lines": [
+   "[A, B] = [1, 2]"
+  ]
+ },
+ {
+  "name": "fn-fourier-basic",
+  "lines": [
+   "x = fourier([1,2,3,4])"
+  ]
+ },
+ {
+  "name": "fn-fourier-one",
+  "lines": [
+   "x = fourier([5])"
+  ]
+ },
+ {
+  "name": "fn-fourier-column",
+  "lines": [
+   "v = [1;2;3;4;5]",
+   "x = fourier(v)"
+  ]
+ },
+ {
+  "name": "fn-fourier-odd",
+  "lines": [
+   "v = [1, -2, 0.5, 4, 3, 2, 1]",
+   "x = fourier(v)",
+   "y = abs(x)"
+  ]
+ },
+ {
+  "name": "fn-fourier-unit",
+  "lines": [
+   "v = [1, 2, 3, 4] m",
+   "x = fourier(v)"
+  ]
+ },
+ {
+  "name": "fn-fourier-complex",
+  "lines": [
+   "v = [1+2i, 3, 4-i]",
+   "x = fourier(v)"
+  ]
+ },
+ {
+  "name": "fn-fourier-sine",
+  "lines": [
+   "n = [0:1:15]",
+   "v = sin(2*pi*3*n/16)",
+   "x = abs(fourier(v))"
+  ]
+ },
+ {
+  "name": "fn-fourier-twice",
+  "lines": [
+   "v = [1, 2, 3, 4]",
+   "x = real(fourier(fourier(v)))"
+  ]
+ },
+ {
+  "name": "rf-bisect-basic",
+  "lines": [
+   "r = bisect(x^2 - 4, 0, 5)"
+  ]
+ },
+ {
+  "name": "rf-bisect-tight",
+  "lines": [
+   "r = bisect(x^3 - 2*x - 5, 2, 3, 1e-8, 100)"
+  ]
+ },
+ {
+  "name": "rf-bisect-maxit",
+  "lines": [
+   "r = bisect(cos(x) - x, 0, 1, 1e-12, 5)"
+  ]
+ },
+ {
+  "name": "rf-bisect-var",
+  "lines": [
+   "c1 = 7",
+   "r = bisect(x^2 - c1, 0, 5, 0.0001)"
+  ]
+ },
+ {
+  "name": "rf-bisect-unit",
+  "lines": [
+   "r = bisect(x - 3 m, 0 m, 10 m)"
+  ]
+ },
+ {
+  "name": "rf-bisect-unit-mixed",
+  "lines": [
+   "r = bisect(x*2 - 6 m, 0, 10 m)"
+  ]
+ },
+ {
+  "name": "rf-bisect-unit-clash",
+  "lines": [
+   "r = bisect(x - 3, 0 m, 10 s)"
+  ]
+ },
+ {
+  "name": "rf-bisect-nobracket",
+  "lines": [
+   "r = bisect(x^2 + 1, 0, 5)"
+  ]
+ },
+ {
+  "name": "rf-bisect-default-bounds",
+  "lines": [
+   "r = bisect(x - 0.5)"
+  ]
+ },
+ {
+  "name": "rf-bisect-index",
+  "lines": [
+   "r = bisect(x^2 - 4, 0, 5)",
+   "y = r[0][0]"
+  ]
+ },
+ {
+  "name": "rf-falsepos-basic",
+  "lines": [
+   "r = falsepos(x^2 - 4, 0, 5)"
+  ]
+ },
+ {
+  "name": "rf-falsepos-tight",
+  "lines": [
+   "r = falsepos(exp(x) - 5, 0, 5, 1e-9, 200)"
+  ]
+ },
+ {
+  "name": "rf-falsepos-unit",
+  "lines": [
+   "r = falsepos(x - 3 m, 0 m, 10 m)"
+  ]
+ },
+ {
+  "name": "rf-falsepos-exact",
+  "lines": [
+   "r = falsepos(x - 2, 0, 5)"
+  ]
+ },
+ {
+  "name": "rf-secant-basic",
+  "lines": [
+   "r = secant(x^2 - 4, 1, 3)"
+  ]
+ },
+ {
+  "name": "rf-secant-tight",
+  "lines": [
+   "r = secant(cos(x) - x, 0, 1, 1e-10)"
+  ]
+ },
+ {
+  "name": "rf-secant-unit",
+  "lines": [
+   "r = secant(x*2 - 6 m, 0 m, 10 m)"
+  ]
+ },
+ {
+  "name": "rf-secant-flat",
+  "lines": [
+   "r = secant(5 + 0*x, 1, 2)"
+  ]
+ },
+ {
+  "name": "rf-secant-var",
+  "lines": [
+   "c1 = 9",
+   "r = secant(x^2 - c1, 1, 2, 1e-8, 20)"
+  ]
+ },
+ {
+  "name": "rf-incsearch-sin",
+  "lines": [
+   "r = incsearch(sin(x), 1, 10)"
+  ]
+ },
+ {
+  "name": "rf-incsearch-none",
+  "lines": [
+   "r = incsearch(x^2 + 1, -3, 3)"
+  ]
+ },
+ {
+  "name": "rf-incsearch-one",
+  "lines": [
+   "r = incsearch(x - 0.3, 0, 1, 10)"
+  ]
+ },
+ {
+  "name": "rf-incsearch-unit",
+  "lines": [
+   "r = incsearch(x - 3 m, 0 m, 10 m, 20)"
+  ]
+ },
+ {
+  "name": "rf-incsearch-ns",
+  "lines": [
+   "r = incsearch(sin(x), 0, 20, 400)",
+   "n = size(r)"
+  ]
+ },
+ {
+  "name": "rf-rootfind-in-expression",
+  "lines": [
+   "r = bisect(x^2 - 4, 0, 5)[0][0] * 2"
+  ]
+ },
+ {
+  "name": "o-ode4-scalar",
+  "lines": [
+   "T = linspace(0, 12, 7)",
+   "v = ode4(T, [0], [9.81 - 0.25/68.1 * power(y0, 2)])"
+  ]
+ },
+ {
+  "name": "o-ode4-nobrackets",
+  "lines": [
+   "T = linspace(0, 2, 21)",
+   "v = ode4(T, [1], -2*y0)"
+  ]
+ },
+ {
+  "name": "o-ode4-system",
+  "lines": [
+   "T = linspace(0, 4, 41)",
+   "s = ode4(T, [0, 0], [y1, 9.81 - 0.25/68.1 * power(y1, 2)])"
+  ]
+ },
+ {
+  "name": "o-ode4-time",
+  "lines": [
+   "T = linspace(0, 3, 31)",
+   "v = ode4(T, [0], [x*2])"
+  ]
+ },
+ {
+  "name": "o-ode4-var",
+  "lines": [
+   "g = 9.81",
+   "T = linspace(0, 2, 11)",
+   "v = ode4(T, [0], [g - 0.1*y0])"
+  ]
+ },
+ {
+  "name": "o-ode4-unit",
+  "lines": [
+   "T = linspace(0, 2, 11) s",
+   "v = ode4(T, [0] m, [2 m/s])"
+  ]
+ },
+ {
+  "name": "o-ode4-unit-bad",
+  "lines": [
+   "T = linspace(0, 2, 11) s",
+   "v = ode4(T, [0] m, [2 m])"
+  ]
+ },
+ {
+  "name": "o-ode4-one-point",
+  "lines": [
+   "v = ode4([0], [3, 4], [y0, y1])"
+  ]
+ },
+ {
+  "name": "o-ode4-short-y0",
+  "lines": [
+   "T = linspace(0, 1, 11)",
+   "v = ode4(T, [1], [y0, 2])"
+  ]
+ },
+ {
+  "name": "o-ode4-undefined",
+  "lines": [
+   "T = linspace(0, 1, 11)",
+   "v = ode4(T, [1], [y1])"
+  ]
+ },
+ {
+  "name": "o-ode4-index",
+  "lines": [
+   "T = linspace(0, 1, 11)",
+   "v = ode4(T, [1], [y0])",
+   "e = v[0][10]"
+  ]
+ },
+ {
+  "name": "o-ode4-oscillator",
+  "lines": [
+   "T = linspace(0, 6.28, 63)",
+   "s = ode4(T, [1, 0], [y1, -y0])",
+   "m = max(s[0][:])"
+  ]
+ },
+ {
+  "name": "u-unit-after-paren",
+  "lines": [
+   "a = (2+3) m"
+  ]
+ },
+ {
+  "name": "u-unit-after-call",
+  "lines": [
+   "b = sqrt(4) m"
+  ]
+ },
+ {
+  "name": "u-unit-after-call-vec",
+  "lines": [
+   "d = linspace(0,1,3) s"
+  ]
+ },
+ {
+  "name": "u-unit-after-index",
+  "lines": [
+   "v = [1,2,3]",
+   "w = v[1] m"
+  ]
+ },
+ {
+  "name": "u-unit-after-name",
+  "lines": [
+   "q = 4",
+   "w = q m"
+  ]
+ },
+ {
+  "name": "ns-scalar",
+  "lines": [
+   "r = nsolve(xx^2 == 9, xx, 1)"
+  ]
+ },
+ {
+  "name": "ns-scalar-eq0",
+  "lines": [
+   "r = nsolve(xx^3 - 2*xx - 5, xx, 2)"
+  ]
+ },
+ {
+  "name": "ns-scalar-single-equals",
+  "lines": [
+   "r = nsolve(cos(xx) = xx, xx, 0.5)"
+  ]
+ },
+ {
+  "name": "ns-var",
+  "lines": [
+   "c1 = 20",
+   "r = nsolve(xx^2 == c1, xx, 3)"
+  ]
+ },
+ {
+  "name": "ns-system",
+  "lines": [
+   "[xx, yy] = nsolve(xx + yy == 5, xx*yy == 6, xx, 1, yy, 4)"
+  ]
+ },
+ {
+  "name": "ns-system-first-only",
+  "lines": [
+   "r = nsolve(xx + yy == 5, xx*yy == 6, xx, 1, yy, 4)"
+  ]
+ },
+ {
+  "name": "ns-system3",
+  "lines": [
+   "[p1, p2, p3] = nsolve(p1 + p2 + p3 == 6, p1 - p2 == -1, p2*p3 == 6, p1, 1, p2, 2, p3, 3)"
+  ]
+ },
+ {
+  "name": "ns-unit",
+  "lines": [
+   "r = nsolve(xx*2 == 6 m, xx, 1 m)"
+  ]
+ },
+ {
+  "name": "ns-units-system",
+  "lines": [
+   "[d1, t1] = nsolve(d1 == 4 m/s * t1, d1 + 2 m == 3 m/s * t1 + 10 m, d1, 1 m, t1, 1 s)"
+  ]
+ },
+ {
+  "name": "ns-unit-bad",
+  "lines": [
+   "r = nsolve(xx*2 == 6 s, xx, 1 m)"
+  ]
+ },
+ {
+  "name": "ns-zero-guess",
+  "lines": [
+   "r = nsolve(xx^2 - 4*xx + 3, xx, 0)"
+  ]
+ },
+ {
+  "name": "ns-singular",
+  "lines": [
+   "r = nsolve(xx + yy == 1, 2*xx + 2*yy == 2, xx, 1, yy, 1)"
+  ]
+ },
+ {
+  "name": "ns-no-root",
+  "lines": [
+   "r = nsolve(xx^2 + 1 == 0, xx, 1)"
+  ]
+ },
+ {
+  "name": "ns-domain",
+  "lines": [
+   "r = nsolve(ln(xx) == 1, xx, 1)"
+  ]
+ },
+ {
+  "name": "ns-bad-count",
+  "lines": [
+   "r = nsolve(xx, 1)"
+  ]
+ },
+ {
+  "name": "ns-dup",
+  "lines": [
+   "r = nsolve(xx == 1, xx == 2, xx, 1, xx, 2)"
+  ]
+ },
+ {
+  "name": "ns-bad-name",
+  "lines": [
+   "r = nsolve(xx == 1, 5, 1)"
+  ]
+ },
+ {
+  "name": "ns-expression-use",
+  "lines": [
+   "r = 2 * nsolve(xx^2 == 9, xx, 1)"
+  ]
+ },
+ {
+  "name": "ns-physics",
+  "lines": [
+   "g = 9.81",
+   "L = 2",
+   "th = nsolve(sin(th) == 0.5*th, th, 1.8)"
+  ]
+ },
+ {
+  "name": "dv-d1",
+  "lines": [
+   "y = [1, 4, 9, 16, 25, 36, 49]",
+   "d = derivative(y, 1, 1, 1)"
+  ]
+ },
+ {
+  "name": "dv-d1-acc2",
+  "lines": [
+   "y = [1, 4, 9, 16, 25, 36, 49]",
+   "d = derivative(y, 1, 1, 2)"
+  ]
+ },
+ {
+  "name": "dv-d2",
+  "lines": [
+   "y = [1, 4, 9, 16, 25, 36, 49]",
+   "d = derivative(y, 0.5, 2, 1)"
+  ]
+ },
+ {
+  "name": "dv-d2-acc2",
+  "lines": [
+   "y = [1, 4, 9, 16, 25, 36, 49]",
+   "d = derivative(y, 0.5, 2, 2)"
+  ]
+ },
+ {
+  "name": "dv-d3",
+  "lines": [
+   "y = [0, 1, 8, 27, 64, 125, 216, 343]",
+   "d = derivative(y, 1, 3, 1)"
+  ]
+ },
+ {
+  "name": "dv-d3-acc2",
+  "lines": [
+   "y = [0, 1, 8, 27, 64, 125, 216, 343]",
+   "d = derivative(y, 1, 3, 2)"
+  ]
+ },
+ {
+  "name": "dv-d4",
+  "lines": [
+   "y = [0, 1, 16, 81, 256, 625, 1296, 2401]",
+   "d = derivative(y, 1, 4, 1)"
+  ]
+ },
+ {
+  "name": "dv-d4-acc2",
+  "lines": [
+   "y = [0, 1, 16, 81, 256, 625, 1296, 2401]",
+   "d = derivative(y, 1, 4, 2)"
+  ]
+ },
+ {
+  "name": "dv-d-defaults",
+  "lines": [
+   "y = [1, 4, 9, 16, 25]",
+   "d = derivative(y, 1)"
+  ]
+ },
+ {
+  "name": "dv-d-short",
+  "lines": [
+   "y = [1, 4, 9]",
+   "d = derivative(y, 1, 1, 1)"
+  ]
+ },
+ {
+  "name": "dv-d-short-acc2",
+  "lines": [
+   "y = [1, 4, 9, 16, 25]",
+   "d = derivative(y, 1, 3, 2)"
+  ]
+ },
+ {
+  "name": "dv-d-order5",
+  "lines": [
+   "y = [1, 4, 9, 16, 25, 36, 49]",
+   "d = derivative(y, 1, 5, 1)"
+  ]
+ },
+ {
+  "name": "dv-d-units",
+  "lines": [
+   "y = [1, 4, 9, 16, 25, 36] m",
+   "T = 0.5 s",
+   "d = derivative(y, T, 1, 1)"
+  ]
+ },
+ {
+  "name": "dv-d-units2",
+  "lines": [
+   "y = [1, 4, 9, 16, 25, 36] m",
+   "T = 0.5 s",
+   "d = derivative(y, T, 2, 1)"
+  ]
+ },
+ {
+  "name": "dv-d-sine",
+  "lines": [
+   "t = linspace(0, 6.28, 200)",
+   "y = sin(t)",
+   "d = derivative(y, 6.28/199, 1, 2)"
+  ]
+ },
+ {
+  "name": "dv-d-index",
+  "lines": [
+   "y = [1, 4, 9, 16, 25, 36, 49]",
+   "d = derivative(y, 1, 1, 1)[0][2]"
+  ]
+ },
+ {
+  "name": "dv-du-basic",
+  "lines": [
+   "x = [0, 0.5, 1.5, 2, 3.5, 4, 5]",
+   "y = x^2",
+   "q = [0.2, 1, 2.5, 4.4]",
+   "d = derivativeun(x, y, q)"
+  ]
+ },
+ {
+  "name": "dv-du-units",
+  "lines": [
+   "x = [0, 0.5, 1.5, 2, 3.5, 4, 5] s",
+   "y = [0, 1, 2, 3, 4, 5, 6] m",
+   "q = [1, 2.5] s",
+   "d = derivativeun(x, y, q)"
+  ]
+ },
+ {
+  "name": "dv-du-outside",
+  "lines": [
+   "x = [0, 1, 2, 3, 4, 5]",
+   "y = x^2",
+   "q = [-3, 2.2, 9]",
+   "d = derivativeun(x, y, q)"
+  ]
+ },
+ {
+  "name": "dv-du-short",
+  "lines": [
+   "x = [0, 1, 2]",
+   "y = [0, 1, 4]",
+   "d = derivativeun(x, y, [1])"
+  ]
+ },
+ {
+  "name": "dv-du-descending",
+  "lines": [
+   "x = [5, 4, 3, 2, 1, 0]",
+   "y = x^2",
+   "d = derivativeun(x, y, [3.5, 1.5])"
+  ]
+ },
+ {
+  "name": "cx-acot",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = acot(z)"
+  ]
+ },
+ {
+  "name": "cx-acoth",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = acoth(z)"
+  ]
+ },
+ {
+  "name": "cx-acsc",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = acsc(z)"
+  ]
+ },
+ {
+  "name": "cx-acsch",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = acsch(z)"
+  ]
+ },
+ {
+  "name": "cx-asec",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = asec(z)"
+  ]
+ },
+ {
+  "name": "cx-asech",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = asech(z)"
+  ]
+ },
+ {
+  "name": "cx-isnan",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = isnan(z)"
+  ]
+ },
+ {
+  "name": "cx-isinf",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = isinf(z)"
+  ]
+ },
+ {
+  "name": "cx-all",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = all(z)"
+  ]
+ },
+ {
+  "name": "cx-any",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = any(z)"
+  ]
+ },
+ {
+  "name": "cx-countnonzero",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = countnonzero(z)"
+  ]
+ },
+ {
+  "name": "cx-nonzero",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = nonzero(z)"
+  ]
+ },
+ {
+  "name": "cx-numinds",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = numinds(z)"
+  ]
+ },
+ {
+  "name": "cx-csnorm",
+  "lines": [
+   "A = [1+i, 2; 3-i, 4+2i]",
+   "r = csnorm(A)"
+  ]
+ },
+ {
+  "name": "cx-rsnorm",
+  "lines": [
+   "A = [1+i, 2; 3-i, 4+2i]",
+   "r = rsnorm(A)"
+  ]
+ },
+ {
+  "name": "cx-maxind",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = maxind(z)"
+  ]
+ },
+ {
+  "name": "cx-maxu",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = maxu(z)"
+  ]
+ },
+ {
+  "name": "cx-minind",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = minind(z)"
+  ]
+ },
+ {
+  "name": "cx-minu",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = minu(z)"
+  ]
+ },
+ {
+  "name": "cx-cummax",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = cummax(z)"
+  ]
+ },
+ {
+  "name": "cx-cummin",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = cummin(z)"
+  ]
+ },
+ {
+  "name": "cx-percentile",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = percentile(z, 50)"
+  ]
+ },
+ {
+  "name": "cx-quantile",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = quantile(z, 0.5)"
+  ]
+ },
+ {
+  "name": "cx-unique",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = unique(z)"
+  ]
+ },
+ {
+  "name": "cx-clip",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = clip(z, 0, 1)"
+  ]
+ },
+ {
+  "name": "cx-argsort",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = argsort(z)"
+  ]
+ },
+ {
+  "name": "cx-searchsorted",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = searchsorted(z, 1)"
+  ]
+ },
+ {
+  "name": "cx-firstpos",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = firstpos(z)"
+  ]
+ },
+ {
+  "name": "cx-threshold",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = threshold(z, 1)"
+  ]
+ },
+ {
+  "name": "cx-histogram",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = histogram(z, 3)"
+  ]
+ },
+ {
+  "name": "cx-cv",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = cv(z)"
+  ]
+ },
+ {
+  "name": "cx-corr",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "w = [2-i, 1+i, 0.5+0.5i, 3, -2i]",
+   "r = corr(z, w)"
+  ]
+ },
+ {
+  "name": "cx-cov",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "w = [2-i, 1+i, 0.5+0.5i, 3, -2i]",
+   "r = cov(z, w)"
+  ]
+ },
+ {
+  "name": "cx-skewness",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = skewness(z)"
+  ]
+ },
+ {
+  "name": "cx-kurtosis",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = kurtosis(z)"
+  ]
+ },
+ {
+  "name": "cx-diff",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = diff(z)"
+  ]
+ },
+ {
+  "name": "cx-cumtrapz",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = cumtrapz(z)"
+  ]
+ },
+ {
+  "name": "cx-trapz",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = trapz(z)"
+  ]
+ },
+ {
+  "name": "cx-gradient",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = gradient(z)"
+  ]
+ },
+ {
+  "name": "cx-newtoncotes",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = newtoncotes(z, 1)"
+  ]
+ },
+ {
+  "name": "cx-conv",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "w = [2-i, 1+i, 0.5+0.5i, 3, -2i]",
+   "r = conv(z, w)"
+  ]
+ },
+ {
+  "name": "cx-append",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "w = [2-i, 1+i, 0.5+0.5i, 3, -2i]",
+   "r = append(z, w)"
+  ]
+ },
+ {
+  "name": "cx-arange",
+  "lines": [
+   "r = arange(0, 3+3i, 1+i)"
+  ]
+ },
+ {
+  "name": "cx-col2mat",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = col2mat(z, 2)"
+  ]
+ },
+ {
+  "name": "cx-row2mat",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = row2mat(z, 2)"
+  ]
+ },
+ {
+  "name": "cx-flatten",
+  "lines": [
+   "A = [1+i, 2; 3-i, 4+2i]",
+   "r = flatten(A)"
+  ]
+ },
+ {
+  "name": "cx-full",
+  "lines": [
+   "r = full(2, 3, 1+2i)"
+  ]
+ },
+ {
+  "name": "cx-iscolumn",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = iscolumn(z)"
+  ]
+ },
+ {
+  "name": "cx-isrow",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = isrow(z)"
+  ]
+ },
+ {
+  "name": "cx-ismatrix",
+  "lines": [
+   "A = [1+i, 2; 3-i, 4+2i]",
+   "r = ismatrix(A)"
+  ]
+ },
+ {
+  "name": "cx-intvec",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = intvec(2, z)"
+  ]
+ },
+ {
+  "name": "cx-kron",
+  "lines": [
+   "A = [1+i, 2; 3-i, 4+2i]",
+   "C = [1+i, 2; 3-i, 4+2i]",
+   "r = kron(A, C)"
+  ]
+ },
+ {
+  "name": "cx-matll",
+  "lines": [
+   "B = [4+i, 1, 2; 1, 5-i, 0.5; 2, 0.5, 6+2i]",
+   "r = matll(B, 0)"
+  ]
+ },
+ {
+  "name": "cx-matur",
+  "lines": [
+   "B = [4+i, 1, 2; 1, 5-i, 0.5; 2, 0.5, 6+2i]",
+   "r = matur(B, 0)"
+  ]
+ },
+ {
+  "name": "cx-meshgrid",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "w = [2-i, 1+i, 0.5+0.5i, 3, -2i]",
+   "r = meshgrid(z, w)"
+  ]
+ },
+ {
+  "name": "cx-repeat",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = repeat(z, 2)"
+  ]
+ },
+ {
+  "name": "cx-repmat",
+  "lines": [
+   "A = [1+i, 2; 3-i, 4+2i]",
+   "r = repmat(A, 2, 2)"
+  ]
+ },
+ {
+  "name": "cx-reshape",
+  "lines": [
+   "B = [4+i, 1, 2; 1, 5-i, 0.5; 2, 0.5, 6+2i]",
+   "r = reshape(B, 1, 9)"
+  ]
+ },
+ {
+  "name": "cx-roll",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = roll(z, 2)"
+  ]
+ },
+ {
+  "name": "cx-rotate",
+  "lines": [
+   "A = [1+i, 2; 3-i, 4+2i]",
+   "r = rotate(A, 1)"
+  ]
+ },
+ {
+  "name": "cx-squash",
+  "lines": [
+   "A = [1+i, 2; 3-i, 4+2i]",
+   "r = squash(A)"
+  ]
+ },
+ {
+  "name": "cx-tril",
+  "lines": [
+   "B = [4+i, 1, 2; 1, 5-i, 0.5; 2, 0.5, 6+2i]",
+   "r = tril(B)"
+  ]
+ },
+ {
+  "name": "cx-triu",
+  "lines": [
+   "B = [4+i, 1, 2; 1, 5-i, 0.5; 2, 0.5, 6+2i]",
+   "r = triu(B)"
+  ]
+ },
+ {
+  "name": "cx-where",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = where(z, 1, 0)"
+  ]
+ },
+ {
+  "name": "cx-creatematrix",
+  "lines": [
+   "r = creatematrix(1+i, 0, 2, 2)"
+  ]
+ },
+ {
+  "name": "cx-logspace",
+  "lines": [
+   "r = logspace(0, 1+i, 4)"
+  ]
+ },
+ {
+  "name": "cx-spline",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "w = [2-i, 1+i, 0.5+0.5i, 3, -2i]",
+   "r = spline(z, w, 2)"
+  ]
+ },
+ {
+  "name": "cx-cholesky",
+  "lines": [
+   "B = [4+i, 1, 2; 1, 5-i, 0.5; 2, 0.5, 6+2i]",
+   "r = cholesky(B)"
+  ]
+ },
+ {
+  "name": "cx-cond",
+  "lines": [
+   "A = [1+i, 2; 3-i, 4+2i]",
+   "r = cond(A)"
+  ]
+ },
+ {
+  "name": "cx-eig",
+  "lines": [
+   "A = [1+i, 2; 3-i, 4+2i]",
+   "r = eig(A)"
+  ]
+ },
+ {
+  "name": "cx-expm",
+  "lines": [
+   "A = [1+i, 2; 3-i, 4+2i]",
+   "r = expm(A)"
+  ]
+ },
+ {
+  "name": "cx-gausse",
+  "lines": [
+   "A = [1+i, 2; 3-i, 4+2i]",
+   "b = [1+i; 2]",
+   "r = gausse(A, b)"
+  ]
+ },
+ {
+  "name": "cx-isposdef",
+  "lines": [
+   "B = [4+i, 1, 2; 1, 5-i, 0.5; 2, 0.5, 6+2i]",
+   "r = isposdef(B)"
+  ]
+ },
+ {
+  "name": "cx-lstsq",
+  "lines": [
+   "A = [1+i, 2; 3-i, 4+2i]",
+   "b = [1+i; 2]",
+   "r = lstsq(A, b)"
+  ]
+ },
+ {
+  "name": "cx-ludecomp",
+  "lines": [
+   "B = [4+i, 1, 2; 1, 5-i, 0.5; 2, 0.5, 6+2i]",
+   "r = ludecomp(B)"
+  ]
+ },
+ {
+  "name": "cx-nullspace",
+  "lines": [
+   "A = [1+i, 2; 3-i, 4+2i]",
+   "r = nullspace(A)"
+  ]
+ },
+ {
+  "name": "cx-orth",
+  "lines": [
+   "A = [1+i, 2; 3-i, 4+2i]",
+   "r = orth(A)"
+  ]
+ },
+ {
+  "name": "cx-pinv",
+  "lines": [
+   "A = [1+i, 2; 3-i, 4+2i]",
+   "r = pinv(A)"
+  ]
+ },
+ {
+  "name": "cx-qr",
+  "lines": [
+   "A = [1+i, 2; 3-i, 4+2i]",
+   "r = qr(A)"
+  ]
+ },
+ {
+  "name": "cx-rank",
+  "lines": [
+   "A = [1+i, 2; 3-i, 4+2i]",
+   "r = rank(A)"
+  ]
+ },
+ {
+  "name": "cx-svd",
+  "lines": [
+   "A = [1+i, 2; 3-i, 4+2i]",
+   "r = svd(A)"
+  ]
+ },
+ {
+  "name": "cx-binocdf",
+  "lines": [
+   "r = binocdf(3+i, 10, 0.5)"
+  ]
+ },
+ {
+  "name": "cx-binopdf",
+  "lines": [
+   "r = binopdf(3+i, 10, 0.5)"
+  ]
+ },
+ {
+  "name": "cx-chi2cdf",
+  "lines": [
+   "r = chi2cdf(2+i, 3)"
+  ]
+ },
+ {
+  "name": "cx-chi2inv",
+  "lines": [
+   "r = chi2inv(0.5+0.1i, 3)"
+  ]
+ },
+ {
+  "name": "cx-expcdf",
+  "lines": [
+   "r = expcdf(1+i, 2)"
+  ]
+ },
+ {
+  "name": "cx-fcdf",
+  "lines": [
+   "r = fcdf(1+i, 3, 4)"
+  ]
+ },
+ {
+  "name": "cx-finv",
+  "lines": [
+   "r = finv(0.5+0.1i, 3, 4)"
+  ]
+ },
+ {
+  "name": "cx-normcdf",
+  "lines": [
+   "r = normcdf(1+i)"
+  ]
+ },
+ {
+  "name": "cx-norminv",
+  "lines": [
+   "r = norminv(0.5+0.1i)"
+  ]
+ },
+ {
+  "name": "cx-poisscdf",
+  "lines": [
+   "r = poisscdf(2+i, 3)"
+  ]
+ },
+ {
+  "name": "cx-tcdf",
+  "lines": [
+   "r = tcdf(1+i, 5)"
+  ]
+ },
+ {
+  "name": "cx-tinv",
+  "lines": [
+   "r = tinv(0.7+0.1i, 5)"
+  ]
+ },
+ {
+  "name": "cx-expfit",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "w = [2-i, 1+i, 0.5+0.5i, 3, -2i]",
+   "r = expfit(z, w)"
+  ]
+ },
+ {
+  "name": "cx-logfit",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "w = [2-i, 1+i, 0.5+0.5i, 3, -2i]",
+   "r = logfit(z, w)"
+  ]
+ },
+ {
+  "name": "cx-powerfit",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "w = [2-i, 1+i, 0.5+0.5i, 3, -2i]",
+   "r = powerfit(z, w)"
+  ]
+ },
+ {
+  "name": "cx-dotdiv",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "w = [2-i, 1+i, 0.5+0.5i, 3, -2i]",
+   "r = dotdiv(z, w)"
+  ]
+ },
+ {
+  "name": "cx-dotmult",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "w = [2-i, 1+i, 0.5+0.5i, 3, -2i]",
+   "r = dotmult(z, w)"
+  ]
+ },
+ {
+  "name": "cy-abs",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = abs(z)"
+  ]
+ },
+ {
+  "name": "cy-sign",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = sign(z)"
+  ]
+ },
+ {
+  "name": "cy-sqrt",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = sqrt(z)"
+  ]
+ },
+ {
+  "name": "cy-cbrt",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = cbrt(z)"
+  ]
+ },
+ {
+  "name": "cy-exp",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = exp(z)"
+  ]
+ },
+ {
+  "name": "cy-expm1",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = expm1(z)"
+  ]
+ },
+ {
+  "name": "cy-ln",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = ln(z)"
+  ]
+ },
+ {
+  "name": "cy-log1p",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = log1p(z)"
+  ]
+ },
+ {
+  "name": "cy-log10",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = log10(z)"
+  ]
+ },
+ {
+  "name": "cy-log2",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = log2(z)"
+  ]
+ },
+ {
+  "name": "cy-sin",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = sin(z)"
+  ]
+ },
+ {
+  "name": "cy-cos",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = cos(z)"
+  ]
+ },
+ {
+  "name": "cy-tan",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = tan(z)"
+  ]
+ },
+ {
+  "name": "cy-sec",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = sec(z)"
+  ]
+ },
+ {
+  "name": "cy-csc",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = csc(z)"
+  ]
+ },
+ {
+  "name": "cy-cot",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = cot(z)"
+  ]
+ },
+ {
+  "name": "cy-sinh",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = sinh(z)"
+  ]
+ },
+ {
+  "name": "cy-cosh",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = cosh(z)"
+  ]
+ },
+ {
+  "name": "cy-tanh",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = tanh(z)"
+  ]
+ },
+ {
+  "name": "cy-asin",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = asin(z)"
+  ]
+ },
+ {
+  "name": "cy-acos",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = acos(z)"
+  ]
+ },
+ {
+  "name": "cy-atan",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = atan(z)"
+  ]
+ },
+ {
+  "name": "cy-asinh",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = asinh(z)"
+  ]
+ },
+ {
+  "name": "cy-acosh",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = acosh(z)"
+  ]
+ },
+ {
+  "name": "cy-atanh",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = atanh(z)"
+  ]
+ },
+ {
+  "name": "cy-sinc",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = sinc(z)"
+  ]
+ },
+ {
+  "name": "cy-deg2rad",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = deg2rad(z)"
+  ]
+ },
+ {
+  "name": "cy-rad2deg",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = rad2deg(z)"
+  ]
+ },
+ {
+  "name": "cy-trunc",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = trunc(z)"
+  ]
+ },
+ {
+  "name": "cy-real",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = real(z)"
+  ]
+ },
+ {
+  "name": "cy-imag",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = imag(z)"
+  ]
+ },
+ {
+  "name": "cy-conj",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = conj(z)"
+  ]
+ },
+ {
+  "name": "cy-round",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = round(z)"
+  ]
+ },
+ {
+  "name": "cy-floor",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = floor(z)"
+  ]
+ },
+ {
+  "name": "cy-ceil",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = ceil(z)"
+  ]
+ },
+ {
+  "name": "cy-factorial",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = factorial(z)"
+  ]
+ },
+ {
+  "name": "cy-erf",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = erf(z)"
+  ]
+ },
+ {
+  "name": "cy-erfc",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = erfc(z)"
+  ]
+ },
+ {
+  "name": "cy-gamma",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = gamma(z)"
+  ]
+ },
+ {
+  "name": "cy-lgamma",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = lgamma(z)"
+  ]
+ },
+ {
+  "name": "cy-log2arg",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = log(z, 2)"
+  ]
+ },
+ {
+  "name": "cy-logcb",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = log(z, 1+i)"
+  ]
+ },
+ {
+  "name": "cy-power",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = power(2, z)"
+  ]
+ },
+ {
+  "name": "cy-powerc",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = power(1+i, z)"
+  ]
+ },
+ {
+  "name": "cy-prod",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = prod(z)"
+  ]
+ },
+ {
+  "name": "cy-cumprod",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = cumprod(z)"
+  ]
+ },
+ {
+  "name": "cy-sum",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = sum(z)"
+  ]
+ },
+ {
+  "name": "cy-mean",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = mean(z)"
+  ]
+ },
+ {
+  "name": "cy-cumsum",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = cumsum(z)"
+  ]
+ },
+ {
+  "name": "cy-trace",
+  "lines": [
+   "A = [1+i, 2; 3-i, 4+2i]",
+   "r = trace(A)"
+  ]
+ },
+ {
+  "name": "cy-transpose",
+  "lines": [
+   "A = [1+i, 2; 3-i, 4+2i]",
+   "r = transpose(A)"
+  ]
+ },
+ {
+  "name": "cy-fliplr",
+  "lines": [
+   "A = [1+i, 2; 3-i, 4+2i]",
+   "r = fliplr(A)"
+  ]
+ },
+ {
+  "name": "cy-flipud",
+  "lines": [
+   "A = [1+i, 2; 3-i, 4+2i]",
+   "r = flipud(A)"
+  ]
+ },
+ {
+  "name": "cy-diag",
+  "lines": [
+   "A = [1+i, 2; 3-i, 4+2i]",
+   "r = diag(A)"
+  ]
+ },
+ {
+  "name": "cy-root",
+  "lines": [
+   "s = 2+3i",
+   "r = root(3, s)"
+  ]
+ },
+ {
+  "name": "cy-rootz",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = root(2, z)"
+  ]
+ },
+ {
+  "name": "cy-det",
+  "lines": [
+   "B = [4+i, 1, 2; 1, 5-i, 0.5; 2, 0.5, 6+2i]",
+   "r = det(B)"
+  ]
+ },
+ {
+  "name": "cy-matpow",
+  "lines": [
+   "A = [1+i, 2; 3-i, 4+2i]",
+   "r = matpow(A, 3)"
+  ]
+ },
+ {
+  "name": "cy-norm",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = norm(z)"
+  ]
+ },
+ {
+  "name": "cy-norm1",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = norm(z, 1)"
+  ]
+ },
+ {
+  "name": "cy-fft",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = fft(z, 1)"
+  ]
+ },
+ {
+  "name": "cy-size",
+  "lines": [
+   "A = [1+i, 2; 3-i, 4+2i]",
+   "r = size(A)"
+  ]
+ },
+ {
+  "name": "cy-numel",
+  "lines": [
+   "A = [1+i, 2; 3-i, 4+2i]",
+   "r = numel(A)"
+  ]
+ },
+ {
+  "name": "cy-length",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = length(z)"
+  ]
+ },
+ {
+  "name": "cy-nchoosek",
+  "lines": [
+   "s = 2+3i",
+   "r = nchoosek(5+i, 2)"
+  ]
+ },
+ {
+  "name": "cy-atan2",
+  "lines": [
+   "s = 2+3i",
+   "r = atan2(1+i, 2-i)"
+  ]
+ },
+ {
+  "name": "cy-mod",
+  "lines": [
+   "s = 2+3i",
+   "r = mod(7+5i, 3)"
+  ]
+ },
+ {
+  "name": "cy-gcd",
+  "lines": [
+   "r = gcd(12+6i, 4+2i)"
+  ]
+ },
+ {
+  "name": "cy-lcm",
+  "lines": [
+   "r = lcm(3+i, 2)"
+  ]
+ },
+ {
+  "name": "cy-hypot",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "w = [2-i, 1+i, 0.5+0.5i, 3, -2i]",
+   "r = hypot(z, w)"
+  ]
+ },
+ {
+  "name": "cy-variance",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = variance(z)"
+  ]
+ },
+ {
+  "name": "cy-stdev",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = stdev(z)"
+  ]
+ },
+ {
+  "name": "cy-mode",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = mode(z)"
+  ]
+ },
+ {
+  "name": "cy-solve",
+  "lines": [
+   "A = [1+i, 2; 3-i, 4+2i]",
+   "b = [1+i; 2]",
+   "r = solve(A, b)"
+  ]
+ },
+ {
+  "name": "cy-inverselu",
+  "lines": [
+   "A = [1+i, 2; 3-i, 4+2i]",
+   "r = inverselu(A)"
+  ]
+ },
+ {
+  "name": "cy-inv",
+  "lines": [
+   "A = [1+i, 2; 3-i, 4+2i]",
+   "r = inverse(A)"
+  ]
+ },
+ {
+  "name": "cy-dot",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "w = [2-i, 1+i, 0.5+0.5i, 3, -2i]",
+   "r = dot(z, w)"
+  ]
+ },
+ {
+  "name": "cy-cross",
+  "lines": [
+   "u = [1+i, 2, 3]",
+   "v = [2, 1-i, 1]",
+   "r = cross(u, v)"
+  ]
+ },
+ {
+  "name": "cy-integrate",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "w = [2-i, 1+i, 0.5+0.5i, 3, -2i]",
+   "r = integrate(z, w)"
+  ]
+ },
+ {
+  "name": "cy-interpolate",
+  "lines": [
+   "x = [1, 2, 3, 4]",
+   "y = [1+i, 2, 3-i, 5]",
+   "r = interpolate(y, 2)"
+  ]
+ },
+ {
+  "name": "cy-max",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = max(z)"
+  ]
+ },
+ {
+  "name": "cy-min",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = min(z)"
+  ]
+ },
+ {
+  "name": "cy-median",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = median(z)"
+  ]
+ },
+ {
+  "name": "cy-range",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = range(z)"
+  ]
+ },
+ {
+  "name": "cy-sort",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = sort(z)"
+  ]
+ },
+ {
+  "name": "cy-ifelse",
+  "lines": [
+   "s = 2+3i",
+   "r = ifelse(real(s), >, 1, 5, 6)"
+  ]
+ },
+ {
+  "name": "cy-polyfit",
+  "lines": [
+   "x = [1, 2, 3, 4, 5]",
+   "y = [1+i, 2, 3-i, 5, 6+2i]",
+   "r = polyfit(1, x, y)"
+  ]
+ },
+ {
+  "name": "cy-polyfit-cx",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "w = [2-i, 1+i, 0.5+0.5i, 3, -2i]",
+   "r = polyfit(2, z, w)"
+  ]
+ },
+ {
+  "name": "cy-add",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "w = [2-i, 1+i, 0.5+0.5i, 3, -2i]",
+   "r = z + w"
+  ]
+ },
+ {
+  "name": "cy-sub",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "w = [2-i, 1+i, 0.5+0.5i, 3, -2i]",
+   "r = z - w"
+  ]
+ },
+ {
+  "name": "cy-mul",
+  "lines": [
+   "s = 2+3i",
+   "r = s * (1-i)"
+  ]
+ },
+ {
+  "name": "cy-div",
+  "lines": [
+   "s = 2+3i",
+   "r = s / (1-i)"
+  ]
+ },
+ {
+  "name": "cy-pow",
+  "lines": [
+   "s = 2+3i",
+   "r = s ^ 2"
+  ]
+ },
+ {
+  "name": "cy-pow2",
+  "lines": [
+   "s = 2+3i",
+   "r = s ^ (1+i)"
+  ]
+ },
+ {
+  "name": "cy-neg",
+  "lines": [
+   "s = 2+3i",
+   "r = -s"
+  ]
+ },
+ {
+  "name": "cy-matmul",
+  "lines": [
+   "A = [1+i, 2; 3-i, 4+2i]",
+   "C = [4+i, 1, 2; 1, 5-i, 0.5; 2, 0.5, 6+2i]",
+   "C = [1, 2i; 3, 4]",
+   "r = A * C"
+  ]
+ },
+ {
+  "name": "cy-dotop",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "w = [2-i, 1+i, 0.5+0.5i, 3, -2i]",
+   "r = z .* w"
+  ]
+ },
+ {
+  "name": "cy-transp-op",
+  "lines": [
+   "A = [1+i, 2; 3-i, 4+2i]",
+   "r = A'"
+  ]
+ },
+ {
+  "name": "cy-unit-cx",
+  "lines": [
+   "s = (2+3i) m",
+   "r = s * 2"
+  ]
+ },
+ {
+  "name": "cy-unit-sqrt",
+  "lines": [
+   "s = (2+3i) m^2",
+   "r = sqrt(s)"
+  ]
+ },
+ {
+  "name": "cy-unit-abs",
+  "lines": [
+   "s = (3+4i) m",
+   "r = abs(s)"
+  ]
+ },
+ {
+  "name": "cy-secant-cx",
+  "lines": [
+   "r = secant(x^2 + 4, 1+i, 2+i)"
+  ]
+ },
+ {
+  "name": "cy-secant-realroot-cx",
+  "lines": [
+   "r = secant(x^2 + 1, 0.5, 1)"
+  ]
+ },
+ {
+  "name": "cy-bisect-cx",
+  "lines": [
+   "r = bisect(x^2 + 1, 0, 1+i)"
+  ]
+ },
+ {
+  "name": "cy-falsepos-cx",
+  "lines": [
+   "r = falsepos(x^2 + 1, 0, 1+i)"
+  ]
+ },
+ {
+  "name": "cy-incsearch-cx",
+  "lines": [
+   "r = incsearch(x^2 + 1, 0, 1+i)"
+  ]
+ },
+ {
+  "name": "cy-ode4-cx",
+  "lines": [
+   "T = linspace(0, 1, 11)",
+   "r = ode4(T, [1+i], [y0*i])"
+  ]
+ },
+ {
+  "name": "cy-ode4-cx2",
+  "lines": [
+   "T = linspace(0, 1, 11)",
+   "r = ode4(T, [1], [sqrt(y0 - 2)])"
+  ]
+ },
+ {
+  "name": "cy-nsolve-cx",
+  "lines": [
+   "r = nsolve(xx^2 + 1 == 0, xx, 1+i)"
+  ]
+ },
+ {
+  "name": "cy-nsolve-cx2",
+  "lines": [
+   "[xx, yy] = nsolve(xx*yy == 1+i, xx + yy == 3, xx, 1+i, yy, 1)"
+  ]
+ },
+ {
+  "name": "cy-derivative-cx",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = derivative(z, 0.5, 1, 1)"
+  ]
+ },
+ {
+  "name": "cy-derivative-cxh",
+  "lines": [
+   "y = [1, 4, 9, 16, 25, 36]",
+   "r = derivative(y, 0.5+0.1i, 1, 1)"
+  ]
+ },
+ {
+  "name": "cy-derivativeun-cx",
+  "lines": [
+   "x = [0, 0.5, 1.5, 2, 3.5, 4]",
+   "y = [1+i, 4, 9-i, 16, 25+2i, 36]",
+   "r = derivativeun(x, y, [1, 2.5])"
+  ]
+ },
+ {
+  "name": "cy-fourier-cx",
+  "lines": [
+   "z = [1+2i, 3-i, 2+0.5i, -1+i, 0.5-2i]",
+   "r = fourier(z)"
+  ]
+ },
+ {
+  "name": "n-norm-p1",
+  "lines": [
+   "v = [1, -2, 3, -4]",
+   "r = norm(v, 1)"
+  ]
+ },
+ {
+  "name": "n-norm-p3",
+  "lines": [
+   "v = [1, -2, 3, -4]",
+   "r = norm(v, 3)"
+  ]
+ },
+ {
+  "name": "n-norm-p0",
+  "lines": [
+   "v = [1, -2, 3]",
+   "r = norm(v, 0)"
+  ]
+ },
+ {
+  "name": "n-norm-unit",
+  "lines": [
+   "v = [3, 4] m",
+   "r = norm(v, 1)"
+  ]
+ },
+ {
+  "name": "cz-spline-y",
+  "lines": [
+   "x = [1, 2, 3, 4, 5]",
+   "y = [1+i, 2, 3-i, 5, 6+2i]",
+   "r = spline(x, y, [1.5, 2.5, 4.2])"
+  ]
+ },
+ {
+  "name": "cz-isposdef-herm",
+  "lines": [
+   "B = [4, 1+i, 2; 1-i, 5, 0.5; 2, 0.5, 6]",
+   "r = isposdef(B)"
+  ]
+ },
+ {
+  "name": "cz-isposdef-herm-neg",
+  "lines": [
+   "B = [1, 3+i; 3-i, 1]",
+   "r = isposdef(B)"
+  ]
+ },
+ {
+  "name": "cz-cholesky-herm",
+  "lines": [
+   "B = [4, 1+i, 2; 1-i, 5, 0.5; 2, 0.5, 6]",
+   "r = cholesky(B)"
+  ]
+ },
+ {
+  "name": "cz-ludecomp-zero",
+  "lines": [
+   "B = [0, 1+i; 1, 2]",
+   "r = ludecomp(B)"
+  ]
+ },
+ {
+  "name": "cz-gausse-3",
+  "lines": [
+   "B = [4+i, 1, 2; 1, 5-i, 0.5; 2, 0.5, 6+2i]",
+   "b = [1; 2+i; 3]",
+   "r = gausse(B, b)"
+  ]
+ },
+ {
+  "name": "cz-svd-3",
+  "lines": [
+   "B = [4+i, 1, 2; 1, 5-i, 0.5; 2, 0.5, 6+2i]",
+   "r = svd(B)"
+  ]
+ },
+ {
+  "name": "cz-eig-3",
+  "lines": [
+   "B = [4+i, 1, 2; 1, 5-i, 0.5; 2, 0.5, 6+2i]",
+   "r = eig(B)"
+  ]
+ },
+ {
+  "name": "cz-expm-3",
+  "lines": [
+   "B = [0.4+0.1i, 0.1, 0.2; 0.1, 0.5-0.1i, 0.05; 0.2, 0.05, 0.6+0.2i]",
+   "r = expm(B)"
+  ]
+ },
+ {
+  "name": "cz-pinv-wide",
+  "lines": [
+   "B = [1+i, 2, 3-i; 4, 5i, 6]",
+   "r = pinv(B)"
+  ]
+ },
+ {
+  "name": "cz-qr-r",
+  "lines": [
+   "B = [4+i, 1, 2; 1, 5-i, 0.5; 2, 0.5, 6+2i]",
+   "r = qr(B, 2)"
+  ]
+ },
+ {
+  "name": "cz-orth-wide",
+  "lines": [
+   "B = [1+i, 2, 3-i; 4, 5i, 6]",
+   "r = orth(B)"
+  ]
+ },
+ {
+  "name": "cz-nullspace",
+  "lines": [
+   "B = [1, 1i; 1i, -1]",
+   "r = nullspace(B)"
+  ]
+ },
+ {
+  "name": "cz-rank",
+  "lines": [
+   "B = [1, 1i; 1i, -1]",
+   "r = rank(B)"
+  ]
+ },
+ {
+  "name": "cz-cond-3",
+  "lines": [
+   "B = [4+i, 1, 2; 1, 5-i, 0.5; 2, 0.5, 6+2i]",
+   "r = cond(B)"
+  ]
+ },
+ {
+  "name": "cz-lstsq-over",
+  "lines": [
+   "B = [1+i, 2; 3, 4-i; 5, 6i]",
+   "b = [1; 2+i; 3]",
+   "r = lstsq(B, b)"
+  ]
+ },
+ {
+  "name": "cz-chi2cdf-k",
+  "lines": [
+   "r = chi2cdf(3, 2+i)"
+  ]
+ },
+ {
+  "name": "cz-expcdf-vec",
+  "lines": [
+   "x = [1+i, 2, 0.5-i]",
+   "r = expcdf(x, 2)"
+  ]
+ },
+ {
+  "name": "cz-normcdf-mu",
+  "lines": [
+   "r = normcdf(1+i, 0.5, 2)"
+  ]
+ },
+ {
+  "name": "cz-normcdf-vec",
+  "lines": [
+   "x = [1+i, 2, 0.5-i]",
+   "r = normcdf(x)"
+  ]
+ },
+ {
+  "name": "cz-tcdf-vec",
+  "lines": [
+   "x = [1+i, 0.5, 0.2-0.3i]",
+   "r = tcdf(x, 6)"
+  ]
+ },
+ {
+  "name": "cz-poisscdf-lam",
+  "lines": [
+   "r = poisscdf(2, 3+i)"
+  ]
+ },
+ {
+  "name": "cz-binocdf-p",
+  "lines": [
+   "r = binocdf(3, 10, 0.4+0.1i)"
+  ]
+ },
+ {
+  "name": "cz-fcdf-d",
+  "lines": [
+   "r = fcdf(1.5, 3+i, 4)"
+  ]
+ },
+ {
+  "name": "cz-polyfit-3",
+  "lines": [
+   "x = [1, 2, 3, 4, 5, 6]",
+   "y = [1+i, 2, 3-i, 5, 6+2i, 9]",
+   "r = polyfit(2, x, y)"
+  ]
+ },
+ {
+  "name": "cz-expfit-real-x",
+  "lines": [
+   "x = [1, 2, 3, 4, 5]",
+   "y = [1+i, 2, 3-i, 5, 6+2i]",
+   "r = expfit(x, y)"
+  ]
+ },
+ {
+  "name": "cz-trapz-xy",
+  "lines": [
+   "x = [0, 1, 2, 3]",
+   "y = [1+i, 2, 3-i, 5]",
+   "r = trapz(y, x)"
+  ]
+ },
+ {
+  "name": "cz-gradient-h",
+  "lines": [
+   "y = [1+i, 2, 3-i, 5, 6+2i]",
+   "r = gradient(y, 0.5)"
+  ]
+ },
+ {
+  "name": "cz-cumtrapz-xy",
+  "lines": [
+   "x = [0, 1, 2, 3]",
+   "y = [1+i, 2, 3-i, 5]",
+   "r = cumtrapz(y, x)"
+  ]
+ },
+ {
+  "name": "cz-conv-real",
+  "lines": [
+   "a = [1, 2, 3]",
+   "b = [1+i, 2]",
+   "r = conv(a, b)"
+  ]
+ },
+ {
+  "name": "cz-kron-real",
+  "lines": [
+   "a = [1, 2]",
+   "b = [1+i, 2]",
+   "r = kron(a, b)"
+  ]
+ },
+ {
+  "name": "cz-diff-col",
+  "lines": [
+   "y = [1+i; 2; 3-i; 5]",
+   "r = diff(y)"
+  ]
+ },
+ {
+  "name": "cz-where-vec",
+  "lines": [
+   "y = [1+i, 0, 3-i, 0]",
+   "r = where(y, 5, 7)"
+  ]
+ },
+ {
+  "name": "cz-countnonzero",
+  "lines": [
+   "y = [1+i, 0, 3-i, 0, 2i]",
+   "r = countnonzero(y)"
+  ]
+ },
+ {
+  "name": "cz-nonzero",
+  "lines": [
+   "y = [1+i, 0, 3-i, 0, 2i]",
+   "r = nonzero(y)"
+  ]
+ },
+ {
+  "name": "cz-all-zero",
+  "lines": [
+   "y = [1+i, 0, 3-i]",
+   "r = all(y)"
+  ]
+ },
+ {
+  "name": "cz-csnorm-cx",
+  "lines": [
+   "B = [3+4i, 1; 2, 5i]",
+   "r = csnorm(B)"
+  ]
+ },
+ {
+  "name": "cz-isnan",
+  "lines": [
+   "y = [1+i, 2]",
+   "r = isnan(y)"
+  ]
+ },
+ {
+  "name": "cz-roll-cx",
+  "lines": [
+   "y = [1+i, 2, 3-i, 5]",
+   "r = roll(y, 1)"
+  ]
+ },
+ {
+  "name": "cz-reshape-col",
+  "lines": [
+   "y = [1+i, 2, 3-i, 5]",
+   "r = reshape(y, 2, 2)"
+  ]
+ },
+ {
+  "name": "cz-unique-err",
+  "lines": [
+   "y = [1+i, 1+i]",
+   "r = unique(y)"
+  ]
+ },
+ {
+  "name": "cz-meshgrid-2",
+  "lines": [
+   "x = [1+i, 2]",
+   "y = [3, 4-i, 5]",
+   "r = meshgrid(x, y, 2)"
+  ]
+ },
+ {
+  "name": "cz-logspace-real",
+  "lines": [
+   "r = logspace(0, 2, 3)"
+  ]
+ },
+ {
+  "name": "cz-arange-unit",
+  "lines": [
+   "r = arange(0, 4+4i, 1+i)"
+  ]
+ },
+ {
+  "name": "cz-intvec-xy",
+  "lines": [
+   "x = [0, 1, 2, 3]",
+   "y = [1+i, 2, 3-i, 5]",
+   "r = intvec(x, y)"
+  ]
+ },
+ {
+  "name": "cz-skew-n3",
+  "lines": [
+   "y = [1+i, 2, 3-i]",
+   "r = skewness(y)"
+  ]
+ },
+ {
+  "name": "cz-kurt-n4",
+  "lines": [
+   "y = [1+i, 2, 3-i, 4]",
+   "r = kurtosis(y)"
+  ]
+ },
+ {
+  "name": "cz-cov-single",
+  "lines": [
+   "y = [1+i, 2, 3-i, 4]",
+   "r = cov(y)"
+  ]
+ },
+ {
+  "name": "cz-corr-self",
+  "lines": [
+   "y = [1+i, 2, 3-i, 4]",
+   "r = corr(y, y)"
+  ]
+ },
+ {
+  "name": "cz-cv",
+  "lines": [
+   "y = [1+i, 2, 3-i, 4]",
+   "r = cv(y)"
+  ]
+ },
+ {
+  "name": "cz-mode-tie",
+  "lines": [
+   "y = [2i, 1, 2i, 1, 3]",
+   "r = mode(y)"
+  ]
+ },
+ {
+  "name": "cz-variance",
+  "lines": [
+   "y = [2i, 1, 2i, 1, 3]",
+   "r = variance(y)"
+  ]
+ },
+ {
+  "name": "cz-derivative-o2",
+  "lines": [
+   "y = [1+i, 4, 9-i, 16, 25+2i, 36]",
+   "r = derivative(y, 0.5, 2, 2)"
+  ]
+ },
+ {
+  "name": "cz-ode4-sys",
+  "lines": [
+   "T = linspace(0, 1, 11)",
+   "s = ode4(T, [1, 0+i], [y1, -y0])"
+  ]
+ },
+ {
+  "name": "cz-nsolve-3",
+  "lines": [
+   "[p1, p2] = nsolve(p1^2 + p2^2 == 1, p1 - p2 == 0.2i, p1, 0.5+0.5i, p2, 0.5)"
+  ]
+ },
+ {
+  "name": "cz-secant-unit",
+  "lines": [
+   "r = secant(x^2 + 4 m^2, 1 m + 1 m*i, 2 m)"
+  ]
+ },
+ {
+  "name": "cz-complex-unit-fn",
+  "lines": [
+   "s = (1+i) m",
+   "r = exp(s/m)"
+  ]
+ },
+ {
+  "name": "cz-power-unit",
+  "lines": [
+   "s = (4+3i) m^2",
+   "r = sqrt(s)",
+   "t = s ^ 2"
+  ]
+ },
+ {
+  "name": "cw-deriv-1-1",
+  "lines": [
+   "y = [1+i, 4, 9-i, 16, 25+2i, 36, 49+i, 64]",
+   "r = derivative(y, 0.5, 1, 1)"
+  ]
+ },
+ {
+  "name": "cw-deriv-1-2",
+  "lines": [
+   "y = [1+i, 4, 9-i, 16, 25+2i, 36, 49+i, 64]",
+   "r = derivative(y, 0.5, 1, 2)"
+  ]
+ },
+ {
+  "name": "cw-deriv-2-1",
+  "lines": [
+   "y = [1+i, 4, 9-i, 16, 25+2i, 36, 49+i, 64]",
+   "r = derivative(y, 0.5, 2, 1)"
+  ]
+ },
+ {
+  "name": "cw-deriv-2-2",
+  "lines": [
+   "y = [1+i, 4, 9-i, 16, 25+2i, 36, 49+i, 64]",
+   "r = derivative(y, 0.5, 2, 2)"
+  ]
+ },
+ {
+  "name": "cw-deriv-3-1",
+  "lines": [
+   "y = [1+i, 4, 9-i, 16, 25+2i, 36, 49+i, 64]",
+   "r = derivative(y, 0.5, 3, 1)"
+  ]
+ },
+ {
+  "name": "cw-deriv-3-2",
+  "lines": [
+   "y = [1+i, 4, 9-i, 16, 25+2i, 36, 49+i, 64]",
+   "r = derivative(y, 0.5, 3, 2)"
+  ]
+ },
+ {
+  "name": "cw-deriv-4-1",
+  "lines": [
+   "y = [1+i, 4, 9-i, 16, 25+2i, 36, 49+i, 64]",
+   "r = derivative(y, 0.5, 4, 1)"
+  ]
+ },
+ {
+  "name": "cw-deriv-4-2",
+  "lines": [
+   "y = [1+i, 4, 9-i, 16, 25+2i, 36, 49+i, 64]",
+   "r = derivative(y, 0.5, 4, 2)"
+  ]
+ },
+ {
+  "name": "mu-pair",
+  "lines": [
+   "a=[0m,0m/s]"
+  ]
+ },
+ {
+  "name": "mu-index-1",
+  "lines": [
+   "a=[1m,2m/s]",
+   "b=a[0][0]",
+   "c=a[0][1]"
+  ]
+ },
+ {
+  "name": "mu-times",
+  "lines": [
+   "a=[1m,2m/s]",
+   "b=a*2"
+  ]
+ },
+ {
+  "name": "mu-same",
+  "lines": [
+   "a=[1m,2m]",
+   "b=a[0][1]"
+  ]
+ },
+ {
+  "name": "mu-rev",
+  "lines": [
+   "a=[1m/s,2m]",
+   "b=a[0][0]",
+   "c=a[0][1]"
+  ]
+ },
+ {
+  "name": "mu-unit-after-range",
+  "lines": [
+   "t=[0:0.25:1]s"
+  ]
+ },
+ {
+  "name": "mu-unit-after-range-use",
+  "lines": [
+   "t=[0:0.25:1]s",
+   "v=t*2"
+  ]
+ },
+ {
+  "name": "mu-unit-after-index",
+  "lines": [
+   "a=[1,2,3]",
+   "b=a[0][0:1]s"
+  ]
+ },
+ {
+  "name": "mu-unit-after-matrix",
+  "lines": [
+   "a=[1,2,3]m",
+   "b=[4,5]/s"
+  ]
+ },
+ {
+  "name": "mu-ode-plain",
+  "lines": [
+   "J=ODE4([0:0.5:2],[0,0],[y1,9.81-y1])"
+  ]
+ },
+ {
+  "name": "mu-ode",
+  "lines": [
+   "mass=68.1 kg",
+   "Cd=0.25 kg/m",
+   "J=ODE4([0:0.5:2],[0m,0m/s],[y1,grav-Cd/mass*power(2,y1)])"
+  ]
+ },
+ {
+  "name": "mu-ode-row",
+  "lines": [
+   "mass=68.1 kg",
+   "Cd=0.25 kg/m",
+   "J=ODE4([0:0.5:2],[0m,0m/s],[y1,grav-Cd/mass*power(2,y1)])",
+   "p=J[0][2]",
+   "v=J[1][2]"
+  ]
+ },
+ {
+  "name": "mu-ode-units-km",
+  "lines": [
+   "mass=68.1 kg",
+   "Cd=0.25 kg/m",
+   "J=ODE4([0:0.5:2],[1 km,0 m/s],[y1,grav-Cd/mass*power(2,y1)])"
+  ]
+ },
+ {
+  "name": "mu-ode-spring",
+  "lines": [
+   "mass=68.1 kg",
+   "Cd=0.25 kg/m",
+   "k=40 N/m",
+   "Gamma=8 N*s/m",
+   "L=30 m",
+   "J=ODE4([0:1:6],[0m,0m/s],[y1,grav-sign(y1)*Cd/mass*power(2,y1)-sign(y0-L, 1, 0)*k/mass*(y0-L)-Gamma/mass*y1])"
+  ]
+ },
+ {
+  "name": "mu-ode-same-unit",
+  "lines": [
+   "a=2 m/s^2",
+   "J=ODE4([0:0.5:2],[0m,0m],[y1,a])"
+  ]
+ },
+ {
+  "name": "mu-ode-mixed-wrong-eq",
+  "lines": [
+   "mass=68.1 kg",
+   "Cd=0.25 kg/m",
+   "J=ODE4([0:0.5:2],[0m,0m/s],[y1,grav-Cd/mass*y0])"
+  ]
+ }
+]

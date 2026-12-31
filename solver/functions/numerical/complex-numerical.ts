@@ -75,6 +75,7 @@ export async function ode4ComplexImpl(
   ctx: SolveContext,
   xUnit?: UnitInfo,
   yUnit?: UnitInfo,
+  yUnits?: UnitInfo[],
 ): Promise<{ real: Matrix; imag: Matrix }> {
   const exprs = splitTopLevel(stripBrackets(rawExprStr));
   const nStates = exprs.length;
@@ -86,7 +87,7 @@ export async function ode4ComplexImpl(
   const derivs = async (x: C, state: C[]): Promise<C[]> => {
     const vars = [
       { name: "x", value: x.re, imag: x.im, unit: xUnit },
-      ...state.map((z, i) => ({ name: `y${i}`, value: z.re, imag: z.im, unit: yUnit })),
+      ...state.map((z, i) => ({ name: `y${i}`, value: z.re, imag: z.im, unit: yUnits?.[i] ?? yUnit })),
     ];
     return Promise.all(exprs.map(async (e) => { const r = await evaluateWithComplex(e, "ode4", ctx, vars); return c(r.re, r.im); }));
   };

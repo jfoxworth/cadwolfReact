@@ -1,5 +1,5 @@
 import type { BuiltinFn, Matrix, SolveContext } from "../../types";
-import { evaluateWith, type UnitInfo } from "./eval-with";
+import { evaluateWith, evaluateWithComplex, type UnitInfo } from "./eval-with";
 
 /**
  * ode4(x, y0, exprs)
@@ -41,7 +41,7 @@ export const ode4: BuiltinFn = async (_args, _ctx) => {
 };
 
 /** Split a comma-separated list at the top level (respecting nested parens/brackets). */
-function splitTopLevel(s: string): string[] {
+export function splitTopLevel(s: string): string[] {
   const parts: string[] = [];
   let depth = 0;
   let current = "";
@@ -60,12 +60,36 @@ function splitTopLevel(s: string): string[] {
 }
 
 /** Strip one layer of surrounding [ ] or ( ) brackets if present. */
-function stripBrackets(s: string): string {
+export function stripBrackets(s: string): string {
   const t = s.trim();
   if ((t.startsWith("[") && t.endsWith("]")) || (t.startsWith("(") && t.endsWith(")"))) {
     return t.slice(1, -1).trim();
   }
   return t;
+}
+
+/** y0 written as a list whose entries have different units, [0m, 0m/s]: a matrix holds one unit, so each entry is
+ *  read on its own and each state keeps its own unit. Returns null when y0 is not such a list (a single unit, a
+ *  variable, a matrix), and the usual single-unit path is used. */
+export async function perStateInitialValues(
+  rawY0: string,
+  ctx: SolveContext,
+): Promise<{ re: Matrix; im: Matrix; units: UnitInfo[] } | null> {
+  const inner = stripBrackets(rawY0);
+  if (!rawY0.trim().startsWith("[") || inner.includes(";")) return null;
+  const entries = splitTopLevel(inner);
+  if (entries.length < 2) return null;
+  let values: { re: number; im: number; units: string; baseUnits: number[] }[];
+  try {
+    values = await Promise.all(entries.map((e) => evaluateWithComplex(e, "ode4", ctx, [])));
+  } catch {
+    return null;
+  }
+  const first = values[0].baseUnits.join(",");
+  if (values.every((v) => v.baseUnits.join(",") === first)) return null;
+  const re: Matrix = {}, im: Matrix = {};
+  values.forEach((v, i) => { re[`0-${i}`] = v.re; im[`0-${i}`] = v.im; });
+  return { re, im, units: values.map((v) => ({ units: v.units, baseUnits: v.baseUnits })) };
 }
 
 // Core implementation — called from step 07 special handling.
@@ -76,6 +100,7 @@ export async function ode4Impl(
   ctx: SolveContext,
   xUnit?: UnitInfo,
   yUnit?: UnitInfo,
+  yUnits?: UnitInfo[],   // one unit for each state, when the starting values have different units
 ): Promise<Matrix> {
 
   // Parse expression list — strip outer brackets then split by top-level commas
@@ -117,7 +142,7 @@ export async function ode4Impl(
     // expression is checked for units the same way it would be in a block.
     const vars = [
       { name: "x", value: x, unit: xUnit },
-      ...yState.map((value, i) => ({ name: `y${i}`, value, unit: yUnit })),
+      ...yState.map((value, i) => ({ name: `y${i}`, value, unit: yUnits?.[i] ?? yUnit })),
     ];
     return Promise.all(exprs.map((expr) => evaluateWith(expr, "ode4", ctx, vars)));
   }

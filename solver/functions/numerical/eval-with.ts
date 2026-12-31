@@ -47,7 +47,7 @@ export async function evaluateWithComplex(
   label: string,
   ctx: SolveContext,
   vars: InjectedVar[],
-): Promise<{ re: number; im: number }> {
+): Promise<{ re: number; im: number; units: string; baseUnits: number[] }> {
   const { runPipeline } = await import("../../pipeline");
   const names = vars.map((v) => v.name.toLowerCase());
 
@@ -93,7 +93,7 @@ export async function evaluateWithComplex(
     throw new Error(`"${rawExpr}" could not be evaluated at ${at}: ${r.errors[0]}`);
   }
   const m = r.solution.multiplier;
-  return { re: (r.solution.real["0-0"] ?? 0) * m, im: (r.solution.imag?.["0-0"] ?? 0) * m };
+  return { re: (r.solution.real["0-0"] ?? 0) * m, im: (r.solution.imag?.["0-0"] ?? 0) * m, units: r.solution.units, baseUnits: [...r.solution.baseUnits] };
 }
 
 export type { Matrix };

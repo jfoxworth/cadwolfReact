@@ -41,6 +41,11 @@ interface EquationBlockProps {
 
 type ShowMatrix = boolean | undefined; // true = always show, false = always hide, undefined = auto
 
+/** A number for the one-line summary of a large result: six significant figures. */
+function formatLarge(n: number): string {
+  return Number.isFinite(n) ? String(parseFloat(n.toPrecision(6))) : String(n);
+}
+
 /** Given a matrixSize string, determine the auto-default for showMatrix — total elements
  *  ≤ 10 shows full values regardless of shape, matching solver/steps/33-show-solution.ts's
  *  own copy of this function (kept in sync manually, not shared code). */
@@ -369,6 +374,11 @@ export default function EquationBlock({
         </span>
       ) : (
         <KatexSpan tex={combinedTex} />
+      )}
+      {result?.solution?.large && (
+        <span className="text-xs text-gray-500 mt-1">
+          {result.solution.large.cells.toLocaleString("en-US")} values, kept by the Python solver on your computer. Smallest {formatLarge(result.solution.large.min)}, largest {formatLarge(result.solution.large.max)}.
+        </span>
       )}
       {notStoredCells > 0 && !result && (
         <span className="text-xs text-gray-500 mt-1">

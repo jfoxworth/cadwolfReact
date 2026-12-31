@@ -157,6 +157,9 @@ interface HexNavProps {
   active?: boolean;
   accent?: "red";
   variant?: "link" | "popup";
+  /** A green outline round the hex. */
+  outline?: "green";
+  title?: string;
 }
 
 function HexNav({
@@ -170,6 +173,8 @@ function HexNav({
   active,
   accent,
   variant = "popup",
+  outline,
+  title,
 }: HexNavProps) {
   const [hov, setHov] = useState(false);
   const [top, left] = pos;
@@ -198,7 +203,9 @@ function HexNav({
   const iconColor = isRed ? "#dc2626" : lit ? activeColor : "#374151";
   const labelColor = isRed ? "#dc2626" : lit ? activeColor : "#6b7280";
   // The thin edge drawn round each face: pale grey normally, the glow colour when lit.
-  const ringBg = lit
+  const ringBg = outline === "green"
+    ? "#22c55e"
+    : lit
     ? glowColor
     : isRed
       ? "linear-gradient(145deg, #fecaca 0%, #f87171 100%)"
@@ -209,7 +216,7 @@ function HexNav({
       onMouseEnter={() => setHov(true)}
       onMouseLeave={() => setHov(false)}
       onClick={onClick}
-      title={label}
+      title={title ?? label}
       style={{
         position: "absolute",
         top,
@@ -243,7 +250,7 @@ function HexNav({
       <div
         style={{
           position: "absolute",
-          inset: 2,
+          inset: outline === "green" ? 0 : 2,
           clipPath: HEX_CLIP,
           background: ringBg,
           transition: "background 0.2s",
@@ -313,7 +320,7 @@ export default function SideMenuNew({ user }: SideMenuNewProps) {
   const [constantsOpen, setConstantsOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [docOpen, setDocOpen] = useState(false);
-  const { addConfig, saveConfig, docConfig } = useSideMenuAdd();
+  const { addConfig, saveConfig, docConfig, pythonActive } = useSideMenuAdd();
 
   // ── Location breadcrumb ───────────────────────────────────────────────────
   const pathname = usePathname();
@@ -370,6 +377,8 @@ export default function SideMenuNew({ user }: SideMenuNewProps) {
     noShadow?: boolean;
     accent?: "red";
     variant?: "link" | "popup";
+    outline?: "green";
+    title?: string;
     active?: boolean;
   }[] = [
     {
@@ -449,6 +458,9 @@ export default function SideMenuNew({ user }: SideMenuNewProps) {
               setDocOpen((v) => !v);
             },
             active: docOpen,
+            ...(pythonActive
+              ? { outline: "green" as const, title: "Doc — solving with Python on your computer" }
+              : {}),
           },
         ]
       : []),
@@ -595,6 +607,8 @@ export default function SideMenuNew({ user }: SideMenuNewProps) {
             active={item.active}
             accent={item.accent}
             variant={item.variant}
+            outline={item.outline}
+            title={item.title}
           />
         ))}
       </div>

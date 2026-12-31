@@ -37,6 +37,9 @@ export interface ConnectConfig {
 }
 
 interface SideMenuAddContextValue {
+  /** True while the document page is solving with the Python solver on the user's computer: the Doc hex gets a green outline. */
+  pythonActive: boolean;
+  setPythonActive: (active: boolean) => void;
   addConfig: AddConfig | null;
   setAddConfig: (config: AddConfig | null) => void;
   saveConfig: SaveConfig | null;
@@ -48,6 +51,8 @@ interface SideMenuAddContextValue {
 }
 
 const SideMenuAddContext = createContext<SideMenuAddContextValue>({
+  pythonActive: false,
+  setPythonActive: () => {},
   addConfig: null,
   setAddConfig: () => {},
   saveConfig: null,
@@ -63,8 +68,9 @@ export function SideMenuAddProvider({ children }: { children: ReactNode }) {
   const [saveConfig, setSaveConfig] = useState<SaveConfig | null>(null);
   const [docConfig, setDocConfig] = useState<DocConfig | null>(null);
   const [connectConfig, setConnectConfig] = useState<ConnectConfig | null>(null);
+  const [pythonActive, setPythonActive] = useState(false);
   return (
-    <SideMenuAddContext.Provider value={{ addConfig, setAddConfig, saveConfig, setSaveConfig, docConfig, setDocConfig, connectConfig, setConnectConfig }}>
+    <SideMenuAddContext.Provider value={{ pythonActive, setPythonActive, addConfig, setAddConfig, saveConfig, setSaveConfig, docConfig, setDocConfig, connectConfig, setConnectConfig }}>
       {children}
     </SideMenuAddContext.Provider>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { largeResultMessage } from "@/solver/python/large-use";
 import React, { useState, useCallback, useContext, useEffect, useRef } from "react";
 import type { VirtualBlock } from "@/types/document";
 import type { SolveResult } from "@/solver/types";
@@ -147,6 +148,8 @@ export default function WhileLoopBlock({
 
   const handleRun = useCallback(() => {
     if (children.length === 0) return;
+    const tooLarge = largeResultMessage(solverResults, [def.lhs, def.rhs, ...children.map((c) => String((c.definition as { raw?: string }).raw ?? ""))]);
+    if (tooLarge) { setLoopResult(null); setRunError(tooLarge); return; }
     setRunning(true);
     setLoopResult(null);
     setRunError(null);

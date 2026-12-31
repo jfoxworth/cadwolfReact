@@ -108,6 +108,19 @@ export interface SolutionState {
   multiplier: number;
   quantity: string;
   unitForm?: UnitForm;            // set only on results with a mass dimension
+  /** Set when the result has too many values to carry (the Python solver): `real` then holds only the first few
+   *  values, and this says what the rest look like. The full values stay in the solver. */
+  large?: LargeSummary;
+}
+
+export interface LargeSummary {
+  cells: number;
+  min: number;
+  max: number;
+  /** About 500 values taken evenly along the data (every `sampleStep`-th value, in storage order). */
+  sample: number[];
+  sampleStep: number;
+  complex: boolean;
 }
 
 export interface DisplayState {

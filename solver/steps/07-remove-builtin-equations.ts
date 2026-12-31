@@ -14,7 +14,7 @@ import { secantImpl } from "../functions/numerical/secant";
 import { nsolveImpl } from "../functions/numerical/nsolve";
 import { falsePosImpl } from "../functions/numerical/false-pos";
 import { incSearchImpl } from "../functions/numerical/inc-search";
-import { ode4Impl } from "../functions/numerical/ode4";
+import { ode4Impl, perStateInitialValues } from "../functions/numerical/ode4";
 import type { UnitInfo } from "../functions/numerical/eval-with";
 import { termsToUnitString } from "../units/parse-compound";
 
@@ -543,23 +543,28 @@ export const removeBuiltinEquations: StepFn = async (ctx: SolveContext): Promise
           keyArray[i] = 0;
           continue;
         }
+        // Starting values with different units, [0m, 0m/s]: each state keeps its own unit, and the result is plain
+        // numbers in SI units (a matrix cannot hold two units).
+        const perState = await perStateInitialValues(parsed.rawArgs[1] ?? "", ctx);
         const xMat  = complexArgs[0]?.real ?? { "0-0": 0 };
-        const y0Mat = complexArgs[1]?.real ?? { "0-0": 0 };
+        const y0Mat = perState ? perState.re : (complexArgs[1]?.real ?? { "0-0": 0 });
+        const y0Imag = perState ? perState.im : (complexArgs[1]?.imag ?? {});
         const xUnit = unitOf(complexArgs[0]);
-        const yUnit = unitOf(complexArgs[1]);
+        const yUnit = perState ? undefined : unitOf(complexArgs[1]);
+        const yUnits = perState?.units;
         let res: Matrix = {};
         let resImag: Matrix | undefined;
-        const zIn = hasImag(complexArgs[0]) || hasImag(complexArgs[1]);
+        const zIn = hasImag(complexArgs[0]) || (perState ? Object.values(perState.im).some((v) => v !== 0) : hasImag(complexArgs[1]));
         let needComplex = zIn;
         if (!zIn) {
-          try { res = await ode4Impl(parsed.rawArgs[2], xMat, y0Mat, ctx, xUnit, yUnit); }
+          try { res = await ode4Impl(parsed.rawArgs[2], xMat, y0Mat, ctx, xUnit, yUnit, yUnits); }
           catch (e) { if (!(e instanceof ComplexValueError)) throw e; needComplex = true; }
         }
         if (needComplex) {
           // Complex states (or x): the same Runge-Kutta steps with complex numbers.
           const cr = await ode4ComplexImpl(
             parsed.rawArgs[2], complexArgs[0]?.real ?? { "0-0": 0 }, complexArgs[0]?.imag ?? {},
-            complexArgs[1]?.real ?? { "0-0": 0 }, complexArgs[1]?.imag ?? {}, ctx, xUnit, yUnit,
+            y0Mat, y0Imag, ctx, xUnit, yUnit, yUnits,
           );
           res = cr.real; resImag = cr.imag;
         }

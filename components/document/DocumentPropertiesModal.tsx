@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { X, Check, Eye, EyeOff } from "lucide-react";
 import type { Item, SolverLocation } from "@/types/item";
 import type { EnergyUnit } from "@/solver/units/energy-form";
+import type { SolverChoice } from "@/solver/python/choice";
 
 interface DocumentPropertiesModalProps {
   document: Item;
@@ -14,6 +15,9 @@ interface DocumentPropertiesModalProps {
     solver: SolverLocation;
     energyUnit: EnergyUnit;
   }) => Promise<void>;
+  /** Which solver this browser session uses. Not part of the document: it is never saved with it. */
+  solverChoice: SolverChoice;
+  onSolverChoice: (choice: SolverChoice) => void;
   readOnly?: boolean;
   versionInfo?: { thisVersion: number; currentVersion: number; isLocked: boolean; currentSlug: string };
   canCreateVersion?: boolean;
@@ -23,16 +27,21 @@ interface DocumentPropertiesModalProps {
 
 interface SeriesEntry { versionNumber: number; slug: string; createdAt: string | null; createdByName: string | null; isCurrent: boolean }
 
-const SOLVER_OPTIONS: { value: SolverLocation; label: string; description: string; disabled?: boolean }[] = [
+const SOLVER_OPTIONS: { value: SolverChoice | "server"; label: string; description: string; disabled?: boolean }[] = [
   {
-    value: "browser",
-    label: "JavaScript in Browser",
-    description: "Equations are solved locally in your browser using our JS engine.",
+    value: "auto",
+    label: "Automatic",
+    description: "Use the Engentic solver running on your computer if it is running, otherwise your browser.",
   },
   {
     value: "python",
     label: "Python on Your Computer",
-    description: "Connect a local Python kernel for more advanced math libraries.",
+    description: "Always use the Engentic solver running on your computer, and say so when it is not running.",
+  },
+  {
+    value: "browser",
+    label: "JavaScript in Browser",
+    description: "Equations are solved locally in your browser using our JS engine.",
   },
   {
     value: "server",
@@ -54,6 +63,8 @@ export default function DocumentPropertiesModal({
   document,
   onClose,
   onSave,
+  solverChoice,
+  onSolverChoice,
   readOnly = false,
   versionInfo,
   canCreateVersion = false,
@@ -90,7 +101,6 @@ export default function DocumentPropertiesModal({
   };
   const [name, setName]   = useState(document.name);
   const [width, setWidth] = useState(String(document.width ?? 825));
-  const [solver, setSolver] = useState<SolverLocation>(document.solver ?? "browser");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved]   = useState(false);
   const backdropRef = useRef<HTMLDivElement>(null);
@@ -107,7 +117,7 @@ export default function DocumentPropertiesModal({
     await onSave({
       name:   name.trim() || document.name,
       width:  isNaN(w) || w < 400 ? 825 : w,
-      solver,
+      solver: document.solver ?? "browser", // not edited here; the choice above lasts for this session only
       energyUnit: document.energyUnit ?? "auto", // not edited here; keep what the document has
     });
     setSaving(false);
@@ -192,7 +202,7 @@ export default function DocumentPropertiesModal({
                   className={`flex items-start gap-3 rounded-lg border px-4 py-3 cursor-pointer transition-colors ${
                     opt.disabled
                       ? "opacity-50 cursor-not-allowed border-gray-200 bg-gray-50"
-                      : solver === opt.value
+                      : solverChoice === opt.value
                       ? "border-blue-500 bg-blue-50"
                       : "border-gray-200 hover:border-gray-300 hover:bg-gray-50"
                   }`}
@@ -201,9 +211,9 @@ export default function DocumentPropertiesModal({
                     type="radio"
                     name="solver"
                     value={opt.value}
-                    checked={solver === opt.value}
+                    checked={solverChoice === opt.value}
                     disabled={opt.disabled}
-                    onChange={() => setSolver(opt.value)}
+                    onChange={() => { if (opt.value !== "server") onSolverChoice(opt.value); }}
                     className="mt-0.5 accent-blue-600"
                   />
                   <div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { largeResultMessage } from "@/solver/python/large-use";
 import React, { useState, useCallback, useContext, useEffect, useRef } from "react";
 import type { VirtualBlock } from "@/types/document";
 import type { SolveResult } from "@/solver/types";
@@ -207,6 +208,8 @@ export default function ForLoopBlock({
     if (startRes.value === null || endRes.value === null || stepRes.value === null) return;
     if (stepRes.value === 0) return;
 
+    const tooLarge = largeResultMessage(solverResults, children.map((c) => String((c.definition as { raw?: string }).raw ?? "")));
+    if (tooLarge) { setLoopRows(null); setRunError(tooLarge); return; }
     setRunning(true);
     setLoopRows(null);
     setRunError(null);

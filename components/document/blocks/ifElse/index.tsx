@@ -1,5 +1,6 @@
 "use client";
 
+import { largeResultMessage } from "@/solver/python/large-use";
 import React, { useState, useCallback, useContext, useEffect, useRef } from "react";
 import type { VirtualBlock } from "@/types/document";
 import type { SolveResult } from "@/solver/types";
@@ -242,6 +243,11 @@ export default function IfElseBlock({
   const handleRun = useCallback(
     (e: React.MouseEvent) => {
       e.stopPropagation();
+      const tooLarge = largeResultMessage(solverResults, def.branches.flatMap((b) => [
+        ...b.conditions.flatMap((c) => [c.flagText, c.dependentText]),
+        ...b.children.map((c) => String((c.definition as { raw?: string }).raw ?? "")),
+      ]));
+      if (tooLarge) { setRunResult(null); setRunError(tooLarge); return; }
       setRunning(true);
       setRunResult(null);
       setRunError(null);

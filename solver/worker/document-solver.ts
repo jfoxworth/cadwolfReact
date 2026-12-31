@@ -4,78 +4,13 @@ import type {
   ImportedFunction,
   OrderedBlock,
   ResolvedEquation,
-  SolveContext,
   SolveResult,
 } from "../types";
 import type { LoopIterationResult, ParentEquation, SolveIfElseBranch, IfElseResult, WhileIterationResult } from "./worker-types";
 import { runPipeline } from "../pipeline";
 import type { EnergyUnit } from "../units/energy-form";
-import { CONSTANT_MAP } from "../units/constant-data";
+import { makeContext } from "../make-context";
 import { evaluateConditions, solveExpression } from "../structures/if-else";
-
-// ─── Build a blank SolveContext for a given block ─────────────────────────────
-
-function makeContext(
-  block: OrderedBlock,
-  resolvedMap: ResolvedEquation[],
-  cadParts: Record<string, CadPart> = {},
-  importedFunctions: ImportedFunction[] = [],
-  displayRaw?: string,
-  datasets?: DatasetCellMap,
-  energyUnit?: EnergyUnit,
-): SolveContext {
-  const emptyMatrix = { "0-0": 0 };
-  const emptyBase: [number,number,number,number,number,number,number,number] = [0,0,0,0,0,0,0,0];
-
-  return {
-    eqId:   block.id,
-    fileId: "",
-
-    rawEquation:      block.definition.raw ?? "",
-    displayRaw:       displayRaw,
-    variableName:     block.definition.variableName ?? "",
-    rhsString:        "",
-
-    documentEquations: resolvedMap,
-    currentBlockOrder: block.order,
-
-    constants:         CONSTANT_MAP,
-    unitList:          [],
-    scaleUnits:        [],
-    importedFunctions,
-    cadParts,
-    datasets: datasets ?? new Map(),
-    energyUnit,
-    displayUnit: (block.definition.displayOptions as { displayUnit?: string } | undefined)?.displayUnit,
-
-    workingString:  block.definition.raw ?? "",
-    tokens:         [],
-    keyArray:       [],
-    variableArray:  [],
-    postfixArray:   [],
-
-    solution: {
-      real:       emptyMatrix,
-      imag:       emptyMatrix,
-      size:       "1x1",
-      units:      block.definition.unit ?? "",
-      baseUnits:  emptyBase,
-      multiplier: 1,
-      quantity:   "",
-    },
-
-    display: {
-      equation: "",
-      solution: "",
-      numericalModel:  "",
-      unitsModel:      "",
-      dimensionsModel: "",
-      quantitiesModel: "",
-    },
-
-    errors: [],
-  };
-}
 
 function escapeRegex(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
