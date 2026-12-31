@@ -2293,6 +2293,16 @@ function DocumentWrapperInner({
     setPythonActive(pythonActive);
     return () => setPythonActive(false);
   }, [pythonActive, setPythonActive]);
+  // A solve in the browser that keeps running for this long gets a pointer to the Python Solver. Shown until dismissed.
+  const SLOW_SOLVE_MS = 10_000;
+  const [slowSolveHint, setSlowSolveHint] = useState(false);
+  const [slowSolveDismissed, setSlowSolveDismissed] = useState(false);
+  const solvingNow = solvingIds.size > 0;
+  useEffect(() => {
+    if (!solvingNow || pythonActive || slowSolveDismissed) return;
+    const t = setTimeout(() => setSlowSolveHint(true), SLOW_SOLVE_MS);
+    return () => clearTimeout(t);
+  }, [solvingNow, pythonActive, slowSolveDismissed]);
   const handleAddBlockRef = useRef(handleAddBlock);
   useEffect(() => { handleAddBlockRef.current = handleAddBlock; }, [handleAddBlock]);
 
@@ -2528,6 +2538,16 @@ function DocumentWrapperInner({
             <div className="mb-4 rounded border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800">
               Version {versionInfo.thisVersion} of {versionInfo.currentVersion}. This version is locked and cannot be edited.{" "}
               <a href={`/document/${versionInfo.currentSlug}`} className="font-medium underline">Open the current version.</a>
+            </div>
+          )}
+          {slowSolveHint && !pythonActive && !slowSolveDismissed && (
+            <div className="mb-4 flex items-start justify-between gap-3 rounded border border-blue-300 bg-blue-50 px-4 py-3 text-sm text-blue-900">
+              <p>
+                This is taking a while. The Python Solver runs on your computer and handles large datasets and matrices
+                without slowing your browser.{" "}
+                <a href="/python-solver" target="_blank" rel="noreferrer" className="font-medium underline">Learn how to get it.</a>
+              </p>
+              <button onClick={() => setSlowSolveDismissed(true)} className="shrink-0 font-medium underline">Dismiss</button>
             </div>
           )}
           {fileImports.some((fi) => fi.sourceProblem) && (

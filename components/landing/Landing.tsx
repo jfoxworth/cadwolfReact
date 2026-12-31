@@ -9,6 +9,7 @@ import PartTreeBuildTour from "./PartTreeBuildTour";
 import EngenticAI from "./EngenticAI";
 import BuildTour from "./BuildTour";
 import CadBreak from "./CadBreak";
+import PythonSolver from "./PythonSolver";
 import StartNow from "./StartNow";
 import Community from "./Community";
 import Footer from "./Footer";
@@ -34,6 +35,7 @@ export default async function Landing() {
       <TextToSpaceship />
       <PartTreeBuildTour />
       <CadBreak />
+      <PythonSolver />
       <StartNow cta={cta} />
       {!session && (
         <a
